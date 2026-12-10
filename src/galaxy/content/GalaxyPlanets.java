@@ -36,14 +36,15 @@ public class GalaxyPlanets{
             visible = true;
             startSector = 10;
             defaultCore = Blocks.coreShard;
-            defaultEnv = Env.terrestrial | Env.space;
+            defaultEnv = Env.terrestrial | Env.space | Env.groundWater;
             allowWaves = true;
             allowLaunchToNumbered = true;
             allowLaunchSchematics = true;
             allowLaunchLoadout = true;
             allowSectorInvasion = false;
             clearSectorOnLose = false;
-            updateLighting = true;
+            // Lighting is driven dynamically by LunarDayNightSystem (Moon-only day-night cycle)
+            updateLighting = false;
 
             unlockedOnLand = Seq.with(
                 Blocks.coreShard,
@@ -54,7 +55,9 @@ public class GalaxyPlanets{
                 r.waveTeam = Team.crux;
                 r.placeRangeCheck = false;
                 r.hideSpawns = false;
-                r.solarMultiplier = 1.4f;
+                r.lighting = true;
+                r.ambientLight.set(0.03f, 0.05f, 0.11f, 0f);
+                r.solarMultiplier = 1.6f;
             };
         }};
     }

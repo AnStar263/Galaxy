@@ -41,11 +41,12 @@ public class GalaxyBlocks{
         oreIron,
         oreAluminum,
         oreTin,
-        oreDiamond;
+        oreDiamond,
+        oreIlmenite;
 
     // Production
     public static Block
-        ironDrill,
+        steelDrill,
         heavySteelDrill,
         psionicExtractor;
 
@@ -85,7 +86,8 @@ public class GalaxyBlocks{
         paperMill,
         compositeFabricWeaver,
         oilRefinery,
-        ultimateInjector;
+        ultimateInjector,
+        ilmeniteReducer;
 
     // Defense
     public static Block
@@ -132,12 +134,14 @@ public class GalaxyBlocks{
 
         moonStone = new Floor("moon-stone", 4){{
             playerUnmineable = false;
+            attributes.set(Attribute.water, -0.99f);
             wall = moonStoneWall;
             decoration = moonBoulder;
             mapColor = Color.valueOf("a1a3ae");
         }};
 
         moonCrater = new Floor("moon-crater", 4){{
+            attributes.set(Attribute.water, -0.99f);
             wall = moonStoneWall;
             decoration = moonBoulder;
             mapColor = Color.valueOf("858791");
@@ -146,12 +150,14 @@ public class GalaxyBlocks{
         moonSandFloor = new Floor("moon-sand-floor", 4){{
             itemDrop = GalaxyItems.moonSand;
             playerUnmineable = false;
+            attributes.set(Attribute.water, -0.99f);
             wall = moonStoneWall;
             decoration = moonBoulder;
             mapColor = Color.valueOf("babdc9");
         }};
 
         lunarBasalt = new Floor("lunar-basalt", 4){{
+            attributes.set(Attribute.water, -0.99f);
             wall = lunarBasaltWall;
             decoration = moonBoulder;
             mapColor = Color.valueOf("565966");
@@ -160,6 +166,7 @@ public class GalaxyBlocks{
         darkRegolith = new Floor("dark-regolith", 4){{
             itemDrop = Items.sand;
             playerUnmineable = true;
+            attributes.set(Attribute.water, -0.99f);
             wall = lunarBasaltWall;
             decoration = moonBoulder;
             mapColor = Color.valueOf("767986");
@@ -193,19 +200,23 @@ public class GalaxyBlocks{
         }};
 
         oreTin = new OreBlock("ore-tin", GalaxyItems.tin){{
-            variants = 1;
+            variants = 4;
         }};
 
         oreDiamond = new OreBlock("ore-diamond", GalaxyItems.diamond){{
             variants = 3;
         }};
 
+        oreIlmenite = new OreBlock("ore-ilmenite", GalaxyItems.ilmenite){{
+            variants = 3;
+        }};
+
         // ============================================================
         // Drills & Liquid Pump
         // ============================================================
-        ironDrill = new Drill("iron-drill"){{
+        steelDrill = new Drill("steel-drill"){{
             requirements(Category.production, with(
-                GalaxyItems.iron, 24,
+                GalaxyItems.steel, 24,
                 Items.copper, 16,
                 Items.lead, 36
             ));
@@ -1044,6 +1055,96 @@ public class GalaxyBlocks{
                 ))
             );
         }};
+
+        // ============================================================
+        // Lunar ISRU Processing — Ilmenite Reduction Furnace (3x3)
+        // Reduces Lunar Ilmenite (FeTiO3) into Titanium, Iron, and Water.
+        // Continues operating even if any individual output (Ti, Fe, or Water) is full!
+        // ============================================================
+        ilmeniteReducer = new GenericCrafter("ilmenite-reducer"){{
+            requirements(Category.crafting, with(
+                Items.titanium, 60,
+                Items.silicon, 60,
+                Items.metaglass, 40,
+                GalaxyItems.steelPlate, 45,
+                GalaxyItems.bronzePlate, 30
+            ));
+            size = 3;
+            health = 680;
+            craftTime = 75f;
+            itemCapacity = 20;
+            liquidCapacity = 60f;
+            hasPower = true;
+            hasItems = true;
+            hasLiquids = true;
+            ignoreLiquidFullness = true;
+            dumpExtraLiquid = true;
+            outputItems = with(
+                Items.titanium, 1,
+                GalaxyItems.iron, 1
+            );
+            outputLiquid = new LiquidStack(Liquids.water, 0.25f);
+            craftEffect = Fx.steam;
+            updateEffect = Fx.pulverizeSmall;
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.08f;
+
+            consumePower(2.8f);
+            consumeItem(GalaxyItems.ilmenite, 2);
+
+            drawer = new DrawMulti(
+                new DrawRegion("-bottom"),
+                new DrawLiquidTile(Liquids.water, 7f),
+                new DrawRegion("-rotator", 2.8f, true),
+                new DrawDefault(),
+                new DrawGlowRegion("-glow"){{
+                    color = Color.white;
+                    alpha = 0.90f;
+                    glowScale = 8f;
+                    glowIntensity = 0.55f;
+                }}
+            );
+
+            buildType = () -> new GenericCrafterBuild(){
+                @Override
+                public boolean shouldConsume(){
+                    // Never stall when any single output (Titanium, Iron, or Water) is full
+                    return enabled;
+                }
+
+                @Override
+                public void craft(){
+                    consume();
+
+                    if(outputItems != null){
+                        if(outputAccumulator == null || outputAccumulator.length != outputItems.length){
+                            outputAccumulator = new float[outputItems.length];
+                        }
+                        for(int i = 0; i < outputItems.length; i++){
+                            ItemStack output = outputItems[i];
+                            outputAccumulator[i] += scaleOutput(output.amount);
+                            int floored = arc.math.Mathf.floor(outputAccumulator[i]);
+                            outputAccumulator[i] -= floored;
+
+                            for(int j = 0; j < floored; j++){
+                                // Try outputting directly to adjacent belt/storage; store only if below capacity
+                                if(!put(output.item) && items.get(output.item) < itemCapacity){
+                                    items.add(output.item, 1);
+                                }
+                            }
+                        }
+                    }
+
+                    if(wasVisible){
+                        craftEffect.at(x, y);
+                    }
+                    progress %= 1f;
+                }
+            };
+        }};
+
+        // Upgrade vanilla silicon crafters into multi-recipe crafters accepting both Sand and Moon Sand
+        MultiSandConsume.patchVanillaSiliconCrafters();
     }
 
     private static void registerDynamicUpgrade(Reconstructor rec, UnitType from, UnitType to, ItemStack[] customItems){

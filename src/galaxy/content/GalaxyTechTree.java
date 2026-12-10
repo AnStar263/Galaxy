@@ -29,7 +29,7 @@ public class GalaxyTechTree{
             });
 
             // Production & Drills
-            node(GalaxyBlocks.ironDrill, () -> {
+            node(GalaxyBlocks.steelDrill, () -> {
                 node(GalaxyBlocks.heavySteelDrill, () -> {});
             });
 
@@ -61,6 +61,7 @@ public class GalaxyTechTree{
                     node(GalaxyBlocks.oxygenGenerator, () -> {});
                 });
                 node(GalaxyBlocks.oilRefinery, () -> {});
+                node(GalaxyBlocks.ilmeniteReducer, () -> {});
             });
 
             // Fiber, Paper, Wafers & Psionics
@@ -207,6 +208,7 @@ public class GalaxyTechTree{
                 });
             });
             nodeProduce(GalaxyItems.moonSand, () -> {});
+            nodeProduce(GalaxyItems.ilmenite, () -> {});
             nodeProduce(GalaxyLiquids.fuel, () -> {});
             nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
         });
@@ -223,32 +225,27 @@ public class GalaxyTechTree{
             }
         });
 
-        // Make essential Serpulo infrastructure & vanilla reconstructors buildable on Taiyin
+        // Keep ALL vanilla Serpulo blocks, items, liquids, and units available on Taiyin (Moon)
+        // (excluding Serpulo SectorPresets so Serpulo campaign sectors never leak onto Moon)
+        if(Planets.serpulo.techTree != null){
+            Planets.serpulo.techTree.each(node -> {
+                if(node.content != null && !(node.content instanceof SectorPreset)){
+                    node.content.shownPlanets.add(GalaxyPlanets.moon);
+                }
+            });
+        }
+        // Also ensure all Serpulo items, liquids, and sandbox utility blocks are included
+        for(Item item : Items.serpuloItems){
+            item.shownPlanets.add(GalaxyPlanets.moon);
+        }
+        Liquids.water.shownPlanets.add(GalaxyPlanets.moon);
+        Liquids.slag.shownPlanets.add(GalaxyPlanets.moon);
+        Liquids.oil.shownPlanets.add(GalaxyPlanets.moon);
+        Liquids.cryofluid.shownPlanets.add(GalaxyPlanets.moon);
         allowVanillaOnMoon(
-            Blocks.conveyor, Blocks.titaniumConveyor, Blocks.plastaniumConveyor, Blocks.armoredConveyor,
-            Blocks.junction, Blocks.itemBridge, Blocks.phaseConveyor, Blocks.router, Blocks.distributor,
-            Blocks.sorter, Blocks.invertedSorter, Blocks.overflowGate, Blocks.underflowGate, Blocks.unloader, Blocks.massDriver,
-            Blocks.mechanicalPump, Blocks.rotaryPump, Blocks.impulsePump, Blocks.conduit, Blocks.pulseConduit,
-            Blocks.platedConduit, Blocks.liquidRouter, Blocks.liquidContainer, Blocks.liquidTank, Blocks.liquidJunction,
-            Blocks.bridgeConduit, Blocks.phaseConduit,
-            Blocks.mechanicalDrill, Blocks.pneumaticDrill, Blocks.laserDrill, Blocks.blastDrill, Blocks.waterExtractor, Blocks.oilExtractor,
-            Blocks.powerNode, Blocks.powerNodeLarge, Blocks.surgeTower, Blocks.diode, Blocks.battery, Blocks.batteryLarge,
-            Blocks.combustionGenerator, Blocks.thermalGenerator, Blocks.steamGenerator, Blocks.differentialGenerator,
-            Blocks.rtgGenerator, Blocks.solarPanel, Blocks.largeSolarPanel, Blocks.thoriumReactor, Blocks.impactReactor,
-            Blocks.graphitePress, Blocks.multiPress, Blocks.siliconSmelter, Blocks.siliconCrucible, Blocks.kiln,
-            Blocks.plastaniumCompressor, Blocks.phaseWeaver, Blocks.surgeSmelter, Blocks.pyratiteMixer, Blocks.blastMixer,
-            Blocks.cryofluidMixer, Blocks.melter, Blocks.separator, Blocks.disassembler, Blocks.sporePress, Blocks.pulverizer,
-            Blocks.coalCentrifuge, Blocks.cultivator,
-            Blocks.coreShard, Blocks.coreFoundation, Blocks.coreNucleus, Blocks.container, Blocks.vault,
-            Blocks.mendProjector, Blocks.overdriveProjector, Blocks.overdriveDome, Blocks.forceProjector, Blocks.shockMine,
-            Blocks.additiveReconstructor, Blocks.multiplicativeReconstructor, Blocks.exponentialReconstructor, Blocks.tetrativeReconstructor,
-            Blocks.payloadConveyor, Blocks.payloadRouter, Blocks.repairPoint, Blocks.repairTurret,
-            Blocks.duo, Blocks.scatter, Blocks.scorch, Blocks.hail, Blocks.wave, Blocks.lancer, Blocks.arc,
-            Blocks.parallax, Blocks.swarmer, Blocks.salvo, Blocks.segment, Blocks.tsunami, Blocks.fuse, Blocks.ripple,
-            Blocks.cyclone, Blocks.foreshadow, Blocks.spectre, Blocks.meltdown,
-            Blocks.copperWall, Blocks.copperWallLarge, Blocks.titaniumWall, Blocks.titaniumWallLarge,
-            Blocks.plastaniumWall, Blocks.plastaniumWallLarge, Blocks.thoriumWall, Blocks.thoriumWallLarge,
-            Blocks.phaseWall, Blocks.phaseWallLarge, Blocks.surgeWall, Blocks.surgeWallLarge, Blocks.door, Blocks.doorLarge
+            Blocks.mender, Blocks.illuminator, Blocks.incinerator,
+            Blocks.itemSource, Blocks.itemVoid, Blocks.liquidSource, Blocks.liquidVoid,
+            Blocks.powerSource, Blocks.powerVoid, Blocks.payloadSource, Blocks.payloadVoid
         );
 
         // Also show new lunar environment blocks in Taiyin's planet database tab
@@ -257,7 +254,7 @@ public class GalaxyTechTree{
             GalaxyBlocks.lunarBasalt, GalaxyBlocks.darkRegolith, GalaxyBlocks.lunarIce,
             GalaxyBlocks.psionicPool, GalaxyBlocks.moonStoneWall, GalaxyBlocks.lunarBasaltWall,
             GalaxyBlocks.moonBoulder, GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
-            GalaxyBlocks.oreTin, GalaxyBlocks.oreDiamond
+            GalaxyBlocks.oreTin, GalaxyBlocks.oreDiamond, GalaxyBlocks.oreIlmenite
         };
         for(UnlockableContent c : envBlocks){
             c.shownPlanets.add(GalaxyPlanets.moon);

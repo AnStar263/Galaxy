@@ -73,6 +73,7 @@ tasks.jar{
     from(projectDir){
         include("mod.hjson")
         include("icon.png")
+        include("preview.png")
     }
 
     from("assets/"){

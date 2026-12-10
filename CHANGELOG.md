@@ -7,6 +7,70 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.4] - 2026-12-10
+
+### Changed
+- **Ilmenite Reduction Furnace (`ilmenite-reducer`) Continuous Overflow Operation**:
+  - Updated `ilmenite-reducer` so it continues running even when any individual output (`Titanium`, `Iron`, or `Water`) reaches capacity, safely discarding overflow for the full output while continuing to produce the remaining outputs.
+- **Replaced Iron Drill with Steel Drill (`steel-drill`)**:
+  - Removed `iron-drill` and replaced it with `steel-drill` (identical stats: `size = 2`, `health = 400`, `tier = 3`, `drillTime = 200f`, water boost; build cost changed from `24 Iron` to `24 Steel`).
+- **Campaign Map Ore Balance & Scarcity**:
+  - Restricted native **Iron** and **Titanium** deposits across all 3 Moon campaign maps to strictly **2–3 veins** each (encouraging Ilmenite Reduction Furnace production).
+  - Drastically reduced **Diamond** vein count and per-vein tile count (2–3 tiny veins of ~10 tiles each on campaign maps; scarcer threshold in procedural sectors).
+- **Smooth Vanilla-Style Sprite Redraws & 4 Tin Ore Variants**:
+  - Redrew `ilmenite`, `ore-ilmenite1..3`, lunar floors (`lunar-basalt`, `dark-regolith`, `lunar-ice`, `psionic-pool`), and 4 smooth native-32px **Tin Ore** variants (`ore-tin1..4`, `variants = 4`).
+  - Redrew `ilmenite-reducer` (`96×96`) with 100% 4-way (`D4`) central symmetry.
+
+### Fixed
+- **Stale Campaign Map Previews**: Added automatic map preview cache invalidation & regeneration (`GalaxyMod.refreshStaleMapPreviews()`) on version upgrades so the 3 Moon campaign maps immediately display updated thumbnails instead of old cached previews.
+
+---
+
+## [V2.1.3] - 2026-12-10
+
+### Added
+- **New Lunar Mineral — Ilmenite (`ilmenite` & `ore-ilmenite`)**:
+  - Hardness tier `4` (Laser Drill tier), custom `32×32` metallic crystal item sprite and 3 high-contrast ore variants (`ore-ilmenite1..3.png`).
+  - Added to Moon campaign sectors (`Lunar Rift` Tier 2 and `Far Side Citadel` Tier 3) and procedural Moon sectors (`MoonPlanetGenerator`).
+- **New 3×3 Factory — Ilmenite Reduction Furnace (`ilmenite-reducer`)**:
+  - Reduces `2 Ilmenite` + `168/s Power` every `1.25s` into `1 Titanium`, `1 Iron`, and `15/s Water`.
+  - Features pixel-exact `96×96` 3-state relief layered sprites (`-bottom`, live water tile, `-rotator`, main shell, and `-glow` additive thermal/condensation effect).
+- **Multi-Recipe Vanilla Silicon Crafters (`MultiSandConsume`)**:
+  - Upgraded vanilla `silicon-smelter`, `silicon-crucible`, and `silicon-arc-furnace` into dynamic multi-recipe factories accepting both standard `Sand` and `Moon Sand` interchangeably to produce Silicon.
+
+### Changed
+- **Lunar Aridity — 1% Water Extractor Efficiency**:
+  - Set `Attribute.water = -0.99f` across dry lunar terrain (`moon-stone`, `moon-crater`, `moon-sand-floor`, `lunar-basalt`, `dark-regolith`) so Water Extractors operate at **1%** efficiency on dry moon rock (while `lunar-ice` remains a rich polar ice source and the new `ilmenite-reducer` produces `15/s` water from ilmenite anywhere). Added `Env.groundWater` to Moon's `defaultEnv` so Water Extractors remain buildable on Taiyin.
+
+---
+
+## [V2.1.2] - 2026-12-10
+
+### Added
+- **Dynamic Lunar Day-Night Cycle (Exclusive to Planet Moon / `LunarDayNightSystem`)**:
+  - Added a smooth 8-minute day-night cycle (`Dawn` → `Lunar Day` → `Dusk` → `Lunar Night`) exclusively on **Planet Moon** (campaign sectors, procedural sectors, and Moon custom maps). Vanilla planets (**Serpulo** and **Erekir**) remain completely untouched.
+  - Dynamically transitions `state.rules.ambientLight` through silver-violet twilight into deep starlit lunar night (max darkness `0.84`, keeping terrain readable while turrets, reactors, and energy beams glow vividly).
+  - Dynamically scales solar generator efficiency from **160%** at peak Lunar Day smoothly down to **0%** during deep Lunar Night, making batteries and fuel/psionic power strategic for night survival.
+  - Driven by `state.tick` so it pauses cleanly, persists across saves, and stays synced in multiplayer.
+  - Added a compact bilingual HUD lunar clock below the wave panel (visible only on Moon) showing phase name, countdown timer, progress bar, and live solar percentage.
+
+### Fixed
+- **Serpulo Items & Liquids on Moon**: Added `Planets.moon` to `shownPlanets` for all 16 Serpulo items (`Items.serpuloItems`) and 4 Serpulo liquids (`water`, `slag`, `oil`, `cryofluid`), plus `illuminator`, logic blocks, and vanilla unit factories, so sorters and unloaders on Moon display both Serpulo and Galaxy items.
+
+---
+
+## [V2.1.1] - 2026-12-10
+
+### Added
+- **Complete English Localization Across Entire Mod**:
+  - Added dynamic localization in `GalaxyMod.init()` for mod list metadata (`mod.galaxy.name`, `mod.galaxy.subtitle`, `mod.galaxy.author`, `mod.galaxy.description`), so English players see **Galaxy** and full English details in the Mods menu while Chinese players see **星系**.
+  - Externalized all hardcoded Chinese entries in the in-game **Changelog Database** (`ChangelogBlock`) to `Core.bundle` with complete English & Chinese translations.
+  - Added missing `techtree.moon` localization key (`Moon` / `太阴`).
+  - Added full English and Chinese `.description` entries for both status effects (`plasma-burn`, `electro-shock`) and all 14 lunar environment/ore blocks.
+  - Added English project documentation ([README_en.md](README_en.md)) linked from [README.md](README.md).
+
+---
+
 ## [V2.1.0] - 2026-12-10
 
 ### Added

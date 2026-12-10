@@ -30,7 +30,8 @@ public class GalaxyItems{
         siliconBatteryEmpty,
         siliconBattery,
         psionicModule,
-        moonSand;
+        moonSand,
+        ilmenite;
 
     public static void load(){
         iron = new Item("iron", Color.valueOf("fcfcfc")){{
@@ -145,6 +146,12 @@ public class GalaxyItems{
             hardness = 2;
             lowPriority = true;
             buildable = false;
+        }};
+
+        // Ilmenite (FeTiO3) — Lunar titanium-iron ore requiring Laser Drill (tier 4)
+        ilmenite = new Item("ilmenite", Color.valueOf("7688b4")){{
+            hardness = 4;
+            cost = 1.2f;
         }};
     }
 }

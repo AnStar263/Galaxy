@@ -262,8 +262,11 @@ public class MoonPlanetGenerator extends PlanetGenerator{
             Blocks.oreCoal,
             Blocks.oreTitanium
         ));
+        if(threat >= 0.25f){
+            ore(GalaxyBlocks.oreIlmenite, GalaxyBlocks.lunarBasalt, 3.6f, 0.84f);
+        }
         if(threat >= 0.35f){
-            ore(GalaxyBlocks.oreDiamond, GalaxyBlocks.moonStone, 3.6f, 0.85f);
+            ore(GalaxyBlocks.oreDiamond, GalaxyBlocks.moonStone, 2.2f, 0.93f);
             ore(Blocks.oreThorium, GalaxyBlocks.lunarBasalt, 3.8f, 0.86f);
         }
 
