@@ -1,0 +1,29 @@
+package galaxy.content;
+
+import arc.graphics.*;
+import galaxy.graphics.*;
+import mindustry.type.*;
+
+public class GalaxyStatusEffects{
+    public static StatusEffect
+        plasmaBurn,
+        electroShock;
+
+    public static void load(){
+        plasmaBurn = new StatusEffect("plasma-burn"){{
+            color = Color.valueOf("e4743a");
+            damage = 1f;
+            damageMultiplier = 0.8f;
+            speedMultiplier = 0.6f;
+            effect = GalaxyFx.plasmaBurnEffect;
+        }};
+
+        electroShock = new StatusEffect("electro-shock"){{
+            color = Color.valueOf("b4e6ff");
+            damage = 10f;
+            damageMultiplier = 0.8f;
+            speedMultiplier = 0.6f;
+            effect = GalaxyFx.electroShockEffect;
+        }};
+    }
+}

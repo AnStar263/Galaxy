@@ -1,0 +1,1135 @@
+package galaxy.content;
+
+import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.util.*;
+import galaxy.entities.bullet.*;
+import galaxy.graphics.*;
+import mindustry.content.*;
+import mindustry.entities.*;
+import mindustry.entities.bullet.*;
+import mindustry.gen.*;
+
+public class GalaxyBullets{
+    // Turret bullets
+    public static BulletType
+        chargeBeamSmall,
+        arcMk1,
+        arcMk2,
+        arcImpact,
+        plasmaFrag,
+        plasmaMain,
+        particleProjectorMain,
+        particleOscillator,
+        particleEnergyMain,
+        particleLaser,
+        u5cBeam,
+        polarisMain,
+        tsunamiOrb,
+        burstScatterCoal,
+        burstScatterThorium,
+        seagullMain,
+        oryxMain,
+        concentratedMain,
+        thunderMain,
+        clusterLaserMain;
+
+    // Wall bullets
+    public static BulletType
+        counterMissile,
+        psionicShield;
+
+    // Unit / Mech bullets
+    public static BulletType
+        heavySteelMechBullet,
+        taianerMechBullet,
+        praskoLaserBullet,
+        strikerBullet,
+        artilleryAirshipBullet,
+        spreaderBullet,
+        laserDroneMissile,
+        laserDroneBeam,
+        eradicatorMissile,
+        eradicatorBeam;
+
+    public static void load(){
+        // ============================================================
+        // 1. 充能光束-小 (charge-beam-small)
+        // ============================================================
+        chargeBeamSmall = new LineLaserBulletType(10f){{
+            length = 350f;
+            lifetime = 60f;
+            widthScale = 7f;
+            colors = new Color[]{Color.valueOf("7b68ee55"), GalaxyFx.cyan, GalaxyFx.cornflower};
+            tscales = new float[]{1.5f, 1f, 0.825f, 0.2f};
+            lenscales = new float[]{1f, 1.25f, 1.4f, 1.45f};
+            strokes = new float[]{1.5f, 1f, 0.25f};
+            hitEffect = GalaxyFx.cyanHexHit;
+            shootEffect = GalaxyFx.cyanSquareBurst;
+        }};
+
+        // ============================================================
+        // 2. 电弧mark1 (arc-mk1 / 电弧lv2)
+        // ============================================================
+        arcMk1 = new BasicBulletType(0.001f, 95f){
+            {
+                lifetime = 60f;
+                width = 15f;
+                height = 15f;
+                hitSize = 24f;
+                drawSize = 250f;
+                pierce = true;
+                despawnEffect = Fx.none;
+                hitEffect = GalaxyFx.arcMk1Hit;
+                shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.goldLight, Color.white);
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(Mathf.chanceDelta(0.08f)){
+                    Lightning.create(b.team, GalaxyFx.salmon, 75f, b.x, b.y, b.rotation(), Mathf.random(35, 65));
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                // Lightning-only carrier
+            }
+        };
+
+        // ============================================================
+        // 3. 电弧mark2 (arc-mk2 / 电弧lv3)
+        // ============================================================
+        BulletType arcMk2Missile = new HomingTrailMissileBulletType(6f, 2f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.tomato;
+            frontColor = GalaxyFx.salmon;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.peach;
+            arcDamage = 45f;
+            arcLength = 3;
+            customTrailEffect = GalaxyFx.hexTrailOrange;
+            shootEffect = GalaxyFx.circlePop(12f, GalaxyFx.tomato, GalaxyFx.salmon);
+            hitEffect = GalaxyFx.arcMk2MissileHit;
+        }};
+
+        arcMk2 = new BasicBulletType(0.001f, 390f){
+            {
+                lifetime = 60f;
+                width = 15f;
+                height = 15f;
+                hitSize = 24f;
+                drawSize = 250f;
+                pierce = true;
+                despawnEffect = Fx.none;
+                hitEffect = GalaxyFx.arcMk2Hit;
+                shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.goldLight, Color.white);
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 80f, 18f);
+                float randSy = Angles.trnsy(ang + 80f, 18f);
+                float randSx2 = Angles.trnsx(ang - 80f, 18f);
+                float randSy2 = Angles.trnsy(ang - 80f, 18f);
+                if(b.timer(1, 14f)){
+                    arcMk2Missile.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + Mathf.range(2f));
+                    arcMk2Missile.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang + Mathf.range(2f));
+                }
+                if(Mathf.chanceDelta(0.06f)){
+                    Lightning.create(b.team, GalaxyFx.salmon, 75f, b.x, b.y, ang, Mathf.random(35, 65));
+                    Lightning.create(b.team, GalaxyFx.salmon, 95f, b.x, b.y, ang, Mathf.random(35, 65));
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                // Carrier projectile
+            }
+        };
+
+        // ============================================================
+        // 4. 电弧冲击炮 (arc-impact)
+        // ============================================================
+        arcImpact = new BasicBulletType(6f, 30f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 45f;
+                backColor = GalaxyFx.goldLight;
+                frontColor = Color.white;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation() - 20f, 8);
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation() + 20f, 8);
+                }
+            }
+        };
+
+        // ============================================================
+        // 5. 电浆炮 (plasma-cannon / 电圈投射器)
+        // ============================================================
+        plasmaFrag = new BasicBulletType(6f, 30f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 35f;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                Draw.color(GalaxyFx.goldWarm);
+                Fill.circle(b.x, b.y, 1.5f);
+                Draw.reset();
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation() + 20f, 8);
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation() - 20f, 8);
+                }
+            }
+        };
+
+        plasmaMain = new FlakBulletType(6f, 30f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 40f;
+                fragBullets = 3;
+                fragBullet = plasmaFrag;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                Draw.color(GalaxyFx.goldWarm);
+                Fill.circle(b.x, b.y, 4f);
+                Lines.stroke(3f);
+                Lines.circle(b.x, b.y, 10f);
+                Draw.reset();
+            }
+
+            @Override
+            public void update(Bullet b){
+                super.update(b);
+                if(b.timer(1, 6f)){
+                    plasmaFrag.create(b, b.team, b.x, b.y, Mathf.random(360f));
+                }
+            }
+        };
+
+        // ============================================================
+        // 6. 粒子投射器 (particle-projector)
+        // ============================================================
+        BulletType particleSplitMissile = new HomingTrailMissileBulletType(6f, 2f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.iceWhite;
+            frontColor = GalaxyFx.iceBlue;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.iceWhite;
+            arcDamage = 45f;
+            arcLength = 4;
+            customTrailEffect = GalaxyFx.hexTrailIce;
+            shootEffect = GalaxyFx.iceCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.iceBlue, GalaxyFx.iceWhite);
+        }};
+
+        particleProjectorMain = new BasicBulletType(5.86f, 15f, "galaxy-particle-bullet"){
+            {
+                lifetime = 98f;
+                width = 18f;
+                height = 32f;
+                hitSize = 20f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.iceWhite;
+                frontColor = GalaxyFx.iceBlue;
+                hitEffect = GalaxyFx.particleHitIce;
+                despawnEffect = GalaxyFx.particleHitIce;
+                shootEffect = GalaxyFx.particleHitIce;
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, GalaxyFx.iceBlue, 45f, b.x, b.y, b.rotation() + 20f, 8);
+                    Lightning.create(b.team, GalaxyFx.iceBlue, 45f, b.x, b.y, b.rotation() - 20f, 8);
+                    GalaxyFx.hexTrailIce.at(b.x, b.y, b.rotation());
+                }
+                if(b.timer(2, 6f)){
+                    particleSplitMissile.create(b, b.team, b.x + Mathf.range(20f), b.y + Mathf.range(20f), Mathf.random(360f));
+                }
+            }
+        };
+
+        // ============================================================
+        // 7. 粒子振荡器 (particle-oscillator / 测试炮)
+        // ============================================================
+        particleOscillator = new HomingTrailMissileBulletType(5.86f, 100f){{
+            lifetime = 98f;
+            width = 10f;
+            height = 10f;
+            hitSize = 24f;
+            drawSize = 250f;
+            pierce = true;
+            homingDelay = 0f;
+            customHomingRange = 1000f;
+            customHomingSlerp = 0.6f;
+            frontColor = GalaxyFx.crimson;
+            backColor = GalaxyFx.iceWhite;
+            drawPolySides = 6;
+            drawPolyRadius = 10f;
+            trailTick = 2f;
+            customTrailEffect = GalaxyFx.oscillatorTrail;
+            despawnEffect = Fx.none;
+            hitEffect = GalaxyFx.oscillatorHit;
+            shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.iceWhite, GalaxyFx.crimson);
+        }};
+
+        // ============================================================
+        // 8. 粒子能量抛射器 (particle-energy-launcher / 测试炮3)
+        // ============================================================
+        BulletType miniOscillator = new HomingTrailMissileBulletType(5.86f, 100f){{
+            lifetime = 98f;
+            width = 10f;
+            height = 10f;
+            hitSize = 18f;
+            drawSize = 250f;
+            pierce = true;
+            homingDelay = 20f;
+            customHomingRange = 720f;
+            customHomingSlerp = 0.1f;
+            frontColor = GalaxyFx.goldLight;
+            backColor = Color.white;
+            drawPolySides = 6;
+            drawPolyRadius = 5f;
+            trailTick = 2f;
+            customTrailEffect = GalaxyFx.yellowSmallTrail;
+            despawnEffect = Fx.none;
+            hitEffect = GalaxyFx.arcMk2Hit;
+            shootEffect = GalaxyFx.circlePop(60f, Color.white, GalaxyFx.goldLight);
+        }};
+
+        particleEnergyMain = new ArtilleryBulletType(6f, 30f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 45f;
+                collides = true;
+                collidesAir = true;
+                collidesTiles = true;
+                backColor = GalaxyFx.goldLight;
+                frontColor = Color.white;
+                shootEffect = GalaxyFx.yellowCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void update(Bullet b){
+                super.update(b);
+                if(b.timer(1, 5f)){
+                    Lightning.create(b.team, Color.white, 45f, b.x, b.y, b.rotation() + 20f, 8);
+                    Lightning.create(b.team, Color.white, 45f, b.x, b.y, b.rotation() - 20f, 8);
+                    miniOscillator.create(b, b.team, b.x + Mathf.range(30f), b.y + Mathf.range(30f), Mathf.random(360f));
+                }
+            }
+        };
+
+        // ============================================================
+        // 9. 粒子激射器 (particle-laser / 激光炮)
+        // ============================================================
+        particleLaser = new LineLaserBulletType(200f){{
+            length = 380f;
+            lifetime = 16f;
+            widthScale = 9f;
+            damageInterval = 9f;
+            largeHit = true;
+            shrinkWithFout = true;
+            pulseWidth = true;
+            continuousShake = 1f;
+            colors = new Color[]{GalaxyFx.crimson, Color.valueOf("cc0033"), GalaxyFx.iceWhite, Color.white};
+            tscales = new float[]{1f, 0.8f, 0.5f, 0.2f};
+            strokes = new float[]{1f, 0.5f, 0.3f, 0.2f};
+            lenscales = new float[]{1.0125f, 1.02f, 1.025f, 1.0275f};
+            hitEffect = GalaxyFx.arcMk2Line;
+        }};
+
+        // ============================================================
+        // 10. U5-C光束炮 (u5c-beam)
+        // ============================================================
+        u5cBeam = new BeamLockBulletType(){{
+            hitEffect = GalaxyFx.u5cHit;
+        }};
+
+        // ============================================================
+        // 11. 北极星 (polaris / U5轨道炮)
+        // ============================================================
+        BulletType polarisRail = new BasicBulletType(13f, 100f, "galaxy-polaris-bullet"){{
+            knockback = 0.2f;
+            width = 25f;
+            height = 25f;
+            lifetime = 50f;
+            ammoMultiplier = 1f;
+            backColor = GalaxyFx.snowWhite;
+            trailColor = GalaxyFx.silver;
+            frontColor = GalaxyFx.snowWhite;
+            shootEffect = GalaxyFx.polarisSpark;
+            smokeEffect = GalaxyFx.polarisSpark;
+            despawnEffect = GalaxyFx.polarisSpark;
+            hitEffect = GalaxyFx.polarisSpark;
+        }};
+
+        polarisMain = new BasicBulletType(0.001f, 100f){
+            {
+                lifetime = 98f;
+                width = 0f;
+                height = 0f;
+                hitSize = 16f;
+                drawSize = 250f;
+                pierce = true;
+                collides = false;
+                hittable = false;
+                absorbable = false;
+                despawnEffect = Fx.none;
+                shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.silver, GalaxyFx.snowWhite);
+                smokeEffect = GalaxyFx.polarisTrail;
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 160f, 18f);
+                float randSy = Angles.trnsy(ang + 160f, 18f);
+                float randSx2 = Angles.trnsx(ang - 160f, 18f);
+                float randSy2 = Angles.trnsy(ang - 160f, 18f);
+                if(b.timer(1, 10f)){
+                    polarisRail.create(b, b.team, b.x + trnx, b.y + trny, ang + Mathf.range(2f));
+                    Sounds.shootScatter.at(b);
+                    GalaxyFx.polarisTrail.at(b.x + trnx, b.y + trny, ang);
+                    GalaxyFx.polarisTrail.at(b.x + trnx + randSx, b.y + trny + randSy, ang);
+                    GalaxyFx.polarisTrail.at(b.x + trnx + randSx2, b.y + trny + randSy2, ang);
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                // Relay carrier
+            }
+        };
+
+        // ============================================================
+        // 12. 海啸 (tsunami)
+        // ============================================================
+        tsunamiOrb = new HomingTrailMissileBulletType(3f, 5.25f){{
+            pierce = true;
+            knockback = 0f;
+            width = 8f;
+            height = 8f;
+            lifetime = 420f;
+            homingDelay = 0f;
+            customHomingRange = 500f;
+            customHomingSlerp = 0.425f;
+            drawOrb = true;
+            orbOuterRadius = 7f;
+            orbInnerRadius = 3.725f;
+            backColor = GalaxyFx.goldWarm;
+            frontColor = Color.white;
+            trailTick = 2f;
+            customTrailEffect = GalaxyFx.tsunamiTrail;
+            smokeEffect = GalaxyFx.tsunamiSmoke;
+            despawnEffect = Fx.flakExplosion;
+        }};
+
+        // ============================================================
+        // 13. 爆散 (burst-scatter)
+        // ============================================================
+        BulletType scatterMissileCoal = new HomingTrailMissileBulletType(6f, 2f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.orange;
+            frontColor = GalaxyFx.peach;
+            status = GalaxyStatusEffects.plasmaBurn;
+            statusDuration = 300f;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.peach;
+            arcDamage = 45f;
+            arcLength = 3;
+            customTrailEffect = GalaxyFx.hexTrailOrange;
+            shootEffect = GalaxyFx.orangeCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.orange, GalaxyFx.peach);
+        }};
+
+        burstScatterCoal = createSplitCarrier(scatterMissileCoal);
+
+        BulletType scatterLightningFrag = new BasicBulletType(6f, 2f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 35f;
+                backColor = GalaxyFx.orange;
+                frontColor = GalaxyFx.peach;
+                shootEffect = GalaxyFx.orangeCircleShoot;
+                hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.orange, GalaxyFx.peach);
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, GalaxyFx.peach, 45f, b.x, b.y, b.rotation(), 8);
+                }
+            }
+        };
+
+        BulletType scatterMissileThorium = new HomingTrailMissileBulletType(6f, 5f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.orange;
+            frontColor = GalaxyFx.peach;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            fragBullets = 2;
+            fragBullet = scatterLightningFrag;
+            emitLightning = true;
+            arcColor = GalaxyFx.peach;
+            arcDamage = 45f;
+            arcLength = 3;
+            customTrailEffect = GalaxyFx.hexTrailOrange;
+            shootEffect = GalaxyFx.orangeCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.orange, GalaxyFx.peach);
+        }};
+
+        burstScatterThorium = createSplitCarrier(scatterMissileThorium);
+
+        // ============================================================
+        // 14. 海鸥 (seagull / 物品炮) & 15. 蛮羚 (oryx / 充能光束大)
+        // ============================================================
+        BulletType focusedTitaniumLight = createFocusedTitanium(100f, GalaxyFx.seagullSpark);
+        BulletType focusedTitaniumHeavy = createFocusedTitanium(500f, GalaxyFx.oryxBurst);
+
+        seagullMain = new BasicBulletType(5.86f, 100f){
+            {
+                lifetime = 98f;
+                width = 10f;
+                height = 10f;
+                hitSize = 20f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.indigo;
+                frontColor = GalaxyFx.periwinkle;
+                despawnEffect = Fx.none;
+                shootEffect = GalaxyFx.indigoCircleShoot;
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                if(b.timer(1, 98f)){
+                    focusedTitaniumLight.create(b, b.team,
+                        b.x + Angles.trnsx(ang, 18f), b.y + Angles.trnsy(ang, 18f), ang + Mathf.range(2f));
+                }
+            }
+        };
+
+        BulletType oryxIonLaser = new LineLaserBulletType(350f){{
+            length = 310f;
+            lifetime = 30f;
+            widthScale = 14f;
+            colors = new Color[]{GalaxyFx.periwinkle, GalaxyFx.indigo, Color.white};
+            tscales = new float[]{0.7f, 0.5f, 0.2f, 0.1f};
+            lenscales = new float[]{1f, 1.1f, 1.13f, 1.14f};
+            strokes = new float[]{1.5f, 1f, 0.3f};
+            hitEffect = GalaxyFx.oryxBurst;
+            shootEffect = GalaxyFx.oryxBurst;
+            smokeEffect = GalaxyFx.oryxBurst;
+        }};
+
+        oryxMain = new BasicBulletType(0.001f, 100f){
+            {
+                lifetime = 98f;
+                width = 10f;
+                height = 10f;
+                hitSize = 24f;
+                drawSize = 250f;
+                pierce = true;
+                collides = false;
+                despawnEffect = Fx.none;
+                shootEffect = GalaxyFx.indigoCircleShoot;
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 90f, 18f);
+                float randSy = Angles.trnsy(ang + 90f, 18f);
+                float randSx2 = Angles.trnsx(ang - 90f, 18f);
+                float randSy2 = Angles.trnsy(ang - 90f, 18f);
+                if(b.timer(1, 98f)){
+                    focusedTitaniumHeavy.create(b, b.team, b.x + trnx, b.y + trny, ang + Mathf.range(2f));
+                    focusedTitaniumHeavy.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + Mathf.range(2f));
+                    focusedTitaniumHeavy.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang + Mathf.range(2f));
+                    GalaxyFx.oryxAppear.at(b.x + trnx + randSx, b.y + trny + randSy - 10f, ang - 10f);
+                    GalaxyFx.oryxAppear.at(b.x + trnx + randSx2, b.y + trny + randSy2 - 10f, ang + 10f);
+                    oryxIonLaser.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + Mathf.range(2f) - 10f);
+                    oryxIonLaser.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang + Mathf.range(2f) + 10f);
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                // Carrier
+            }
+        };
+
+        // ============================================================
+        // 16. 集射炮 (concentrated-cannon)
+        // ============================================================
+        BulletType concentratedSub = new BasicBulletType(6f, 1f, "galaxy-taianer-bullet"){{
+            knockback = 0.2f;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            backColor = GalaxyFx.indigo;
+            frontColor = GalaxyFx.periwinkle;
+            width = 4f;
+            height = 22f;
+            lifetime = 45f;
+            shootEffect = GalaxyFx.seagullSpark;
+            hitEffect = GalaxyFx.starRing(55f, GalaxyFx.periwinkle, GalaxyFx.indigo, 6f);
+        }};
+
+        concentratedMain = new BasicBulletType(5.86f, 2f){
+            {
+                lifetime = 360f;
+                width = 10f;
+                height = 10f;
+                hitSize = 20f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.indigo;
+                frontColor = GalaxyFx.periwinkle;
+                despawnEffect = Fx.none;
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 30f, 18f);
+                float randSy = Angles.trnsy(ang + 30f, 18f);
+                float randSx2 = Angles.trnsx(ang - 30f, 18f);
+                float randSy2 = Angles.trnsy(ang - 30f, 18f);
+                if(b.timer(1, 10f)){
+                    concentratedSub.create(b, b.team, b.x + trnx, b.y + trny, ang + Mathf.range(2f));
+                    concentratedSub.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + Mathf.range(2f));
+                    concentratedSub.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang + Mathf.range(2f));
+                }
+            }
+        };
+
+        // ============================================================
+        // 17. 雷霆 (thunder)
+        // ============================================================
+        BulletType thunderMissile = new HomingTrailMissileBulletType(6f, 50f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 18f;
+            height = 32f;
+            backColor = GalaxyFx.cornflower;
+            frontColor = GalaxyFx.cyan;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.cornflower;
+            arcDamage = 45f;
+            arcLength = 8;
+            customTrailEffect = GalaxyFx.hexTrailCyan;
+            shootEffect = GalaxyFx.cyanCircleShoot;
+            hitEffect = GalaxyFx.thunderHit;
+        }};
+
+        thunderMain = new BasicBulletType(5.86f, 100f){
+            {
+                lifetime = 98f;
+                width = 10f;
+                height = 10f;
+                hitSize = 24f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.cornflower;
+                frontColor = GalaxyFx.cyan;
+                despawnEffect = Fx.none;
+                hitEffect = GalaxyFx.circlePop(55f, GalaxyFx.cyan, GalaxyFx.cornflower);
+                shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.cornflower, GalaxyFx.cyan);
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 6f)){
+                    float ox = Mathf.random(40f, 80f);
+                    float oy = Mathf.random(20f);
+                    Lightning.create(b.team, GalaxyFx.cyan, 45f, b.x, b.y, b.rotation() + 20f, 45);
+                    Lightning.create(b.team, GalaxyFx.cyan, 45f, b.x, b.y, b.rotation() - 20f, 45);
+                    thunderMissile.create(b, b.team, b.x + ox, b.y + oy, Mathf.random(0f, 180f));
+                    GalaxyFx.thunderAppear.at(b.x + ox, b.y + oy, b.rotation());
+                    thunderMissile.create(b, b.team, b.x - ox, b.y - oy, Mathf.random(180f, 360f));
+                    GalaxyFx.thunderAppear.at(b.x - ox, b.y - oy, b.rotation());
+                }
+            }
+        };
+
+        // ============================================================
+        // 18. 集束激光炮 (cluster-laser)
+        // ============================================================
+        BulletType clusterBeam = new LineLaserBulletType(950f){{
+            length = 310f;
+            lifetime = 30f;
+            widthScale = 14f;
+            colors = new Color[]{GalaxyFx.coral, GalaxyFx.goldLight, Color.white};
+            tscales = new float[]{1f, 0.7f, 0.5f, 0.2f};
+            lenscales = new float[]{1f, 1.1f, 1.13f, 1.14f};
+            strokes = new float[]{1.5f, 1f, 0.3f};
+            hitEffect = GalaxyFx.clusterLaserHit;
+            shootEffect = GalaxyFx.clusterLaserHit;
+            smokeEffect = GalaxyFx.clusterLaserHit;
+        }};
+
+        clusterLaserMain = new BasicBulletType(5.86f, 100f){
+            {
+                lifetime = 98f;
+                width = 10f;
+                height = 10f;
+                hitSize = 24f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.coral;
+                frontColor = GalaxyFx.goldLight;
+                despawnEffect = Fx.none;
+                shootEffect = GalaxyFx.coralCircleShoot;
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 90f, 18f);
+                float randSy = Angles.trnsy(ang + 90f, 18f);
+                float randSx2 = Angles.trnsx(ang - 90f, 18f);
+                float randSy2 = Angles.trnsy(ang - 90f, 18f);
+                if(b.timer(1, 98f)){
+                    clusterBeam.create(b, b.team, b.x + trnx, b.y + trny, ang + Mathf.range(2f));
+                    clusterBeam.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + Mathf.range(2f));
+                    clusterBeam.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang + Mathf.range(2f));
+                }
+                if(b.timer(2, 4f)){
+                    GalaxyFx.clusterAppear.at(b.x + trnx, b.y + trny, ang);
+                    GalaxyFx.clusterAppear.at(b.x + trnx + randSx, b.y + trny + randSy, ang);
+                    GalaxyFx.clusterAppear.at(b.x + trnx + randSx2, b.y + trny + randSy2, ang);
+                }
+            }
+        };
+
+        // ============================================================
+        // Wall Bullets: 闪电反击墙 & 灵能盾墙
+        // ============================================================
+        counterMissile = new HomingTrailMissileBulletType(4f, 1f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.iceWhite;
+            frontColor = GalaxyFx.iceBlue;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.iceWhite;
+            arcDamage = 45f;
+            arcLength = 4;
+            customTrailEffect = GalaxyFx.hexTrailIce;
+            shootEffect = GalaxyFx.iceCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.iceBlue, GalaxyFx.iceWhite);
+        }};
+
+        psionicShield = new PsionicShieldBulletType(){{
+            hitEffect = GalaxyFx.psionicAbsorb;
+        }};
+
+        // ============================================================
+        // Unit / Mech Bullets
+        // ============================================================
+        // 重钢机甲 (heavy-steel-mech)
+        BulletType heavyMechSubLightning = new BasicBulletType(6f, 30f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 35f;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                Draw.color(GalaxyFx.goldWarm);
+                Fill.circle(b.x, b.y, 1.5f);
+                Draw.reset();
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation(), 8);
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation(), 8);
+                }
+            }
+        };
+
+        BulletType heavyMechField = new BombBulletType(50f, 40f){
+            {
+                lifetime = 160f;
+                speed = 0f;
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 5f;
+                status = GalaxyStatusEffects.electroShock;
+                statusDuration = 240f;
+                pierce = true;
+                collides = true;
+                collidesAir = true;
+                collidesTiles = true;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                Draw.color(GalaxyFx.goldLight);
+                Lines.stroke(3f);
+                Lines.circle(b.x, b.y, 50f);
+                Draw.reset();
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 10f)){
+                    Lightning.create(b.team, GalaxyFx.goldLight, 90f, b.x, b.y, b.rotation() + 360f * b.fin(), 8);
+                    heavyMechSubLightning.create(b, b.team, b.x, b.y, Mathf.random(360f));
+                }
+            }
+        };
+
+        heavySteelMechBullet = new FlakBulletType(6f, 50f){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                width = 7f;
+                height = 25f;
+                lifetime = 55f;
+                fragBullets = 1;
+                fragBullet = heavyMechField;
+                shootEffect = GalaxyFx.whiteCircleShoot;
+                hitEffect = GalaxyFx.yellowSquareHit;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                Draw.color(GalaxyFx.goldLight);
+                Fill.poly(b.x, b.y, 6, 10f);
+                Draw.reset();
+            }
+
+            @Override
+            public void update(Bullet b){
+                super.update(b);
+                if(b.timer(1, 4f)){
+                    Lightning.create(b.team, Color.white, 45f, b.x, b.y, b.rotation() + 360f * b.fin(), 8);
+                    Lightning.create(b.team, GalaxyFx.goldLight, 45f, b.x, b.y, b.rotation() - 360f * b.fin(), 8);
+                    GalaxyFx.heavyMechTrail.at(b.x, b.y, b.rotation());
+                }
+            }
+        };
+
+        // 泰安尔机甲 (taianer-mech)
+        taianerMechBullet = new BasicBulletType(6f, 50f, "galaxy-taianer-bullet"){
+            {
+                knockback = 0.2f;
+                splashDamageRadius = 40f;
+                splashDamage = 125f;
+                backColor = GalaxyFx.cornflower;
+                frontColor = GalaxyFx.cyan;
+                width = 4f;
+                height = 22f;
+                lifetime = 55f;
+                shootEffect = GalaxyFx.cyanCircleShoot;
+                hitEffect = GalaxyFx.thunderHit;
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 2f)){
+                    GalaxyFx.taianerTrail.at(b.x, b.y, b.rotation());
+                }
+            }
+        };
+
+        // 普拉斯科飞艇 (prasko-airship)
+        praskoLaserBullet = new LineLaserBulletType(20f){{
+            length = 270f;
+            autoAimRange = 300f;
+            lifetime = 16f;
+            widthScale = 2.25f;
+            colors = new Color[]{GalaxyFx.springGreen, GalaxyFx.medSpring, GalaxyFx.paleGreen};
+            tscales = new float[]{2f, 1.625f, 1.2725f, 1f};
+            lenscales = new float[]{1f, 1.125f, 1.215f, 1.2625f};
+            strokes = new float[]{1.5f, 1f, 0.25f};
+            hitEffect = GalaxyFx.praskoHit;
+        }};
+
+        // 冲击者 (striker)
+        strikerBullet = new BasicBulletType(10f, 280f, "galaxy-striker-bullet"){{
+            lifetime = 45f;
+            width = 40f;
+            height = 80f;
+            backColor = Color.valueOf("ea8878");
+            frontColor = Color.valueOf("ffb380");
+            trailColor = Color.valueOf("ea8878");
+            hitEffect = Fx.blastExplosion;
+            shootEffect = Fx.hitMeltdown;
+            smokeEffect = Fx.shootBigSmoke;
+            splashDamageRadius = 25f;
+            splashDamage = 8f;
+        }};
+
+        // 火炮飞艇 (artillery-airship)
+        artilleryAirshipBullet = new ArtilleryBulletType(6f, 280f, "galaxy-artillery-shell"){{
+            lifetime = 90f;
+            width = 29f;
+            height = 29f;
+            backColor = Color.valueOf("ea8878");
+            frontColor = Color.valueOf("ffb380");
+            trailColor = Color.valueOf("ea8878");
+            hitEffect = Fx.blastExplosion;
+            shootEffect = Fx.hitMeltdown;
+            smokeEffect = Fx.shootBigSmoke;
+            splashDamageRadius = 80f;
+            splashDamage = 100f;
+            collidesAir = false;
+        }};
+
+        // 散播者 (spreader)
+        BulletType spreaderRail = new BasicBulletType(13f, 45f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            width = 25f;
+            height = 25f;
+            lifetime = 50f;
+            backColor = GalaxyFx.snowWhite;
+            trailColor = GalaxyFx.silver;
+            frontColor = GalaxyFx.snowWhite;
+            shootEffect = GalaxyFx.polarisSpark;
+            smokeEffect = GalaxyFx.polarisSpark;
+            despawnEffect = GalaxyFx.polarisSpark;
+            hitEffect = GalaxyFx.polarisSpark;
+        }};
+
+        spreaderBullet = new HomingTrailMissileBulletType(10f, 10f){{
+            knockback = 0.2f;
+            width = 20f;
+            height = 20f;
+            drag = 0.08f;
+            lifetime = 50f;
+            homingDelay = 20f;
+            customHomingRange = 720f;
+            customHomingSlerp = 0.1f;
+            backColor = GalaxyFx.snowWhite;
+            trailColor = GalaxyFx.silver;
+            frontColor = GalaxyFx.snowWhite;
+            spawnBullet = spreaderRail;
+            spawnInterval = 20f;
+            spawnEffect = GalaxyFx.polarisTrail;
+            shootEffect = Fx.none;
+            smokeEffect = Fx.none;
+            despawnEffect = Fx.none;
+            hitEffect = Fx.none;
+        }};
+
+        // 激光浮游炮 (laser-drone)
+        laserDroneMissile = new HomingTrailMissileBulletType(6f, 20f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.coral;
+            frontColor = GalaxyFx.goldLight;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.iceWhite;
+            arcDamage = 45f;
+            arcLength = 4;
+            customTrailEffect = GalaxyFx.hexTrailCoral;
+            shootEffect = GalaxyFx.coralCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.coral, GalaxyFx.goldLight);
+        }};
+
+        laserDroneBeam = new LineLaserBulletType(150f){{
+            length = 540f;
+            lifetime = 45f;
+            widthScale = 6f;
+            damageInterval = 2f;
+            pulseWidth = true;
+            colors = new Color[]{GalaxyFx.coral, GalaxyFx.goldLight, Color.white};
+            strokes = new float[]{1f, 0.5f, 0.3f};
+            tscales = new float[]{2f, 1.75f, 1.4f, 1f, 0.75f, 0.4f};
+            lenscales = new float[]{1f, 1.125f, 1.2f, 1.25f};
+            hitEffect = GalaxyFx.laserHitCoral;
+            smokeEffect = GalaxyFx.laserSmokeCoral;
+            shootEffect = Fx.none;
+        }};
+
+        // 清除者 (eradicator)
+        eradicatorMissile = new HomingTrailMissileBulletType(2f, 25f, "galaxy-split-missile"){{
+            knockback = 0.2f;
+            lifetime = 180f;
+            width = 9f;
+            height = 16f;
+            backColor = GalaxyFx.coral;
+            frontColor = GalaxyFx.goldLight;
+            splashDamageRadius = 40f;
+            splashDamage = 125f;
+            emitLightning = true;
+            arcColor = GalaxyFx.coral;
+            arcDamage = 45f;
+            arcLength = 12;
+            customTrailEffect = GalaxyFx.hexTrailCoral;
+            lockBeamMode = true;
+            shootEffect = GalaxyFx.coralCircleShoot;
+            hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.coral, GalaxyFx.goldLight);
+        }};
+
+        eradicatorBeam = new LineLaserBulletType(450f){{
+            length = 640f;
+            lifetime = 45f;
+            widthScale = 6f;
+            damageInterval = 2f;
+            pulseWidth = true;
+            colors = new Color[]{GalaxyFx.coral, GalaxyFx.goldLight, Color.white};
+            strokes = new float[]{1f, 0.5f, 0.3f};
+            tscales = new float[]{2f, 1.75f, 1.4f, 1f, 0.75f, 0.4f};
+            lenscales = new float[]{1f, 1.125f, 1.2f, 1.25f};
+            hitEffect = GalaxyFx.laserHitCoral;
+            smokeEffect = GalaxyFx.laserSmokeCoral;
+            shootEffect = Fx.none;
+        }};
+    }
+
+    private static BulletType createSplitCarrier(BulletType child){
+        return new BasicBulletType(5.86f, 1f){
+            {
+                lifetime = 98f;
+                width = 10f;
+                height = 10f;
+                hitSize = 20f;
+                drawSize = 250f;
+                pierce = true;
+                backColor = GalaxyFx.orange;
+                frontColor = GalaxyFx.peach;
+                despawnEffect = Fx.none;
+                shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.peach, GalaxyFx.orange);
+            }
+
+            @Override
+            public void update(Bullet b){
+                float ang = b.rotation();
+                float trnx = Angles.trnsx(ang, 18f);
+                float trny = Angles.trnsy(ang, 18f);
+                float randSx = Angles.trnsx(ang + 145f, 20f);
+                float randSy = Angles.trnsy(ang + 145f, 20f);
+                float randSx2 = Angles.trnsx(ang - 145f, 20f);
+                float randSy2 = Angles.trnsy(ang - 145f, 20f);
+                if(b.timer(1, 98f)){
+                    child.create(b, b.team, b.x + trnx, b.y + trny, ang + Mathf.range(2f));
+                    child.create(b, b.team, b.x + trnx + randSx, b.y + trny + randSy, ang + 90f);
+                    child.create(b, b.team, b.x + trnx + randSx2, b.y + trny + randSy2, ang - 90f);
+                }
+            }
+        };
+    }
+
+    private static BulletType createFocusedTitanium(float damage, Effect fx){
+        return new BasicBulletType(14f, damage){
+            {
+                knockback = 0.2f;
+                width = 15f;
+                height = 75f;
+                lifetime = 50f;
+                ammoMultiplier = 1f;
+                backColor = GalaxyFx.indigo;
+                trailColor = GalaxyFx.indigo;
+                frontColor = GalaxyFx.periwinkle;
+                shootEffect = fx;
+                smokeEffect = fx;
+                despawnEffect = fx;
+                hitEffect = fx;
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(1, 2f)){
+                    GalaxyFx.oryxTail.at(b.x, b.y, b.rotation());
+                }
+            }
+        };
+    }
+}

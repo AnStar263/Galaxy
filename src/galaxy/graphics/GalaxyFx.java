@@ -1,0 +1,301 @@
+package galaxy.graphics;
+
+import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import mindustry.entities.*;
+import mindustry.graphics.*;
+
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.*;
+
+public class GalaxyFx{
+    public static final Color
+        goldLight = Color.valueOf("fff98c"),
+        goldWarm = Color.valueOf("ffd280"),
+        coral = Color.valueOf("d3806a"),
+        salmon = Color.valueOf("fa8072"),
+        tomato = Color.valueOf("ff6347"),
+        orange = Color.valueOf("e4743a"),
+        peach = Color.valueOf("f99e76"),
+        cyan = Color.valueOf("00ffff"),
+        cornflower = Color.valueOf("6495ed"),
+        springGreen = Color.valueOf("00ff7f"),
+        medSpring = Color.valueOf("00fa9a"),
+        paleGreen = Color.valueOf("98fb98"),
+        iceBlue = Color.valueOf("bccee3"),
+        iceWhite = Color.valueOf("deedff"),
+        periwinkle = Color.valueOf("a5b8fa"),
+        indigo = Color.valueOf("696aff"),
+        psionicBlue = Color.valueOf("b1eaff"),
+        psionicViolet = Color.valueOf("9400d3"),
+        crimson = Color.valueOf("ff0033"),
+        snowWhite = Color.valueOf("fffafa"),
+        silver = Color.valueOf("dcdcdc");
+
+    public static Effect
+        plasmaBurnEffect,
+        electroShockEffect,
+        u5cHit,
+        polarisSpark,
+        polarisTrail,
+        polarisShoot,
+        scatterShoot,
+        hexTrailOrange,
+        hexTrailCyan,
+        hexTrailIce,
+        hexTrailCoral,
+        particleHitIce,
+        particleBurstIce,
+        oscillatorTrail,
+        oscillatorHit,
+        yellowSmallTrail,
+        yellowBurst,
+        cyanHexHit,
+        cyanSquareBurst,
+        oryxAppear,
+        oryxBurst,
+        oryxTail,
+        oryxShoot,
+        seagullSpark,
+        arcMk1Hit,
+        arcMk2Line,
+        arcMk2Hit,
+        arcMk2MissileHit,
+        plasmaShoot,
+        tsunamiTrail,
+        tsunamiSmoke,
+        laserSmokeCoral,
+        laserHitCoral,
+        clusterAppear,
+        clusterLaserHit,
+        thunderAppear,
+        thunderHit,
+        concentratedShoot,
+        psionicAbsorb,
+        taianerTrail,
+        taianerEject,
+        praskoEject,
+        praskoHit,
+        heavyMechEject,
+        heavyMechTrail,
+        yellowSquareHit,
+        whiteCircleShoot,
+        yellowCircleShoot,
+        coralCircleShoot,
+        indigoCircleShoot,
+        cyanCircleShoot,
+        iceCircleShoot,
+        orangeCircleShoot;
+
+    public static void load(){
+        plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
+        electroShockEffect = squareScatter(55f, goldLight, Color.white);
+
+        u5cHit = new Effect(55f, e -> {
+            color(coral, goldLight, e.fin());
+            stroke(e.fout() * 3f);
+            circle(e.x, e.y, e.fout() * 20f);
+        });
+
+        polarisSpark = starRing(16f, snowWhite, silver, 6f);
+        polarisShoot = starRing(80f, silver, snowWhite, 6f);
+        polarisTrail = new Effect(45f, e -> {
+            stroke(e.fout() * 2.9725f);
+            color(silver, snowWhite, e.fin());
+            randLenVectors(e.id, 10, 220f * e.fin() + 230f, e.rotation, 0f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fslope() * 17f + 2f));
+        });
+
+        scatterShoot = starRing(80f, orange, peach, 6f);
+        hexTrailOrange = hexTrail(25f, peach, orange, 6);
+        hexTrailCyan = hexTrail(25f, cyan, springGreen, 6);
+        hexTrailIce = hexTrail(25f, iceBlue, iceWhite, 8);
+        hexTrailCoral = hexTrail(25f, coral, goldLight, 8);
+
+        particleHitIce = hexTrail(25f, iceBlue, iceWhite, 6);
+        particleBurstIce = starPolyBurst(80f, iceBlue, iceWhite);
+
+        oscillatorTrail = new Effect(25f, e -> {
+            color(iceWhite, crimson, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 10f * e.fout()));
+        });
+        oscillatorHit = circlePop(55f, iceWhite, crimson);
+
+        yellowSmallTrail = new Effect(25f, e -> {
+            color(Color.white, goldLight, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 3f * e.fout()));
+        });
+        yellowBurst = starPolyBurst(80f, goldLight, Color.white);
+
+        cyanHexHit = new Effect(55f, e -> {
+            color(cyan, cornflower, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 10f * e.fout()));
+        });
+        cyanSquareBurst = squareScatter(60f, cyan, cornflower);
+
+        oryxAppear = new Effect(16f, e -> {
+            color(periwinkle, indigo, e.fin());
+            Fill.square(e.x, e.y, 10f * e.fout(), 90f);
+            Fill.square(e.x, e.y, 10f * e.fout(), 135f);
+            stroke(e.fout() * 5f);
+            circle(e.x, e.y, e.fin() * 11f);
+            randLenVectors(e.id, 28, 1f + 120f * e.fin(), e.rotation, 30f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 12, 10f * e.fout()));
+        });
+
+        oryxBurst = new Effect(16f, e -> {
+            color(periwinkle, indigo, e.fin());
+            randLenVectors(e.id, 28, 1f + 120f * e.fin(), e.rotation, 30f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 8, 6f * e.fout()));
+        });
+
+        oryxTail = new Effect(16f, e -> {
+            color(periwinkle, indigo, e.fin());
+            randLenVectors(e.id, 14, 1f + 10f * e.fin(), e.rotation, 30f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 8, 5f * e.fout()));
+        });
+
+        oryxShoot = starPolyBurst(80f, periwinkle, indigo);
+        seagullSpark = starRing(16f, periwinkle, indigo, 6f);
+
+        arcMk1Hit = circlePop(55f, goldLight, Color.white);
+        arcMk2Line = new Effect(25f, e -> {
+            color(salmon, tomato, e.fin());
+            stroke(e.fout() * 2.725f);
+            lineAngle(e.x, e.y, e.rotation, e.fslope() * 22f + 20f);
+        });
+        arcMk2Hit = circlePop(55f, Color.white, goldLight);
+        arcMk2MissileHit = squareScatter(55f, tomato, salmon);
+
+        plasmaShoot = new Effect(55f, e -> {
+            color(goldLight, Color.white, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.square(e.x + x, e.y + y, 0.2f + e.fout() * 3.425f, 45f));
+            Drawf.tri(e.x, e.y, 5f, 28f * e.fout(), e.rotation + 90f);
+            Drawf.tri(e.x, e.y, 5f, 28f * e.fout(), e.rotation + 270f);
+        });
+
+        tsunamiTrail = new Effect(25f, e -> {
+            color(goldWarm);
+            Fill.circle(e.x, e.y, e.fout() * 4f);
+            color(Color.white);
+            Fill.circle(e.x, e.y, e.fout() * 2.25f);
+        });
+
+        tsunamiSmoke = new Effect(25f, e -> {
+            color(goldWarm);
+            randLenVectors(e.id, 3, 1f + e.fin() * 20f, (x, y) ->
+                Fill.square(e.x + x, e.y + y, 0.2f + e.fout() * 2f, 45f));
+        });
+
+        laserSmokeCoral = new Effect(12f, e -> {
+            color(coral);
+            Fill.circle(e.x, e.y, 10f * e.fout());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 10f * e.fout()));
+        });
+
+        laserHitCoral = new Effect(55f, e -> {
+            color(coral, goldLight, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 10f * e.fout()));
+        });
+
+        clusterAppear = triFlare(16f, goldLight, coral, 5f);
+        clusterLaserHit = starPolyBurst(80f, goldLight, coral);
+
+        thunderAppear = triFlare(16f, cyan, cyan, 5f);
+        thunderHit = squareScatter(55f, cornflower, cyan);
+
+        concentratedShoot = triFlare(80f, periwinkle, indigo, 4f);
+        psionicAbsorb = starRing(20f, psionicBlue, psionicViolet, 6f);
+
+        taianerTrail = new Effect(25f, e -> {
+            color(cyan, cornflower, e.fin());
+            stroke(e.fout() * 2.725f);
+            lineAngle(e.x, e.y, e.rotation, e.fslope() * 22f + 20f);
+        });
+        taianerEject = triFlare(16f, cornflower, cyan, 5f);
+        praskoEject = triFlare(16f, paleGreen, medSpring, 5f);
+        praskoHit = new Effect(55f, e -> {
+            color(medSpring, springGreen, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 6, 10f * e.fout()));
+        });
+
+        heavyMechEject = new Effect(16f, e -> {
+            color(goldLight, Color.white, e.fin());
+            stroke(e.fin() * 1.25f);
+            circle(e.x, e.y, e.fout() * 22f);
+        });
+        heavyMechTrail = hexTrail(25f, Color.white, goldLight, 6);
+
+        yellowSquareHit = squareScatter(55f, goldLight, Color.white);
+        whiteCircleShoot = circlePop(12f, Color.white, goldLight);
+        yellowCircleShoot = circlePop(12f, goldLight, Color.white);
+        coralCircleShoot = circlePop(12f, coral, goldLight);
+        indigoCircleShoot = circlePop(12f, periwinkle, indigo);
+        cyanCircleShoot = circlePop(12f, cyan, cornflower);
+        iceCircleShoot = circlePop(12f, iceWhite, iceBlue);
+        orangeCircleShoot = circlePop(12f, peach, orange);
+    }
+
+    public static Effect squareScatter(float lifetime, Color from, Color to){
+        return new Effect(lifetime, e -> {
+            color(from, to, e.fin());
+            randLenVectors(e.id, 4, 1f + 40f * e.fin(), e.rotation, 360f, (x, y) ->
+                Fill.square(e.x + x, e.y + y, 0.2f + e.fout() * 3.425f, 45f));
+        });
+    }
+
+    public static Effect circlePop(float lifetime, Color outer, Color inner){
+        return new Effect(lifetime, e -> {
+            color(outer);
+            Fill.circle(e.x, e.y, e.fout() * 5f);
+            color(outer, inner, e.fin());
+            Fill.circle(e.x, e.y, e.fout() * 2.725f);
+        });
+    }
+
+    public static Effect starRing(float lifetime, Color from, Color to, float sqSize){
+        return new Effect(lifetime, e -> {
+            color(from, to, e.fin());
+            Fill.square(e.x, e.y, sqSize * e.fout(), 90f);
+            Fill.square(e.x, e.y, sqSize * e.fout(), 135f);
+            stroke(e.fout() * 3f);
+            circle(e.x, e.y, e.fin() * 11f);
+        });
+    }
+
+    public static Effect starPolyBurst(float lifetime, Color from, Color to){
+        return new Effect(lifetime, e -> {
+            color(from, to, e.fin());
+            Fill.square(e.x, e.y, 6f * e.fout(), 90f);
+            Fill.square(e.x, e.y, 6f * e.fout(), 135f);
+            stroke(e.fout() * 3f);
+            circle(e.x, e.y, e.fin() * 11f);
+            randLenVectors(e.id, 28, 1f + 120f * e.fin(), e.rotation, 30f, (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 8, 6f * e.fout()));
+        });
+    }
+
+    public static Effect hexTrail(float lifetime, Color from, Color to, int sides){
+        return new Effect(lifetime, e -> {
+            color(from, to, e.fin());
+            Fill.poly(e.x, e.y, sides, 6f * e.fout());
+        });
+    }
+
+    public static Effect triFlare(float lifetime, Color from, Color to, float width){
+        return new Effect(lifetime, e -> {
+            color(from, to, e.fin());
+            Drawf.tri(e.x, e.y, width, 28f * e.fout(), e.rotation + 90f);
+            Drawf.tri(e.x, e.y, width, 28f * e.fout(), e.rotation + 270f);
+        });
+    }
+}

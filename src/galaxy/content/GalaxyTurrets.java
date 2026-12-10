@@ -1,0 +1,463 @@
+package galaxy.content;
+
+import arc.graphics.*;
+import galaxy.audio.*;
+import galaxy.graphics.*;
+import mindustry.content.*;
+import mindustry.entities.pattern.*;
+import mindustry.gen.*;
+import mindustry.type.*;
+import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.draw.*;
+
+import static mindustry.type.ItemStack.*;
+
+public class GalaxyTurrets{
+    public static Block
+        chargeBeamSmall,
+        arcMk1,
+        arcMk2,
+        arcImpact,
+        plasmaCannon,
+        particleProjector,
+        particleOscillator,
+        particleEnergyLauncher,
+        particleLaser,
+        u5cBeam,
+        polaris,
+        tsunami,
+        burstScatter,
+        seagull,
+        oryx,
+        concentratedCannon,
+        thunder,
+        clusterLaser;
+
+    public static void load(){
+        // 1. 充能光束-小 (charge-beam-small)
+        chargeBeamSmall = new PowerTurret("charge-beam-small"){{
+            requirements(Category.turret, with(
+                GalaxyItems.ironRotor, 55,
+                GalaxyItems.primaryWafer, 30
+            ));
+            alwaysUnlocked = true;
+            targetAir = false;
+            targetGround = true;
+            health = 350;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 220f;
+            shoot.firstShotDelay = 95f;
+            chargeSound = Sounds.chargeLancer;
+            shootSound = Sounds.shootLancer;
+            consumePower(0.5f);
+            shootType = GalaxyBullets.chargeBeamSmall;
+            shootType.chargeEffect = GalaxyFx.cyanSquareBurst;
+        }};
+
+        // 2. 电弧mark1 (arc-mk1 / 电弧lv2)
+        arcMk1 = new PowerTurret("arc-mk1"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                GalaxyItems.steelPlate, 15,
+                GalaxyItems.primaryWafer, 25
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 350;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 211f;
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = Fx.lancerLaserCharge;
+            smokeEffect = Fx.lancerLaserCharge;
+            consumePower(1.2f);
+            shootType = GalaxyBullets.arcMk1;
+        }};
+
+        // 3. 电弧mark2 (arc-mk2 / 电弧lv3)
+        arcMk2 = new ItemTurret("arc-mk2"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                Items.plastanium, 25,
+                GalaxyItems.advancedWafer, 15,
+                GalaxyItems.denseSteelPlate, 15
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 350;
+            size = 4;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 250f;
+            shoot = new ShootAlternate(4f);
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = GalaxyFx.arcMk2Line;
+            smokeEffect = GalaxyFx.arcMk2Line;
+            consumePower(0.5f);
+            ammo(GalaxyItems.siliconBattery, GalaxyBullets.arcMk2);
+        }};
+
+        // 4. 电弧冲击炮 (arc-impact)
+        arcImpact = new PowerTurret("arc-impact"){{
+            requirements(Category.turret, with(
+                Items.copper, 120,
+                Items.silicon, 40,
+                Items.graphite, 20
+            ));
+            targetAir = false;
+            targetGround = true;
+            health = 350;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 220f;
+            shoot.firstShotDelay = 95f;
+            chargeSound = Sounds.chargeLancer;
+            shootSound = GalaxySounds.arcZap;
+            consumePower(10f);
+            shootType = GalaxyBullets.arcImpact;
+            shootType.chargeEffect = GalaxyFx.circlePop(80f, Color.white, GalaxyFx.goldLight);
+        }};
+
+        // 5. 电浆炮 (plasma-cannon / 电圈投射器)
+        plasmaCannon = new PowerTurret("plasma-cannon"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                GalaxyItems.steelPlate, 15,
+                GalaxyItems.primaryWafer, 25
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 650;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 211f;
+            shake = 6f;
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = GalaxyFx.plasmaShoot;
+            smokeEffect = GalaxyFx.plasmaShoot;
+            consumePower(1.2f);
+            shootType = GalaxyBullets.plasmaMain;
+        }};
+
+        // 6. 粒子投射器 (particle-projector)
+        particleProjector = new ItemTurret("particle-projector"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                Items.titanium, 20
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 650;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 211f;
+            shake = 5f;
+            shootSound = GalaxySounds.energyShot;
+            shootEffect = GalaxyFx.particleBurstIce;
+            smokeEffect = GalaxyFx.particleBurstIce;
+            consumePower(1.2f);
+            ammo(Items.titanium, GalaxyBullets.particleProjectorMain);
+        }};
+
+        // 7. 粒子振荡器 (particle-oscillator / 测试炮)
+        particleOscillator = new ItemTurret("particle-oscillator"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                Items.plastanium, 25,
+                GalaxyItems.advancedWafer, 15,
+                GalaxyItems.denseSteelPlate, 15
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 350;
+            size = 3;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 250f;
+            shake = 2f;
+            shootEffect = Fx.lancerLaserCharge;
+            smokeEffect = Fx.lancerLaserCharge;
+            consumePower(0.5f);
+            ammo(Items.copper, GalaxyBullets.particleOscillator);
+        }};
+
+        // 8. 粒子能量抛射器 (particle-energy-launcher / 测试炮3)
+        particleEnergyLauncher = new PowerTurret("particle-energy-launcher"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                Items.lead, 30,
+                GalaxyItems.steelPlate, 15,
+                GalaxyItems.primaryWafer, 25
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 650;
+            size = 2;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 211f;
+            shake = 5f;
+            shootSound = GalaxySounds.energyShot;
+            shootEffect = GalaxyFx.yellowBurst;
+            smokeEffect = GalaxyFx.yellowBurst;
+            consumePower(1.2f);
+            shootType = GalaxyBullets.particleEnergyMain;
+        }};
+
+        // 9. 粒子激射器 (particle-laser / 激光炮)
+        particleLaser = new PowerTurret("particle-laser"){{
+            requirements(Category.turret, with(
+                GalaxyItems.denseSteelPlate, 55,
+                GalaxyItems.advancedWafer, 30,
+                GalaxyItems.compositeFabric, 10
+            ));
+            targetAir = false;
+            targetGround = true;
+            health = 1350;
+            size = 4;
+            reload = 90f;
+            inaccuracy = 0f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 320f;
+            shootSound = Sounds.shootMeltdown;
+            consumePower(20f);
+            shootType = GalaxyBullets.particleLaser;
+        }};
+
+        // 10. U5-C光束炮 (u5c-beam)
+        u5cBeam = new PowerTurret("u5c-beam"){{
+            requirements(Category.turret, with(
+                GalaxyItems.bronzePlate, 45,
+                Items.silicon, 40,
+                Items.thorium, 30,
+                GalaxyItems.advancedWafer, 20
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 1350;
+            size = 3;
+            reload = 35f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 350f;
+            shootSound = GalaxySounds.energyShot;
+            consumePower(2f);
+            shootType = GalaxyBullets.u5cBeam;
+        }};
+
+        // 11. 北极星 (polaris / U5轨道炮)
+        polaris = new ItemTurret("polaris"){{
+            requirements(Category.turret, with(
+                Items.copper, 55,
+                GalaxyItems.bronzePlate, 30,
+                Items.plastanium, 25,
+                GalaxyItems.primaryWafer, 15
+            ));
+            targetAir = false;
+            targetGround = true;
+            health = 850;
+            size = 2;
+            reload = 360f;
+            ammoPerShot = 10;
+            maxAmmo = 20;
+            inaccuracy = 0.5f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 290f;
+            shootSound = Sounds.shootScatter;
+            shootEffect = GalaxyFx.polarisShoot;
+            smokeEffect = GalaxyFx.polarisShoot;
+            ammoUseEffect = GalaxyFx.polarisTrail;
+            ammo(Items.thorium, GalaxyBullets.polarisMain);
+        }};
+
+        // 12. 海啸 (tsunami)
+        tsunami = new ItemTurret("tsunami"){{
+            requirements(Category.turret, with(
+                Items.silicon, 90,
+                Items.graphite, 125,
+                GalaxyItems.primaryWafer, 150,
+                GalaxyItems.bronzePlate, 60
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 810;
+            size = 3;
+            reload = 100f;
+            shoot = new ShootPattern(){{
+                shots = 5;
+                shotDelay = 3f;
+            }};
+            range = 600f;
+            inaccuracy = 35f;
+            rotateSpeed = 5f;
+            maxAmmo = 60;
+            ammoUseEffect = Fx.shootBigSmoke;
+            ammo(Items.thorium, GalaxyBullets.tsunamiOrb);
+        }};
+
+        // 13. 爆散 (burst-scatter)
+        burstScatter = new ItemTurret("burst-scatter"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 50,
+                GalaxyItems.tinPlate, 30,
+                Items.thorium, 15,
+                GalaxyItems.primaryWafer, 60
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 850;
+            size = 2;
+            reload = 45f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 350f;
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = GalaxyFx.scatterShoot;
+            smokeEffect = GalaxyFx.scatterShoot;
+            ammo(
+                Items.coal, GalaxyBullets.burstScatterCoal,
+                Items.thorium, GalaxyBullets.burstScatterThorium
+            );
+        }};
+
+        // 14. 海鸥 (seagull / 物品炮)
+        seagull = new ItemTurret("seagull"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 50,
+                Items.lead, 30,
+                Items.plastanium, 25,
+                GalaxyItems.primaryWafer, 15
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 850;
+            size = 2;
+            reload = 120f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 250f;
+            shootSound = GalaxySounds.energyShot;
+            shootEffect = GalaxyFx.starRing(80f, GalaxyFx.periwinkle, GalaxyFx.indigo, 6f);
+            smokeEffect = GalaxyFx.starRing(80f, GalaxyFx.periwinkle, GalaxyFx.indigo, 6f);
+            consumePower(1f);
+            ammo(Items.titanium, GalaxyBullets.seagullMain);
+        }};
+
+        // 15. 蛮羚 (oryx / 充能光束大)
+        oryx = new PowerTurret("oryx"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 1500,
+                GalaxyItems.advancedWafer, 1200
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 1000;
+            size = 5;
+            reload = 180f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 450f;
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = GalaxyFx.oryxShoot;
+            smokeEffect = GalaxyFx.oryxShoot;
+            consumePower(30f);
+            shootType = GalaxyBullets.oryxMain;
+        }};
+
+        // 16. 集射炮 (concentrated-cannon)
+        concentratedCannon = new ItemTurret("concentrated-cannon"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 1500,
+                GalaxyItems.advancedWafer, 1200
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 750;
+            size = 3;
+            reload = 90f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 211f;
+            shootSound = GalaxySounds.arcZap;
+            shootEffect = GalaxyFx.concentratedShoot;
+            ammo(Items.titanium, GalaxyBullets.concentratedMain);
+        }};
+
+        // 17. 雷霆 (thunder)
+        thunder = new PowerTurret("thunder"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 1500,
+                GalaxyItems.advancedWafer, 1200
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 1350;
+            size = 3;
+            reload = 120f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 260f;
+            shootSound = GalaxySounds.arcZap;
+            consumePower(100f);
+            shootType = GalaxyBullets.thunderMain;
+        }};
+
+        // 18. 集束激光炮 (cluster-laser)
+        clusterLaser = new PowerTurret("cluster-laser"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 1500,
+                GalaxyItems.advancedWafer, 1200,
+                GalaxyItems.compositeFabric, 10
+            ));
+            targetAir = true;
+            targetGround = true;
+            health = 1350;
+            size = 4;
+            reload = 140f;
+            inaccuracy = 0.625f;
+            recoil = 3f;
+            rotateSpeed = 1.75f;
+            range = 310f;
+            shake = 20f;
+            shootSound = GalaxySounds.arcZap;
+            consumePower(100f);
+            shootType = GalaxyBullets.clusterLaserMain;
+        }};
+    }
+}

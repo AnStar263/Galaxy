@@ -1,0 +1,19 @@
+displayName: "星系"
+name: "galaxy"
+author: '''
+黯
+贴图: more_rainbow, BXLEXF, 2356, 画盒豆腐, 我酸了
+原版JS: 画盒豆腐, 老贼
+技术支持: 全体群员
+'''
+main: "galaxy.GalaxyMod"
+description: '''
+星系 Mod（由 Mindustry v5 1.7.9 完整重写为 Java Mod，适配 Mindustry v160.8）。
+包含星系完整物品链、工厂动画、特色炮塔、灵能盾墙与升级器、手摇发电机、重钢机甲与星际单位。
+感谢 2356 整理科技树。
+QQ群: 953341609
+作者QQ: 2631444979
+'''
+version: "2.0"
+minGameVersion: 160.8
+java: true
