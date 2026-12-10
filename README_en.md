@@ -6,7 +6,7 @@ A complete native Java rewrite of the classic Mindustry v5 mod (`星系-1.7.9`),
 
 ## Content Overview
 
-- **Planet Moon (`太阴`)**: Natural lunar satellite orbiting Serpulo (92 sectors, `1.4x` solar multiplier, vacuum environment), with 7 lunar terrain/wall tile families (23 custom 32×32 sprites), 3 contrasting vanilla-scale campaign sectors (`Crash Landing`, `Lunar Rift`, `Far Side Citadel`) with progressive ore tiers, and a dedicated procedural lunar sector generator.
+- **Planet Moon (`太阴星`)**: Natural lunar satellite orbiting Serpulo (92 sectors, `1.4x` solar multiplier, vacuum environment), with 7 lunar terrain/wall tile families (23 custom 32×32 sprites), 3 contrasting vanilla-scale campaign sectors (`Crash Landing`, `Lunar Rift`, `Far Side Citadel`) with progressive ore tiers, and a dedicated procedural lunar sector generator.
 - **Items (26)**: Iron, Steel, Steel Plate, Dense Steel Plate, Aluminum, Aluminum Can, Oxygen Tank, Tin, Tin Plate, Bronze, Bronze Plate, Diamond, Primary Wafer, Advanced Wafer, Iron Rod, Iron Blade, Iron Rotor, Thread, Steel Cable, Plant Fiber, Paper, Composite Fabric, Empty Silicon Battery, Silicon Battery, Psionic Module, Moon Sand.
 - **Liquids (2)**: Fuel, Psionic Fluid.
 - **Environment & Ores (14)**: Moon Stone, Moon Crater, Moon Sand, Lunar Basalt, Dark Regolith, Lunar Ice, Psionic Pool, Moon Stone Wall, Lunar Basalt Wall, Moon Boulder, plus Iron, Aluminum, Tin, and Diamond Ores.

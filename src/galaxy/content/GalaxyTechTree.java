@@ -39,6 +39,9 @@ public class GalaxyTechTree{
                         node(GalaxyBlocks.advancedForceProjector, () -> {});
                         node(GalaxyBlocks.advancedOverdriveProjector, () -> {});
                     });
+                    node(GalaxyBlocks.interplanetaryLaunchPad, () -> {
+                        node(GalaxyBlocks.interplanetaryLandingPad, () -> {});
+                    });
                 });
             });
 
@@ -257,6 +260,10 @@ public class GalaxyTechTree{
                 node.content.shownPlanets.add(Planets.serpulo);
             }
         });
+
+        // Interplanetary logistics pads are buildable on ALL planets (Serpulo, Taiyin, Erekir, etc.)
+        GalaxyBlocks.interplanetaryLaunchPad.shownPlanets.add(Planets.erekir);
+        GalaxyBlocks.interplanetaryLandingPad.shownPlanets.add(Planets.erekir);
 
         // Keep ALL vanilla Serpulo blocks, items, liquids, and units available on Taiyin (Moon)
         // (excluding Serpulo SectorPresets so Serpulo campaign sectors never leak onto Moon)

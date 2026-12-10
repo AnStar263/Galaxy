@@ -13,7 +13,7 @@ public class GalaxyPlanets{
     public static Planet moon;
 
     public static void load(){
-        // 太阴 (Moon) — Natural satellite orbiting Serpulo with Erekir-sized 42-sector grid (sectorSize = 2)
+        // 太阴星 (Moon) — Natural satellite orbiting Serpulo with Erekir-sized 42-sector grid (sectorSize = 2)
         moon = new Planet("moon", Planets.serpulo, 0.55f, 2){{
             generator = new MoonPlanetGenerator();
             meshLoader = () -> new HexMesh(this, 5);

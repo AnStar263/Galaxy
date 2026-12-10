@@ -19,7 +19,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.6";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.6 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.7 for Mindustry v160.8.");
     }
 
     @Override
@@ -43,8 +43,11 @@ public class GalaxyMod extends Mod{
             }
         }
 
-        // Start dynamic lunar day-night cycle exclusively for Taiyin (Moon)
+        // Start planetary environment & interplanetary logistics systems
+        PlanetaryGravitySystem.init();
+        PlanetaryAtmosphereSystem.init();
         LunarDayNightSystem.init();
+        InterplanetaryLogisticsSystem.init();
 
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();

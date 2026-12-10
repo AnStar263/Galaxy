@@ -7,6 +7,27 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.7] - 2026-12-10
+
+### Added
+- **Cross-Planet Logistics — 5×5 Interplanetary Launch Pad & Landing Pad**:
+  - **Interplanetary Launch Pad (`interplanetary-launch-pad`, `5×5`)**: Breaks the vanilla single-planet launch pad restriction with a multi-planet sector selector supporting **any captured base on any planet** (Serpulo, Moon/Taiyin, Erekir, etc.). Launches `250`-item heavy cargo rockets every `20s` (`12.5/s`) using `720/s` power, with independent per-pad targeting and blueprint config copy.
+  - **Interplanetary Landing Pad (`interplanetary-landing-pad`, `5×5`)**: Power-only electromagnetic deceleration deck capable of receiving any unlocked item from any other planet, featuring live incoming cargo quick-pick UI, high-speed 4-edge unloading, and a persistent cross-planet ledger (`InterplanetaryLogisticsSystem`) so in-transit payloads survive sector switches and restarts.
+- **Planetary Gravity System (`PlanetaryGravitySystem`)**:
+  - Earth and all vanilla/unregistered planets default to **`1g`** (`9.81 m/s²`) with zero gameplay impact.
+  - **Moon (Taiyin)** is configured to **`1/6g`** (`~1.62 m/s²`); gameplay effects are currently pending, with planet registry API and live HUD display on Moon.
+- **Planetary Atmospheric Pressure System (`PlanetaryAtmosphereSystem`)**:
+  - Earth and all vanilla/unregistered planets default to **`1 atm`** (`101,325 Pa`) with zero gameplay impact.
+  - **Moon (Taiyin)** uses real NASA / Apollo 17 lunar exosphere data (**`3e-15 atm`**, `~3×10⁻¹⁰ Pa`, ultra-high vacuum); gameplay effects are currently pending, with live HUD display on Moon.
+- **High-Resolution Tech Tree Diagram (`tech-tree.png`)**:
+  - Generated an HD tech tree diagram in the project root showcasing all 108 nodes with authentic in-game sprites, unlock prerequisites, and lunar environment specs.
+
+### Changed
+- **Unified Chinese Planet Name (`太阴星`)**:
+  - Updated all Chinese localization entries (`planet.galaxy-moon.name`, `techtree.moon`, mod metadata, sector descriptions, in-game changelog) and documentation to consistently use **太阴星**.
+
+---
+
 ## [V2.1.6] - 2026-12-10
 
 ### Changed
@@ -92,7 +113,7 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 - **Complete English Localization Across Entire Mod**:
   - Added dynamic localization in `GalaxyMod.init()` for mod list metadata (`mod.galaxy.name`, `mod.galaxy.subtitle`, `mod.galaxy.author`, `mod.galaxy.description`), so English players see **Galaxy** and full English details in the Mods menu while Chinese players see **星系**.
   - Externalized all hardcoded Chinese entries in the in-game **Changelog Database** (`ChangelogBlock`) to `Core.bundle` with complete English & Chinese translations.
-  - Added missing `techtree.moon` localization key (`Moon` / `太阴`).
+  - Added missing `techtree.moon` localization key (`Moon` / `太阴星`).
   - Added full English and Chinese `.description` entries for both status effects (`plasma-burn`, `electro-shock`) and all 14 lunar environment/ore blocks.
   - Added English project documentation ([README_en.md](README_en.md)) linked from [README.md](README.md).
 
@@ -115,7 +136,7 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 - **Dedicated Taiyin Tech Tree**:
   - Migrated the Galaxy Mod tech tree onto Taiyin (`Planets.moon`), including the 3 progressive campaign sector nodes, essential Serpulo infrastructure, and vanilla reconstructors.
 - **Bilingual Localization**:
-  - Added Chinese (`太阴`) and English (`Moon`) names/descriptions for the planet, 7 environment blocks, and 3 campaign sectors.
+  - Added Chinese (`太阴星`) and English (`Moon`) names/descriptions for the planet, 7 environment blocks, and 3 campaign sectors.
 
 ### Fixed
 - **Serpulo Save Compatibility**: Kept Galaxy blocks, items, liquids, and units buildable on Serpulo saves and custom maps (`shownPlanets` includes both `moon` and `serpulo`), while keeping Taiyin campaign sectors exclusive to Taiyin.

@@ -284,7 +284,19 @@ public class LunarDayNightSystem{
             }).right().padLeft(10f);
         }).growX().padTop(2f).row();
 
-        // Row 3: Compact Cycle Progress Bar
+        // Row 3: Planetary Gravity | Surface Atmospheric Pressure (effects pending)
+        container.table(phys -> {
+            phys.left();
+            phys.label(() -> "[#c7d5e8]" + Core.bundle.get("galaxy.gravity.label") + " " +
+                PlanetaryGravitySystem.formatGravity(PlanetaryGravitySystem.currentGravity)
+            ).left().growX();
+
+            phys.label(() -> "[#b0b8cc]" + Core.bundle.get("galaxy.pressure.label") + " " +
+                PlanetaryAtmosphereSystem.formatPressureAtm(PlanetaryAtmosphereSystem.currentPressureAtm)
+            ).right().padLeft(10f);
+        }).growX().padTop(2f).row();
+
+        // Row 4: Compact Cycle Progress Bar
         container.add(new Bar(
             () -> "",
             () -> getPhase().barColor,

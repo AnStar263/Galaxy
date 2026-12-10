@@ -35,6 +35,7 @@ public class ChangelogBlock extends Block{
             Color c = GalaxyFx.goldLight;
             dialog.cont.pane(table -> {
                 table.margin(12f).top();
+                addEntry(table, c, "v217", "galaxy-moon-crater1");
                 addEntry(table, c, "v216", "galaxy-ilmenite");
                 addEntry(table, c, "v215", "water-extractor");
                 addEntry(table, c, "v214", "galaxy-steel-drill");
