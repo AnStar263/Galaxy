@@ -2,25 +2,6 @@
 
 基于原 Mindustry v5 `星系-1.7.9` 模组完整重写的原生 Java 模组，参考 [Anuken/MindustryJavaModTemplate](https://github.com/Anuken/MindustryJavaModTemplate) 工程结构，适配 **Mindustry v160.8**。
 
-## 构建方法
-
-需要 JDK 17 或更高版本（推荐 JDK 17 / 21）：
-
-```powershell
-# 构建 PC + Android 全平台通用 Mod JAR (自动读取 mod.hjson 版本号，输出至 build/libs/Galaxy_V<version>.jar，推荐！)
-.\gradlew.bat deploy
-
-# 仅构建桌面端 Mod JAR (输出至 build/libs/Galaxy_V<version>Desktop.jar，不含 classes.dex，不可用于手机端)
-.\gradlew.bat jar
-```
-
-版本号规范（修改 `mod.hjson` 中的 `version` 即可自动生效）：
-- 初始大版本：`2.0` -> `Galaxy_V2.0.jar`
-- 小更新：`2.0.1`、`2.0.2` -> `Galaxy_V2.0.1.jar`
-- 大更新：`2.1` / `2.1.x` -> `Galaxy_V2.1.jar`
-
-将生成的 `build/libs/Galaxy_V2.0.jar` 放入 PC 或 Android 手机端 Mindustry 的 `mods` 文件夹（或在手机端“模组 -> 导入模组 -> 导入文件”选择该文件）即可加载。
-
 ## 重写内容概览
 
 - **物品 (26种)**：铁、钢铁、钢板、致密钢板、铝、铝罐、氧气罐、锡、锡板、青铜、青铜板、钻石、初级晶圆、高级晶圆、铁棒、铁扇叶、铁转子、线、钢索、植物纤维、纸、复合织物、硅晶电池-空、硅晶电池、灵能模块、月球沙
