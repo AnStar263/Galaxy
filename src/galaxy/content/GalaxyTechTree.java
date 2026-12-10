@@ -8,6 +8,7 @@ import mindustry.game.*;
 import mindustry.type.*;
 
 import static mindustry.content.TechTree.*;
+import static mindustry.type.ItemStack.*;
 
 /**
  * Integrates the Galaxy Mod technology tree cleanly into Serpulo's TechTree rooted at coreShard.
@@ -109,13 +110,21 @@ public class GalaxyTechTree{
             // Units Factory & T1-T5 Upgrade Chain
             addNode(GalaxyBlocks.droneFactory, () -> {
                 addNode(GalaxyUnits.laserDrone, () -> {
-                    addNode(GalaxyUnits.artilleryAirship, Seq.with(new Objectives.Research(Blocks.additiveReconstructor)), () -> {
-                        addNode(GalaxyUnits.spreader, Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
-                            addNode(GalaxyUnits.striker, Seq.with(new Objectives.Research(Blocks.exponentialReconstructor)), () -> {
-                                addNode(GalaxyUnits.eradicator, Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
-                            });
+                    addNode(GalaxyUnits.artilleryAirship,
+                        with(GalaxyItems.steelPlate, 300, GalaxyItems.primaryWafer, 150, Items.blastCompound, 225),
+                        Seq.with(new Objectives.Research(Blocks.additiveReconstructor)), () -> {
+                            addNode(GalaxyUnits.spreader,
+                                with(GalaxyItems.denseSteelPlate, 525, GalaxyItems.advancedWafer, 375, GalaxyItems.siliconBattery, 150),
+                                Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
+                                    addNode(GalaxyUnits.striker,
+                                        with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.advancedWafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
+                                        Seq.with(new Objectives.Research(Blocks.exponentialReconstructor)), () -> {
+                                            addNode(GalaxyUnits.eradicator,
+                                                with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.advancedWafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
+                                                Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
+                                        });
+                                });
                         });
-                    });
                 });
             });
 
@@ -209,9 +218,9 @@ public class GalaxyTechTree{
         addNode(currentParent, content, children);
     }
 
-    private static void addNode(UnlockableContent content, Seq<Objectives.Objective> objectives, Runnable children){
+    private static void addNode(UnlockableContent content, ItemStack[] requirements, Seq<Objectives.Objective> objectives, Runnable children){
         TechNode prev = currentParent;
-        TechNode node = new TechNode(currentParent, content, content.researchRequirements());
+        TechNode node = new TechNode(currentParent, content, requirements);
         node.objectives = objectives;
         currentParent = node;
         children.run();

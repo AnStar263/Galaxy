@@ -5,6 +5,7 @@ import arc.struct.*;
 import galaxy.world.blocks.defense.*;
 import galaxy.world.blocks.effect.*;
 import galaxy.world.blocks.power.*;
+import galaxy.world.consumers.*;
 import galaxy.world.draw.*;
 import mindustry.content.*;
 import mindustry.gen.*;
@@ -17,6 +18,7 @@ import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.storage.*;
 import mindustry.world.blocks.units.*;
+import mindustry.world.consumers.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 
@@ -621,7 +623,7 @@ public class GalaxyBlocks{
                 GalaxyItems.tin, 10
             ));
             health = 420;
-            size = 3;
+            size = 2;
             itemCapacity = 15;
             hasLiquids = true;
             craftTime = 80f;
@@ -903,11 +905,41 @@ public class GalaxyBlocks{
             );
         }};
 
-        // T1 -> T5 unit upgrade chain via vanilla reconstructors
-        ((Reconstructor)Blocks.additiveReconstructor).addUpgrade(GalaxyUnits.laserDrone, GalaxyUnits.artilleryAirship);
-        ((Reconstructor)Blocks.multiplicativeReconstructor).addUpgrade(GalaxyUnits.artilleryAirship, GalaxyUnits.spreader);
-        ((Reconstructor)Blocks.exponentialReconstructor).addUpgrade(GalaxyUnits.spreader, GalaxyUnits.striker);
-        ((Reconstructor)Blocks.tetrativeReconstructor).addUpgrade(GalaxyUnits.striker, GalaxyUnits.eradicator);
+        // T1 -> T5 unit upgrade chain via vanilla reconstructors with dynamic per-unit recipes
+        registerDynamicUpgrade((Reconstructor)Blocks.additiveReconstructor,
+            GalaxyUnits.laserDrone, GalaxyUnits.artilleryAirship,
+            with(
+                GalaxyItems.steelPlate, 20,
+                GalaxyItems.primaryWafer, 10,
+                Items.blastCompound, 15
+            ));
+
+        registerDynamicUpgrade((Reconstructor)Blocks.multiplicativeReconstructor,
+            GalaxyUnits.artilleryAirship, GalaxyUnits.spreader,
+            with(
+                GalaxyItems.denseSteelPlate, 35,
+                GalaxyItems.advancedWafer, 25,
+                GalaxyItems.siliconBattery, 10
+            ));
+
+        registerDynamicUpgrade((Reconstructor)Blocks.exponentialReconstructor,
+            GalaxyUnits.spreader, GalaxyUnits.striker,
+            with(
+                GalaxyItems.denseSteelPlate, 80,
+                GalaxyItems.advancedWafer, 50,
+                GalaxyItems.compositeFabric, 35,
+                GalaxyItems.psionicModule, 15
+            ));
+
+        registerDynamicUpgrade((Reconstructor)Blocks.tetrativeReconstructor,
+            GalaxyUnits.striker, GalaxyUnits.eradicator,
+            with(
+                GalaxyItems.denseSteelPlate, 160,
+                GalaxyItems.advancedWafer, 100,
+                GalaxyItems.compositeFabric, 80,
+                GalaxyItems.psionicModule, 40,
+                GalaxyItems.siliconBattery, 40
+            ));
 
         taianerPad = new UnitFactory("taianer-pad"){{
             requirements(Category.units, with(
@@ -946,5 +978,23 @@ public class GalaxyBlocks{
                 ))
             );
         }};
+    }
+
+    private static void registerDynamicUpgrade(Reconstructor rec, UnitType from, UnitType to, ItemStack[] customItems){
+        rec.addUpgrade(from, to);
+
+        DynamicReconstructorConsume existing = rec.findConsumer(c -> c instanceof DynamicReconstructorConsume);
+        if(existing != null){
+            existing.customRecipes.put(from, customItems);
+            return;
+        }
+
+        ConsumeItems vanilla = rec.findConsumer(c -> c instanceof ConsumeItems);
+        ItemStack[] defaults = vanilla != null ? vanilla.items : ItemStack.empty;
+        rec.removeConsumers(c -> c instanceof ConsumeItems);
+
+        ObjectMap<UnitType, ItemStack[]> map = new ObjectMap<>();
+        map.put(from, customItems);
+        rec.consume(new DynamicReconstructorConsume(defaults, map));
     }
 }

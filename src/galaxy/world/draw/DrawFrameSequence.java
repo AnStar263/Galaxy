@@ -3,6 +3,8 @@ package galaxy.world.draw;
 import arc.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
+import arc.util.*;
+import mindustry.entities.units.*;
 import mindustry.gen.*;
 import mindustry.world.*;
 import mindustry.world.draw.*;
@@ -35,6 +37,13 @@ public class DrawFrameSequence extends DrawBlock{
     public void draw(Building build){
         int idx = Mathf.clamp((int)Mathf.absin(build.totalProgress(), interval, frames - 0.001f), 0, frames - 1);
         Draw.rect(regions[idx], build.x, build.y);
+    }
+
+    @Override
+    public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+        if(regions != null && regions.length > 0){
+            Draw.rect(regions[0], plan.drawx(), plan.drawy());
+        }
     }
 
     @Override
