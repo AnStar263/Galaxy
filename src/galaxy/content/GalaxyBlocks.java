@@ -690,8 +690,8 @@ public class GalaxyBlocks{
             hasLiquids = true;
             liquidCapacity = 60f;
             buildCostMultiplier = 0.75f;
-            craftTime = 90f;
-            drawer = new DrawFrameSequence("", 18, 17.2f);
+            craftTime = 210f;
+            drawer = DrawFrameSequence.synced("", 54, 0.20f, 0.05f);
             consumePower(30f);
             consumeItems(with(
                 GalaxyItems.denseSteelPlate, 1,
