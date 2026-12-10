@@ -7,6 +7,33 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.6] - 2026-12-10
+
+### Changed
+- **Vanilla-Style Tech Tree Layout (`GalaxyTechTree`)**:
+  - Reorganized the Taiyin (Moon) tech tree from 25 scattered root children into **6 clean vanilla-style main trunks** radiating directly from the root:
+    1. **Logistics, Storage & Cores** (`heavy-steel-conveyor` → bridges, vaults, cores, projectors)
+    2. **Mining, Industry & Power** (`steel-drill` → drills/extractors, power generators, full smelting/ISRU/wafer crafting tree)
+    3. **Defense & Turrets** (`charge-beam-small` → wall branch, energy/laser turret branch, ballistic turret branch)
+    4. **Units & Factories** (`drone-factory` → T1–T5 drone chain + Taianer/Prasko platforms)
+    5. **Campaign Sectors** (`crash-landing` → `lunar-rift` → `far-side-citadel`)
+    6. **Resources** (`iron` → all Galaxy items & liquids under one unified resource branch)
+- **All 3 Campaign Maps Contain Ilmenite**:
+  - Added **Ilmenite (`ore-ilmenite`)** veins to Map 1 (`crash-landing.msav`) so all 3 Moon campaign sectors now feature Ilmenite deposits; bumped `MAP_PREVIEW_REV` to auto-refresh cached thumbnails.
+
+---
+
+## [V2.1.5] - 2026-12-10
+
+### Added
+- **Lunar Ambient Temperature System (Exclusive to Planet Moon)**:
+  - Added real-time lunar ambient temperature simulation (`~ -175°C` freezing lunar night to `~ +135°C` hot lunar noon) exclusively on **Planet Moon** (Serpulo and Erekir remain untouched).
+  - Integrated smooth per-day (`±26°C`) and sub-day (`±12°C`) randomized thermal drift so the same time of day never repeats the exact same fixed temperature across different days or playthroughs.
+  - Displayed live ambient temperature (color-coded from icy blue to warm amber) and the live Water Extractor efficiency multiplier directly inside the top-left lunar HUD panel alongside the day-night clock.
+  - Linked **Water Extractor (`water-extractor`)** efficiency on Moon to ambient temperature via `efficiencyScale()` (higher temperature → higher efficiency, smoothly spanning `15%` in extreme lunar cold up to `185%` in peak lunar heat; vanilla planets remain `100%`).
+
+---
+
 ## [V2.1.4] - 2026-12-10
 
 ### Changed
