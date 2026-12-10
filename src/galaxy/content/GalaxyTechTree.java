@@ -6,120 +6,128 @@ import mindustry.content.TechTree.*;
 import mindustry.ctype.*;
 import mindustry.game.*;
 import mindustry.type.*;
+import mindustry.world.*;
 
 import static mindustry.content.TechTree.*;
 import static mindustry.type.ItemStack.*;
 
 /**
- * Integrates the Galaxy Mod technology tree cleanly into Serpulo's TechTree rooted at coreShard.
+ * Dedicated Galaxy Mod technology tree hosted on Taiyin (Moon).
  */
 public class GalaxyTechTree{
     public static void load(){
-        TechNode root = Blocks.coreShard.techNode;
-        if(root == null) return;
+        TechNode root = nodeRoot("moon", GalaxyBlocks.changelogDatabase, true, () -> {
+            // Campaign Sectors on Taiyin (Moon) — 3 progressive sectors
+            node(GalaxySectors.crashLanding, () -> {
+                node(GalaxySectors.lunarRift, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.crashLanding)
+                ), () -> {
+                    node(GalaxySectors.farSideCitadel, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.lunarRift)
+                    ), () -> {});
+                });
+            });
 
-        // Core & Logistics branch
-        addNode(root, GalaxyBlocks.changelogDatabase, () -> {
             // Production & Drills
-            addNode(GalaxyBlocks.ironDrill, () -> {
-                addNode(GalaxyBlocks.heavySteelDrill, () -> {});
+            node(GalaxyBlocks.ironDrill, () -> {
+                node(GalaxyBlocks.heavySteelDrill, () -> {});
             });
 
             // Distribution
-            addNode(GalaxyBlocks.heavySteelConveyor, () -> {
-                addNode(GalaxyBlocks.heavySteelBridge, () -> {});
+            node(GalaxyBlocks.heavySteelConveyor, () -> {
+                node(GalaxyBlocks.heavySteelBridge, () -> {});
             });
 
             // Smelting & Metal Processing
-            addNode(GalaxyBlocks.steelSmelter, () -> {
-                addNode(GalaxyBlocks.steelCompressor, () -> {
-                    addNode(GalaxyBlocks.steelPlateCompressor, () -> {});
+            node(GalaxyBlocks.steelSmelter, () -> {
+                node(GalaxyBlocks.steelCompressor, () -> {
+                    node(GalaxyBlocks.steelPlateCompressor, () -> {});
                 });
-                addNode(GalaxyBlocks.ironRoller, () -> {
-                    addNode(GalaxyBlocks.bladeManufacturer, () -> {
-                        addNode(GalaxyBlocks.rotorAssembler, () -> {});
+                node(GalaxyBlocks.ironRoller, () -> {
+                    node(GalaxyBlocks.bladeManufacturer, () -> {
+                        node(GalaxyBlocks.rotorAssembler, () -> {});
                     });
                 });
-                addNode(GalaxyBlocks.bronzeFoundry, () -> {
-                    addNode(GalaxyBlocks.bronzeCompressor, () -> {});
-                    addNode(GalaxyBlocks.alloyRecombiner, () -> {});
+                node(GalaxyBlocks.bronzeFoundry, () -> {
+                    node(GalaxyBlocks.bronzeCompressor, () -> {});
+                    node(GalaxyBlocks.alloyRecombiner, () -> {});
                 });
-                addNode(GalaxyBlocks.tinCompressor, () -> {
-                    addNode(GalaxyBlocks.batteryManufacturer, () -> {
-                        addNode(GalaxyBlocks.smallBatteryCharger, () -> {});
+                node(GalaxyBlocks.tinCompressor, () -> {
+                    node(GalaxyBlocks.batteryManufacturer, () -> {
+                        node(GalaxyBlocks.smallBatteryCharger, () -> {});
                     });
                 });
-                addNode(GalaxyBlocks.aluminumCanFactory, () -> {
-                    addNode(GalaxyBlocks.oxygenGenerator, () -> {});
+                node(GalaxyBlocks.aluminumCanFactory, () -> {
+                    node(GalaxyBlocks.oxygenGenerator, () -> {});
                 });
-                addNode(GalaxyBlocks.oilRefinery, () -> {});
+                node(GalaxyBlocks.oilRefinery, () -> {});
             });
 
             // Fiber, Paper, Wafers & Psionics
-            addNode(GalaxyBlocks.webWeaver, () -> {
-                addNode(GalaxyBlocks.steelCableFoundry, () -> {});
+            node(GalaxyBlocks.webWeaver, () -> {
+                node(GalaxyBlocks.steelCableFoundry, () -> {});
             });
-            addNode(GalaxyBlocks.paperMill, () -> {
-                addNode(GalaxyBlocks.primaryWaferSynthesizer, () -> {
-                    addNode(GalaxyBlocks.advancedWaferSynthesizer, () -> {
-                        addNode(GalaxyBlocks.compositeFabricWeaver, () -> {
-                            addNode(GalaxyBlocks.ultimateInjector, () -> {});
+            node(GalaxyBlocks.paperMill, () -> {
+                node(GalaxyBlocks.primaryWaferSynthesizer, () -> {
+                    node(GalaxyBlocks.advancedWaferSynthesizer, () -> {
+                        node(GalaxyBlocks.compositeFabricWeaver, () -> {
+                            node(GalaxyBlocks.ultimateInjector, () -> {});
                         });
                     });
                 });
             });
-            addNode(GalaxyBlocks.psionicExtractor, () -> {});
+            node(GalaxyBlocks.psionicExtractor, () -> {});
 
             // Power
-            addNode(GalaxyBlocks.handGenerator, () -> {
-                addNode(GalaxyBlocks.fuelGenerator, () -> {
-                    addNode(GalaxyBlocks.ultimateSolarPanel, () -> {});
+            node(GalaxyBlocks.handGenerator, () -> {
+                node(GalaxyBlocks.fuelGenerator, () -> {
+                    node(GalaxyBlocks.ultimateSolarPanel, () -> {});
                 });
-                addNode(GalaxyBlocks.heavySteelBattery, () -> {});
-                addNode(GalaxyBlocks.psionicReactor, () -> {});
+                node(GalaxyBlocks.heavySteelBattery, () -> {});
+                node(GalaxyBlocks.psionicReactor, () -> {});
             });
 
             // Defense Walls
-            addNode(GalaxyBlocks.steelWall, () -> {
-                addNode(GalaxyBlocks.largeHeavySteelWall, () -> {
-                    addNode(GalaxyBlocks.lightningCounterWall, () -> {});
-                    addNode(GalaxyBlocks.psionicShieldWall, () -> {
-                        addNode(GalaxyBlocks.psionicWallUpgrader, () -> {});
+            node(GalaxyBlocks.steelWall, () -> {
+                node(GalaxyBlocks.largeHeavySteelWall, () -> {
+                    node(GalaxyBlocks.lightningCounterWall, () -> {});
+                    node(GalaxyBlocks.psionicShieldWall, () -> {
+                        node(GalaxyBlocks.psionicWallUpgrader, () -> {});
                     });
                 });
             });
 
             // Cores, Storage & Projectors
-            addNode(GalaxyBlocks.heavySteelVault, () -> {});
-            addNode(GalaxyBlocks.itemSharingVault, () -> {
-                addNode(GalaxyBlocks.heavySteelCore, () -> {
-                    addNode(GalaxyUnits.heavySteelMech, () -> {});
-                    addNode(GalaxyBlocks.taianerPad, () -> {
-                        addNode(GalaxyUnits.taianerMech, () -> {});
-                        addNode(GalaxyBlocks.praskoPad, () -> {
-                            addNode(GalaxyUnits.praskoAirship, () -> {});
+            node(GalaxyBlocks.heavySteelVault, () -> {});
+            node(GalaxyBlocks.itemSharingVault, () -> {
+                node(GalaxyBlocks.heavySteelCore, () -> {
+                    node(GalaxyUnits.heavySteelMech, () -> {});
+                    node(GalaxyBlocks.taianerPad, () -> {
+                        node(GalaxyUnits.taianerMech, () -> {});
+                        node(GalaxyBlocks.praskoPad, () -> {
+                            node(GalaxyUnits.praskoAirship, () -> {});
                         });
                     });
                 });
             });
-            addNode(GalaxyBlocks.advancedMendProjector, () -> {
-                addNode(GalaxyBlocks.advancedForceProjector, () -> {});
-                addNode(GalaxyBlocks.advancedOverdriveProjector, () -> {});
+            node(GalaxyBlocks.advancedMendProjector, () -> {
+                node(GalaxyBlocks.advancedForceProjector, () -> {});
+                node(GalaxyBlocks.advancedOverdriveProjector, () -> {});
             });
 
             // Units Factory & T1-T5 Upgrade Chain
-            addNode(GalaxyBlocks.droneFactory, () -> {
-                addNode(GalaxyUnits.laserDrone, () -> {
-                    addNode(GalaxyUnits.artilleryAirship,
+            node(GalaxyBlocks.droneFactory, () -> {
+                node(GalaxyUnits.laserDrone, () -> {
+                    node(GalaxyUnits.artilleryAirship,
                         with(GalaxyItems.steelPlate, 300, GalaxyItems.primaryWafer, 150, Items.blastCompound, 225),
                         Seq.with(new Objectives.Research(Blocks.additiveReconstructor)), () -> {
-                            addNode(GalaxyUnits.spreader,
+                            node(GalaxyUnits.spreader,
                                 with(GalaxyItems.denseSteelPlate, 525, GalaxyItems.advancedWafer, 375, GalaxyItems.siliconBattery, 150),
                                 Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
-                                    addNode(GalaxyUnits.striker,
+                                    node(GalaxyUnits.striker,
                                         with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.advancedWafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
                                         Seq.with(new Objectives.Research(Blocks.exponentialReconstructor)), () -> {
-                                            addNode(GalaxyUnits.eradicator,
+                                            node(GalaxyUnits.eradicator,
                                                 with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.advancedWafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
                                                 Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
                                         });
@@ -129,110 +137,140 @@ public class GalaxyTechTree{
             });
 
             // Turrets - Energy & Arc branch
-            addNode(GalaxyTurrets.chargeBeamSmall, () -> {
-                addNode(GalaxyTurrets.arcMk1, () -> {
-                    addNode(GalaxyTurrets.arcMk2, () -> {});
-                    addNode(GalaxyTurrets.plasmaCannon, () -> {});
+            node(GalaxyTurrets.chargeBeamSmall, () -> {
+                node(GalaxyTurrets.arcMk1, () -> {
+                    node(GalaxyTurrets.arcMk2, () -> {});
+                    node(GalaxyTurrets.plasmaCannon, () -> {});
                 });
-                addNode(GalaxyTurrets.arcImpact, () -> {});
-                addNode(GalaxyTurrets.particleEnergyLauncher, () -> {});
-                addNode(GalaxyTurrets.u5cBeam, () -> {});
-                addNode(GalaxyTurrets.particleLaser, () -> {
-                    addNode(GalaxyTurrets.thunder, () -> {
-                        addNode(GalaxyTurrets.clusterLaser, () -> {});
+                node(GalaxyTurrets.arcImpact, () -> {});
+                node(GalaxyTurrets.particleEnergyLauncher, () -> {});
+                node(GalaxyTurrets.u5cBeam, () -> {});
+                node(GalaxyTurrets.particleLaser, () -> {
+                    node(GalaxyTurrets.thunder, () -> {
+                        node(GalaxyTurrets.clusterLaser, () -> {});
                     });
                 });
             });
 
             // Turrets - Kinetic & Ballistic branch
-            addNode(GalaxyTurrets.polaris, () -> {
-                addNode(GalaxyTurrets.tsunami, () -> {});
-                addNode(GalaxyTurrets.particleProjector, () -> {
-                    addNode(GalaxyTurrets.particleOscillator, () -> {
-                        addNode(GalaxyTurrets.burstScatter, () -> {});
-                        addNode(GalaxyTurrets.concentratedCannon, () -> {});
-                        addNode(GalaxyTurrets.seagull, () -> {
-                            addNode(GalaxyTurrets.oryx, () -> {});
+            node(GalaxyTurrets.polaris, () -> {
+                node(GalaxyTurrets.tsunami, () -> {});
+                node(GalaxyTurrets.particleProjector, () -> {
+                    node(GalaxyTurrets.particleOscillator, () -> {
+                        node(GalaxyTurrets.burstScatter, () -> {});
+                        node(GalaxyTurrets.concentratedCannon, () -> {});
+                        node(GalaxyTurrets.seagull, () -> {
+                            node(GalaxyTurrets.oryx, () -> {});
                         });
                     });
                 });
             });
 
             // Resources (Items & Liquids)
-            addNodeProduce(GalaxyItems.iron, () -> {
-                addNodeProduce(GalaxyItems.steel, () -> {
-                    addNodeProduce(GalaxyItems.steelPlate, () -> {
-                        addNodeProduce(GalaxyItems.denseSteelPlate, () -> {});
+            nodeProduce(GalaxyItems.iron, () -> {
+                nodeProduce(GalaxyItems.steel, () -> {
+                    nodeProduce(GalaxyItems.steelPlate, () -> {
+                        nodeProduce(GalaxyItems.denseSteelPlate, () -> {});
                     });
                 });
-                addNodeProduce(GalaxyItems.ironRod, () -> {
-                    addNodeProduce(GalaxyItems.ironBlade, () -> {
-                        addNodeProduce(GalaxyItems.ironRotor, () -> {});
-                    });
-                });
-            });
-            addNodeProduce(GalaxyItems.tin, () -> {
-                addNodeProduce(GalaxyItems.tinPlate, () -> {});
-                addNodeProduce(GalaxyItems.bronze, () -> {
-                    addNodeProduce(GalaxyItems.bronzePlate, () -> {});
-                });
-            });
-            addNodeProduce(GalaxyItems.aluminum, () -> {
-                addNodeProduce(GalaxyItems.aluminumCan, () -> {
-                    addNodeProduce(GalaxyItems.oxygenTank, () -> {});
-                });
-            });
-            addNodeProduce(GalaxyItems.diamond, () -> {
-                addNodeProduce(GalaxyItems.primaryWafer, () -> {
-                    addNodeProduce(GalaxyItems.advancedWafer, () -> {});
-                    addNodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
-                        addNodeProduce(GalaxyItems.siliconBattery, () -> {});
+                nodeProduce(GalaxyItems.ironRod, () -> {
+                    nodeProduce(GalaxyItems.ironBlade, () -> {
+                        nodeProduce(GalaxyItems.ironRotor, () -> {});
                     });
                 });
             });
-            addNodeProduce(GalaxyItems.thread, () -> {
-                addNodeProduce(GalaxyItems.steelCable, () -> {});
-            });
-            addNodeProduce(GalaxyItems.paper, () -> {
-                addNodeProduce(GalaxyItems.compositeFabric, () -> {
-                    addNodeProduce(GalaxyItems.psionicModule, () -> {});
+            nodeProduce(GalaxyItems.tin, () -> {
+                nodeProduce(GalaxyItems.tinPlate, () -> {});
+                nodeProduce(GalaxyItems.bronze, () -> {
+                    nodeProduce(GalaxyItems.bronzePlate, () -> {});
                 });
             });
-            addNodeProduce(GalaxyItems.moonSand, () -> {});
-            addNodeProduce(GalaxyLiquids.fuel, () -> {});
-            addNodeProduce(GalaxyLiquids.psionicFluid, () -> {});
+            nodeProduce(GalaxyItems.aluminum, () -> {
+                nodeProduce(GalaxyItems.aluminumCan, () -> {
+                    nodeProduce(GalaxyItems.oxygenTank, () -> {});
+                });
+            });
+            nodeProduce(GalaxyItems.diamond, () -> {
+                nodeProduce(GalaxyItems.primaryWafer, () -> {
+                    nodeProduce(GalaxyItems.advancedWafer, () -> {});
+                    nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
+                        nodeProduce(GalaxyItems.siliconBattery, () -> {});
+                    });
+                });
+            });
+            nodeProduce(GalaxyItems.thread, () -> {
+                nodeProduce(GalaxyItems.steelCable, () -> {});
+            });
+            nodeProduce(GalaxyItems.paper, () -> {
+                nodeProduce(GalaxyItems.compositeFabric, () -> {
+                    nodeProduce(GalaxyItems.psionicModule, () -> {});
+                });
+            });
+            nodeProduce(GalaxyItems.moonSand, () -> {});
+            nodeProduce(GalaxyLiquids.fuel, () -> {});
+            nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
         });
+
+        GalaxyPlanets.moon.techTree = root;
+        root.addPlanet(GalaxyPlanets.moon);
+        root.addDatabaseTab(GalaxyPlanets.moon);
+
+        // Keep Galaxy blocks, items, liquids, and units buildable on Serpulo saves & custom maps too
+        // (while keeping Taiyin sector presets exclusive to Taiyin)
+        root.each(node -> {
+            if(node.content != null && !(node.content instanceof SectorPreset)){
+                node.content.shownPlanets.add(Planets.serpulo);
+            }
+        });
+
+        // Make essential Serpulo infrastructure & vanilla reconstructors buildable on Taiyin
+        allowVanillaOnMoon(
+            Blocks.conveyor, Blocks.titaniumConveyor, Blocks.plastaniumConveyor, Blocks.armoredConveyor,
+            Blocks.junction, Blocks.itemBridge, Blocks.phaseConveyor, Blocks.router, Blocks.distributor,
+            Blocks.sorter, Blocks.invertedSorter, Blocks.overflowGate, Blocks.underflowGate, Blocks.unloader, Blocks.massDriver,
+            Blocks.mechanicalPump, Blocks.rotaryPump, Blocks.impulsePump, Blocks.conduit, Blocks.pulseConduit,
+            Blocks.platedConduit, Blocks.liquidRouter, Blocks.liquidContainer, Blocks.liquidTank, Blocks.liquidJunction,
+            Blocks.bridgeConduit, Blocks.phaseConduit,
+            Blocks.mechanicalDrill, Blocks.pneumaticDrill, Blocks.laserDrill, Blocks.blastDrill, Blocks.waterExtractor, Blocks.oilExtractor,
+            Blocks.powerNode, Blocks.powerNodeLarge, Blocks.surgeTower, Blocks.diode, Blocks.battery, Blocks.batteryLarge,
+            Blocks.combustionGenerator, Blocks.thermalGenerator, Blocks.steamGenerator, Blocks.differentialGenerator,
+            Blocks.rtgGenerator, Blocks.solarPanel, Blocks.largeSolarPanel, Blocks.thoriumReactor, Blocks.impactReactor,
+            Blocks.graphitePress, Blocks.multiPress, Blocks.siliconSmelter, Blocks.siliconCrucible, Blocks.kiln,
+            Blocks.plastaniumCompressor, Blocks.phaseWeaver, Blocks.surgeSmelter, Blocks.pyratiteMixer, Blocks.blastMixer,
+            Blocks.cryofluidMixer, Blocks.melter, Blocks.separator, Blocks.disassembler, Blocks.sporePress, Blocks.pulverizer,
+            Blocks.coalCentrifuge, Blocks.cultivator,
+            Blocks.coreShard, Blocks.coreFoundation, Blocks.coreNucleus, Blocks.container, Blocks.vault,
+            Blocks.mendProjector, Blocks.overdriveProjector, Blocks.overdriveDome, Blocks.forceProjector, Blocks.shockMine,
+            Blocks.additiveReconstructor, Blocks.multiplicativeReconstructor, Blocks.exponentialReconstructor, Blocks.tetrativeReconstructor,
+            Blocks.payloadConveyor, Blocks.payloadRouter, Blocks.repairPoint, Blocks.repairTurret,
+            Blocks.duo, Blocks.scatter, Blocks.scorch, Blocks.hail, Blocks.wave, Blocks.lancer, Blocks.arc,
+            Blocks.parallax, Blocks.swarmer, Blocks.salvo, Blocks.segment, Blocks.tsunami, Blocks.fuse, Blocks.ripple,
+            Blocks.cyclone, Blocks.foreshadow, Blocks.spectre, Blocks.meltdown,
+            Blocks.copperWall, Blocks.copperWallLarge, Blocks.titaniumWall, Blocks.titaniumWallLarge,
+            Blocks.plastaniumWall, Blocks.plastaniumWallLarge, Blocks.thoriumWall, Blocks.thoriumWallLarge,
+            Blocks.phaseWall, Blocks.phaseWallLarge, Blocks.surgeWall, Blocks.surgeWallLarge, Blocks.door, Blocks.doorLarge
+        );
+
+        // Also show new lunar environment blocks in Taiyin's planet database tab
+        UnlockableContent[] envBlocks = {
+            GalaxyBlocks.moonStone, GalaxyBlocks.moonCrater, GalaxyBlocks.moonSandFloor,
+            GalaxyBlocks.lunarBasalt, GalaxyBlocks.darkRegolith, GalaxyBlocks.lunarIce,
+            GalaxyBlocks.psionicPool, GalaxyBlocks.moonStoneWall, GalaxyBlocks.lunarBasaltWall,
+            GalaxyBlocks.moonBoulder, GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
+            GalaxyBlocks.oreTin, GalaxyBlocks.oreDiamond
+        };
+        for(UnlockableContent c : envBlocks){
+            c.shownPlanets.add(GalaxyPlanets.moon);
+            c.shownPlanets.add(Planets.serpulo);
+            c.databaseTabs.add(GalaxyPlanets.moon);
+        }
     }
 
-    private static TechNode currentParent;
-
-    private static void addNode(TechNode parent, UnlockableContent content, Runnable children){
-        TechNode prev = currentParent;
-        TechNode node = new TechNode(parent, content, content.researchRequirements());
-        currentParent = node;
-        children.run();
-        currentParent = prev;
-    }
-
-    private static void addNode(UnlockableContent content, Runnable children){
-        addNode(currentParent, content, children);
-    }
-
-    private static void addNode(UnlockableContent content, ItemStack[] requirements, Seq<Objectives.Objective> objectives, Runnable children){
-        TechNode prev = currentParent;
-        TechNode node = new TechNode(currentParent, content, requirements);
-        node.objectives = objectives;
-        currentParent = node;
-        children.run();
-        currentParent = prev;
-    }
-
-    private static void addNodeProduce(UnlockableContent content, Runnable children){
-        TechNode prev = currentParent;
-        TechNode node = new TechNode(currentParent, content, ItemStack.empty);
-        node.objectives = Seq.with(new Objectives.Produce(content));
-        currentParent = node;
-        children.run();
-        currentParent = prev;
+    private static void allowVanillaOnMoon(Block... blocks){
+        for(Block b : blocks){
+            if(b != null){
+                b.shownPlanets.add(GalaxyPlanets.moon);
+            }
+        }
     }
 }

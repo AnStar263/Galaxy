@@ -9,6 +9,7 @@ import galaxy.world.consumers.*;
 import galaxy.world.draw.*;
 import mindustry.content.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.defense.*;
@@ -30,6 +31,13 @@ public class GalaxyBlocks{
         moonStone,
         moonCrater,
         moonSandFloor,
+        lunarBasalt,
+        darkRegolith,
+        lunarIce,
+        psionicPool,
+        moonStoneWall,
+        lunarBasaltWall,
+        moonBoulder,
         oreIron,
         oreAluminum,
         oreTin,
@@ -107,15 +115,73 @@ public class GalaxyBlocks{
         // ============================================================
         // Environment & Ores
         // ============================================================
-        moonStone = new Floor("moon-stone", 4){{
-            playerUnmineable = false;
+        moonStoneWall = new StaticWall("moon-stone-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("8a8c95");
         }};
 
-        moonCrater = new Floor("moon-crater", 4);
+        lunarBasaltWall = new StaticWall("lunar-basalt-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("484b57");
+        }};
+
+        moonBoulder = new Prop("moon-boulder"){{
+            variants = 2;
+            mapColor = Color.valueOf("989aa4");
+        }};
+
+        moonStone = new Floor("moon-stone", 4){{
+            playerUnmineable = false;
+            wall = moonStoneWall;
+            decoration = moonBoulder;
+            mapColor = Color.valueOf("a1a3ae");
+        }};
+
+        moonCrater = new Floor("moon-crater", 4){{
+            wall = moonStoneWall;
+            decoration = moonBoulder;
+            mapColor = Color.valueOf("858791");
+        }};
 
         moonSandFloor = new Floor("moon-sand-floor", 4){{
             itemDrop = GalaxyItems.moonSand;
             playerUnmineable = false;
+            wall = moonStoneWall;
+            decoration = moonBoulder;
+            mapColor = Color.valueOf("babdc9");
+        }};
+
+        lunarBasalt = new Floor("lunar-basalt", 4){{
+            wall = lunarBasaltWall;
+            decoration = moonBoulder;
+            mapColor = Color.valueOf("565966");
+        }};
+
+        darkRegolith = new Floor("dark-regolith", 4){{
+            itemDrop = Items.sand;
+            playerUnmineable = true;
+            wall = lunarBasaltWall;
+            decoration = moonBoulder;
+            mapColor = Color.valueOf("767986");
+        }};
+
+        lunarIce = new Floor("lunar-ice", 4){{
+            dragMultiplier = 0.45f;
+            attributes.set(Attribute.water, 0.85f);
+            wall = moonStoneWall;
+            mapColor = Color.valueOf("b6cad8");
+        }};
+
+        psionicPool = new Floor("psionic-pool", 3){{
+            isLiquid = true;
+            liquidDrop = GalaxyLiquids.psionicFluid;
+            liquidMultiplier = 0.6f;
+            speedMultiplier = 0.65f;
+            status = StatusEffects.wet;
+            statusDuration = 90f;
+            cacheLayer = CacheLayer.water;
+            albedo = 0.7f;
+            mapColor = Color.valueOf("5b4496");
         }};
 
         oreIron = new OreBlock("ore-iron", GalaxyItems.iron){{
