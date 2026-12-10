@@ -10,7 +10,7 @@ public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod (星系) V2.0.1 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod (星系) V2.0.2 for Mindustry v160.8.");
     }
 
     @Override

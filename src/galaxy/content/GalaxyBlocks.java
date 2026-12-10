@@ -893,7 +893,7 @@ public class GalaxyBlocks{
                 GalaxyItems.bronzePlate, 40
             ));
             health = 700;
-            size = 4;
+            size = 3;
             consumePower(8.5f);
             plans = Seq.with(
                 new UnitPlan(GalaxyUnits.laserDrone, 60f * 25f, with(
