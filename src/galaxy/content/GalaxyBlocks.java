@@ -899,32 +899,15 @@ public class GalaxyBlocks{
                 new UnitPlan(GalaxyUnits.laserDrone, 60f * 25f, with(
                     GalaxyItems.primaryWafer, 10,
                     GalaxyItems.siliconBattery, 5
-                )),
-                new UnitPlan(GalaxyUnits.artilleryAirship, 60f * 18f, with(
-                    GalaxyItems.steelPlate, 20,
-                    GalaxyItems.primaryWafer, 10,
-                    Items.blastCompound, 15
-                )),
-                new UnitPlan(GalaxyUnits.spreader, 60f * 35f, with(
-                    GalaxyItems.denseSteelPlate, 35,
-                    GalaxyItems.advancedWafer, 25,
-                    GalaxyItems.siliconBattery, 10
-                )),
-                new UnitPlan(GalaxyUnits.striker, 60f * 55f, with(
-                    GalaxyItems.denseSteelPlate, 80,
-                    GalaxyItems.advancedWafer, 50,
-                    GalaxyItems.compositeFabric, 35,
-                    GalaxyItems.psionicModule, 15
-                )),
-                new UnitPlan(GalaxyUnits.eradicator, 60f * 90f, with(
-                    GalaxyItems.denseSteelPlate, 160,
-                    GalaxyItems.advancedWafer, 100,
-                    GalaxyItems.compositeFabric, 80,
-                    GalaxyItems.psionicModule, 40,
-                    GalaxyItems.siliconBattery, 40
                 ))
             );
         }};
+
+        // T1 -> T5 unit upgrade chain via vanilla reconstructors
+        ((Reconstructor)Blocks.additiveReconstructor).addUpgrade(GalaxyUnits.laserDrone, GalaxyUnits.artilleryAirship);
+        ((Reconstructor)Blocks.multiplicativeReconstructor).addUpgrade(GalaxyUnits.artilleryAirship, GalaxyUnits.spreader);
+        ((Reconstructor)Blocks.exponentialReconstructor).addUpgrade(GalaxyUnits.spreader, GalaxyUnits.striker);
+        ((Reconstructor)Blocks.tetrativeReconstructor).addUpgrade(GalaxyUnits.striker, GalaxyUnits.eradicator);
 
         taianerPad = new UnitFactory("taianer-pad"){{
             requirements(Category.units, with(

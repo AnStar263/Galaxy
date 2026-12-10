@@ -106,13 +106,14 @@ public class GalaxyTechTree{
                 addNode(GalaxyBlocks.advancedOverdriveProjector, () -> {});
             });
 
-            // Units Factory
+            // Units Factory & T1-T5 Upgrade Chain
             addNode(GalaxyBlocks.droneFactory, () -> {
-                addNode(GalaxyUnits.laserDrone, () -> {});
-                addNode(GalaxyUnits.artilleryAirship, () -> {
-                    addNode(GalaxyUnits.spreader, () -> {
-                        addNode(GalaxyUnits.striker, () -> {
-                            addNode(GalaxyUnits.eradicator, () -> {});
+                addNode(GalaxyUnits.laserDrone, () -> {
+                    addNode(GalaxyUnits.artilleryAirship, Seq.with(new Objectives.Research(Blocks.additiveReconstructor)), () -> {
+                        addNode(GalaxyUnits.spreader, Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
+                            addNode(GalaxyUnits.striker, Seq.with(new Objectives.Research(Blocks.exponentialReconstructor)), () -> {
+                                addNode(GalaxyUnits.eradicator, Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
+                            });
                         });
                     });
                 });
@@ -206,6 +207,15 @@ public class GalaxyTechTree{
 
     private static void addNode(UnlockableContent content, Runnable children){
         addNode(currentParent, content, children);
+    }
+
+    private static void addNode(UnlockableContent content, Seq<Objectives.Objective> objectives, Runnable children){
+        TechNode prev = currentParent;
+        TechNode node = new TechNode(currentParent, content, content.researchRequirements());
+        node.objectives = objectives;
+        currentParent = node;
+        children.run();
+        currentParent = prev;
     }
 
     private static void addNodeProduce(UnlockableContent content, Runnable children){
