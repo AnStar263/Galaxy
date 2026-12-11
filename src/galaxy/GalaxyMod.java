@@ -16,10 +16,10 @@ import mindustry.mod.*;
 
 public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
-    private static final String MAP_PREVIEW_REV = "2.1.6";
+    private static final String MAP_PREVIEW_REV = "2.1.8";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.7 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.8 for Mindustry v160.8.");
     }
 
     @Override

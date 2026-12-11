@@ -286,7 +286,7 @@ public class GalaxyTurrets{
             targetAir = false;
             targetGround = true;
             health = 850;
-            size = 2;
+            size = 4;
             reload = 360f;
             ammoPerShot = 10;
             maxAmmo = 20;

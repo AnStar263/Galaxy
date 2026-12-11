@@ -64,23 +64,18 @@ public class GalaxyTechTree{
 
                 // Smelting, Metal Processing, ISRU & Advanced Fabrication
                 node(GalaxyBlocks.steelSmelter, () -> {
-                    node(GalaxyBlocks.steelCompressor, () -> {
-                        node(GalaxyBlocks.steelPlateCompressor, () -> {});
+                    node(GalaxyBlocks.stampingPress, () -> {
+                        node(GalaxyBlocks.highSpeedStampingPress, () -> {});
+                        node(GalaxyBlocks.batteryManufacturer, () -> {
+                            node(GalaxyBlocks.smallBatteryCharger, () -> {});
+                        });
                     });
                     node(GalaxyBlocks.ironRoller, () -> {
                         node(GalaxyBlocks.bladeManufacturer, () -> {
                             node(GalaxyBlocks.rotorAssembler, () -> {});
                         });
                     });
-                    node(GalaxyBlocks.bronzeFoundry, () -> {
-                        node(GalaxyBlocks.bronzeCompressor, () -> {});
-                        node(GalaxyBlocks.alloyRecombiner, () -> {});
-                    });
-                    node(GalaxyBlocks.tinCompressor, () -> {
-                        node(GalaxyBlocks.batteryManufacturer, () -> {
-                            node(GalaxyBlocks.smallBatteryCharger, () -> {});
-                        });
-                    });
+                    node(GalaxyBlocks.alloyRecombiner, () -> {});
                     node(GalaxyBlocks.aluminumCanFactory, () -> {
                         node(GalaxyBlocks.oxygenGenerator, () -> {});
                     });

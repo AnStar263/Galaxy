@@ -6,6 +6,7 @@ import galaxy.world.blocks.campaign.*;
 import galaxy.world.blocks.defense.*;
 import galaxy.world.blocks.effect.*;
 import galaxy.world.blocks.power.*;
+import galaxy.world.blocks.production.*;
 import galaxy.world.consumers.*;
 import galaxy.world.draw.*;
 import mindustry.content.*;
@@ -67,11 +68,8 @@ public class GalaxyBlocks{
     // Crafters
     public static Block
         steelSmelter,
-        steelCompressor,
-        steelPlateCompressor,
-        tinCompressor,
-        bronzeFoundry,
-        bronzeCompressor,
+        stampingPress,
+        highSpeedStampingPress,
         ironRoller,
         bladeManufacturer,
         rotorAssembler,
@@ -372,9 +370,9 @@ public class GalaxyBlocks{
         }};
 
         // ============================================================
-        // Crafters (22 factories)
+        // Crafters (20 factories)
         // ============================================================
-        steelSmelter = new GenericCrafter("steel-smelter"){{
+        steelSmelter = new MultiRecipeCrafter("steel-smelter"){{
             requirements(Category.crafting, with(
                 Items.copper, 40,
                 Items.graphite, 20,
@@ -383,18 +381,21 @@ public class GalaxyBlocks{
             ));
             health = 230;
             size = 2;
-            itemCapacity = 10;
-            craftTime = 60f;
+            itemCapacity = 16;
             updateEffect = Fx.smeltsmoke;
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.07f;
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
             consumePower(4f);
-            consumeItem(GalaxyItems.iron, 2);
-            outputItem = new ItemStack(GalaxyItems.steel, 2);
+            // Recipe 1: 2 Iron -> 1 Steel
+            addRecipe(with(GalaxyItems.iron, 2), new ItemStack(GalaxyItems.steel, 1), 60f);
+            // Recipe 2: 1 Iron + 1 Coal -> 2 Steel
+            addRecipe(with(GalaxyItems.iron, 1, Items.coal, 1), new ItemStack(GalaxyItems.steel, 2), 60f);
+            // Recipe 3: 3 Copper + 1 Tin -> 4 Bronze
+            addRecipe(with(Items.copper, 3, GalaxyItems.tin, 1), new ItemStack(GalaxyItems.bronze, 4), 90f);
         }};
 
-        steelCompressor = new GenericCrafter("steel-compressor"){{
+        stampingPress = new MultiRecipeCrafter("stamping-press"){{
             requirements(Category.crafting, with(
                 GalaxyItems.steel, 30,
                 Items.silicon, 40,
@@ -403,14 +404,17 @@ public class GalaxyBlocks{
             health = 300;
             size = 2;
             itemCapacity = 80;
-            craftTime = 120f;
             updateEffect = Fx.smeltsmoke;
             drawer = new DrawFrameSequence("", 10, 9.2f);
-            consumeItem(GalaxyItems.steel, 2);
-            outputItem = new ItemStack(GalaxyItems.steelPlate, 1);
+            // Recipe 1: 2 Steel -> 1 Steel Plate
+            addRecipe(with(GalaxyItems.steel, 2), new ItemStack(GalaxyItems.steelPlate, 1), 120f);
+            // Recipe 2: 2 Tin -> 1 Tin Plate
+            addRecipe(with(GalaxyItems.tin, 2), new ItemStack(GalaxyItems.tinPlate, 1), 90f);
+            // Recipe 3: 2 Bronze -> 1 Bronze Plate
+            addRecipe(with(GalaxyItems.bronze, 2), new ItemStack(GalaxyItems.bronzePlate, 1), 90f);
         }};
 
-        steelPlateCompressor = new GenericCrafter("steel-plate-compressor"){{
+        highSpeedStampingPress = new MultiRecipeCrafter("high-speed-stamping-press"){{
             requirements(Category.crafting, with(
                 GalaxyItems.steel, 30,
                 Items.copper, 20,
@@ -419,66 +423,11 @@ public class GalaxyBlocks{
             ));
             health = 300;
             size = 3;
-            craftTime = 90f;
+            itemCapacity = 20;
             updateEffect = Fx.smeltsmoke;
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumeItems(with(GalaxyItems.steelPlate, 2, Items.surgeAlloy, 1));
-            outputItem = new ItemStack(GalaxyItems.denseSteelPlate, 2);
-        }};
-
-        tinCompressor = new GenericCrafter("tin-compressor"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.steel, 30,
-                GalaxyItems.tin, 35,
-                Items.titanium, 20
-            ));
-            health = 300;
-            size = 2;
-            craftTime = 90f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(
-                new DrawRegion("-bottom"),
-                new DrawRegion("-mid"),
-                new DrawRegion("-top"),
-                new DrawFrameSequence("-frame", 5, 5.2f)
-            );
-            consumeItem(GalaxyItems.tin, 2);
-            outputItem = new ItemStack(GalaxyItems.tinPlate, 1);
-        }};
-
-        bronzeFoundry = new GenericCrafter("bronze-foundry"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.steel, 30,
-                Items.silicon, 40,
-                GalaxyItems.steelPlate, 25
-            ));
-            health = 300;
-            size = 2;
-            craftTime = 90f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(3.5f);
-            consumeItems(with(Items.copper, 3, GalaxyItems.tin, 1, Items.coal, 1));
-            outputItem = new ItemStack(GalaxyItems.bronze, 4);
-        }};
-
-        bronzeCompressor = new GenericCrafter("bronze-compressor"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.steel, 30,
-                GalaxyItems.aluminum, 25,
-                GalaxyItems.steelPlate, 20
-            ));
-            health = 300;
-            size = 3;
-            craftTime = 90f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(
-                new DrawRegion("-bottom"),
-                new DrawRegion("-rotator", 3f, true),
-                new DrawRegion("-top")
-            );
-            consumeItem(GalaxyItems.bronze, 2);
-            outputItem = new ItemStack(GalaxyItems.bronzePlate, 1);
+            // Recipe 1: 2 Steel Plate + 1 Surge Alloy -> 2 Dense Steel Plate
+            addRecipe(with(GalaxyItems.steelPlate, 2, Items.surgeAlloy, 1), new ItemStack(GalaxyItems.denseSteelPlate, 2), 90f);
         }};
 
         ironRoller = new GenericCrafter("iron-roller"){{
@@ -1146,8 +1095,8 @@ public class GalaxyBlocks{
             };
         }};
 
-        // Upgrade vanilla silicon crafters into multi-recipe crafters accepting both Sand and Moon Sand
-        MultiSandConsume.patchVanillaSiliconCrafters();
+        // Upgrade all vanilla sand-consuming recipes into dual-recipe crafters accepting both Sand and Moon Sand
+        MultiSandConsume.patchVanillaSandRecipes();
 
         // ============================================================
         // Interplanetary Logistics (5x5 Launch Pad & Landing Pad)

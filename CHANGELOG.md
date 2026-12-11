@@ -7,6 +7,35 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.8] - 2026-12-11
+
+### Added
+- **Multi-Recipe Stamping Press (`stamping-press`) & High-Speed Stamping Press (`high-speed-stamping-press`)**:
+  - Both built on `MultiRecipeCrafter` with the visual icon-based recipe selector, blueprint config copy, and automatic residue clearing:
+  - **Stamping Press** (`2×2`, using the original 10-frame animated Steel Compressor sprites):
+    - `2 Steel -> 1 Steel Plate` (`2.0s`)
+    - `2 Tin -> 1 Tin Plate` (`1.5s`)
+    - `2 Bronze -> 1 Bronze Plate` (`1.5s`)
+  - **High-Speed Stamping Press** (`3×3`, using the original Steel Plate Compressor sprites):
+    - `2 Steel Plate + 1 Surge Alloy -> 2 Dense Steel Plate` (`1.5s`)
+
+### Changed
+- **Steel Smelter Upgraded & Renamed to Multi-Recipe Smelter (`MultiRecipeCrafter`)**:
+  - Keeps existing block ID for seamless save compatibility; clicking the block opens a visual icon-based recipe selector (`[Item A] + [Item B] -> [Item C]`) supporting blueprint config copy and automatic residue clearing:
+    - `2 Iron -> 1 Steel` (`1.0s`)
+    - `1 Iron + 1 Coal -> 2 Steel` (`1.0s`)
+    - `3 Copper + 1 Tin -> 4 Bronze` (`1.5s`)
+- **Consolidated Legacy Crafters**:
+  - Removed `bronze-foundry`, `steel-compressor`, `steel-plate-compressor`, `tin-compressor`, and `bronze-compressor` registrations in favor of the new Smelter, Stamping Press, and High-Speed Stamping Press; re-linked downstream tech tree nodes cleanly while preserving original sprite assets.
+- **Updated Campaign Map 3 (`far-side-citadel.msav`)**:
+  - Replaced `Far Side Citadel` with the updated editor revision and bumped `MAP_PREVIEW_REV` to `2.1.8` to automatically refresh cached map previews in-game.
+- **All Vanilla Sand Recipes Accept Both Sand & Moon Sand (`MultiSandConsume`)**:
+  - Extended `MultiSandConsume` across every vanilla block that consumes `Sand` (**Silicon Smelter, Silicon Crucible, Silicon Arc Furnace, Kiln, Phase Weaver, Phase Synthesizer, Pyratite Mixer, Slag Centrifuge, Oil Extractor**), allowing seamless input of either standard Sand or Moon Sand with dual-recipe stat displays.
+- **Polaris Turret Resized to `4×4` with Native `128×128` Sprites**:
+  - Upgraded `polaris` from `2×2` to `4×4` and redrew native `128×128` `polaris.png` and aligned `polaris-heat.png` preserving its iconic icy-cyan twin-rail barrel, swept coil wings, hexagonal core, and blade fins.
+
+---
+
 ## [V2.1.7] - 2026-12-10
 
 ### Added

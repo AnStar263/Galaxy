@@ -3,6 +3,7 @@ package galaxy.world.consumers;
 import arc.*;
 import arc.scene.ui.layout.*;
 import galaxy.content.*;
+import mindustry.*;
 import mindustry.content.*;
 import mindustry.gen.*;
 import mindustry.type.*;
@@ -11,9 +12,10 @@ import mindustry.world.consumers.*;
 import mindustry.world.meta.*;
 
 /**
- * Dynamic multi-recipe item consumer allowing vanilla silicon crafters
- * (Silicon Smelter, Silicon Crucible, Silicon Arc Furnace) to seamlessly accept
- * either standard Sand (Items.sand) or Lunar Moon Sand (GalaxyItems.moonSand).
+ * Dynamic multi-recipe item consumer allowing all vanilla sand-consuming recipes
+ * (Silicon Smelter, Silicon Crucible, Silicon Arc Furnace, Kiln, Phase Weaver,
+ * Phase Synthesizer, Pyratite Mixer, Slag Centrifuge, Oil Extractor, etc.)
+ * to seamlessly accept either standard Sand (Items.sand) or Lunar Moon Sand (GalaxyItems.moonSand).
  */
 public class MultiSandConsume extends ConsumeItemDynamic{
     public final ItemStack[] sandRecipe;
@@ -52,7 +54,7 @@ public class MultiSandConsume extends ConsumeItemDynamic{
 
     @Override
     public void display(Stats stats){
-        stats.add(Stat.input, table -> {
+        stats.add(booster ? Stat.booster : Stat.input, table -> {
             table.row();
             table.table(t -> {
                 t.left().defaults().left().padBottom(3f);
@@ -72,36 +74,64 @@ public class MultiSandConsume extends ConsumeItemDynamic{
         }).left().row();
     }
 
+    private static boolean containsSand(ItemStack[] items){
+        if(items == null) return false;
+        for(ItemStack s : items){
+            if(s.item == Items.sand) return true;
+        }
+        return false;
+    }
+
     /**
-     * Converts a vanilla crafter's fixed ConsumeItems (containing Items.sand)
+     * Converts any fixed ConsumeItems containing Items.sand on the given block
      * into a dual-recipe MultiSandConsume supporting both Items.sand and GalaxyItems.moonSand.
      */
-    public static void patchCrafter(Block block){
-        if(block == null) return;
-        ConsumeItems existing = block.findConsumer(c -> c instanceof ConsumeItems);
-        if(existing == null || existing.items == null) return;
+    public static boolean patchCrafter(Block block){
+        if(block == null) return false;
+        boolean patched = false;
 
-        boolean hasSand = false;
-        ItemStack[] sandStacks = existing.items;
-        ItemStack[] moonStacks = new ItemStack[sandStacks.length];
-        for(int i = 0; i < sandStacks.length; i++){
-            ItemStack s = sandStacks[i];
-            if(s.item == Items.sand){
-                hasSand = true;
-                moonStacks[i] = new ItemStack(GalaxyItems.moonSand, s.amount);
-            }else{
-                moonStacks[i] = new ItemStack(s.item, s.amount);
+        while(true){
+            ConsumeItems existing = block.findConsumer(c -> c instanceof ConsumeItems ci && containsSand(ci.items));
+            if(existing == null) break;
+
+            ItemStack[] sandStacks = existing.items;
+            ItemStack[] moonStacks = new ItemStack[sandStacks.length];
+            for(int i = 0; i < sandStacks.length; i++){
+                ItemStack s = sandStacks[i];
+                if(s.item == Items.sand){
+                    moonStacks[i] = new ItemStack(GalaxyItems.moonSand, s.amount);
+                }else{
+                    moonStacks[i] = new ItemStack(s.item, s.amount);
+                }
+            }
+
+            block.removeConsumers(c -> c == existing);
+            MultiSandConsume replacement = new MultiSandConsume(sandStacks, moonStacks);
+            replacement.optional = existing.optional;
+            replacement.booster = existing.booster;
+            replacement.update = existing.update;
+            block.consume(replacement);
+            patched = true;
+        }
+
+        return patched;
+    }
+
+    /**
+     * Patches every vanilla block that consumes Items.sand in its recipe
+     * (Silicon Smelter, Silicon Crucible, Silicon Arc Furnace, Kiln, Phase Weaver,
+     * Phase Synthesizer, Pyratite Mixer, Slag Centrifuge, Oil Extractor, etc.).
+     */
+    public static void patchVanillaSandRecipes(){
+        if(Vars.content == null) return;
+        for(Block block : Vars.content.blocks()){
+            if(block != null && block.minfo.mod == null){
+                patchCrafter(block);
             }
         }
-        if(!hasSand) return;
-
-        block.removeConsumers(c -> c instanceof ConsumeItems);
-        block.consume(new MultiSandConsume(sandStacks, moonStacks));
     }
 
     public static void patchVanillaSiliconCrafters(){
-        patchCrafter(Blocks.siliconSmelter);
-        patchCrafter(Blocks.siliconCrucible);
-        patchCrafter(Blocks.siliconArcFurnace);
+        patchVanillaSandRecipes();
     }
 }
