@@ -124,6 +124,8 @@ public class ItemRecipeDatabase{
 
             if(b instanceof MultiRecipeCrafter mrc){
                 indexMultiRecipeCrafter(mrc);
+            }else if(b instanceof LithographyMachine lm){
+                indexLithographyMachine(lm);
             }else if(b instanceof GenericCrafter gc){
                 indexGenericCrafter(gc);
             }else if(b instanceof Separator sep){
@@ -170,6 +172,19 @@ public class ItemRecipeDatabase{
             e.liquidInputs = liqIn;
             e.itemOutputs = rec.outputs != null ? rec.outputs : ItemStack.empty;
             e.craftTime = rec.craftTime;
+            registerEntry(e);
+        }
+    }
+
+    private static void indexLithographyMachine(LithographyMachine lm){
+        for(LithographyMachine.ProcessTier t : lm.tiers){
+            RecipeEntry e = new RecipeEntry(lm, KIND_CRAFT);
+            e.itemInputs = t.inputs != null ? t.inputs : ItemStack.empty;
+            e.liquidInputs = t.waterPerTick > 0f
+                ? new LiquidStack[]{new LiquidStack(Liquids.water, t.waterPerTick)}
+                : LiquidStack.empty;
+            e.itemOutputs = t.output != null ? new ItemStack[]{t.output} : ItemStack.empty;
+            e.craftTime = t.craftTime;
             registerEntry(e);
         }
     }

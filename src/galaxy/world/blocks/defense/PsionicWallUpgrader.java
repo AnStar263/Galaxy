@@ -26,7 +26,7 @@ import static mindustry.Vars.*;
  */
 public class PsionicWallUpgrader extends Block{
     public float linkRange = 160f;
-    public ItemStack[] levelCost = ItemStack.with(GalaxyItems.psionicModule, 10, GalaxyItems.advancedWafer, 10);
+    public ItemStack[] levelCost = ItemStack.with(GalaxyItems.psionicModule, 10, GalaxyItems.wafer, 10);
     public ItemStack[] hpCost = ItemStack.with(GalaxyItems.psionicModule, 15, GalaxyItems.denseSteelPlate, 20);
     public ItemStack[] counterCost = ItemStack.with(GalaxyItems.psionicModule, 20, GalaxyItems.compositeFabric, 10);
 

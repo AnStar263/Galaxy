@@ -3,6 +3,7 @@ package galaxy.content;
 import arc.graphics.*;
 import galaxy.audio.*;
 import galaxy.graphics.*;
+import galaxy.world.blocks.defense.*;
 import mindustry.content.*;
 import mindustry.entities.pattern.*;
 import mindustry.gen.*;
@@ -32,14 +33,15 @@ public class GalaxyTurrets{
         oryx,
         concentratedCannon,
         thunder,
-        clusterLaser;
+        clusterLaser,
+        prismTower;
 
     public static void load(){
         // 1. 充能光束-小 (charge-beam-small)
         chargeBeamSmall = new PowerTurret("charge-beam-small"){{
             requirements(Category.turret, with(
                 GalaxyItems.ironRotor, 55,
-                GalaxyItems.primaryWafer, 30
+                GalaxyItems.wafer, 30
             ));
             alwaysUnlocked = true;
             targetAir = false;
@@ -65,7 +67,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 Items.lead, 30,
                 GalaxyItems.steelPlate, 15,
-                GalaxyItems.primaryWafer, 25
+                GalaxyItems.wafer, 25
             ));
             targetAir = true;
             targetGround = true;
@@ -89,7 +91,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 Items.lead, 30,
                 Items.plastanium, 25,
-                GalaxyItems.advancedWafer, 15,
+                GalaxyItems.wafer, 15,
                 GalaxyItems.denseSteelPlate, 15
             ));
             targetAir = true;
@@ -139,7 +141,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 Items.lead, 30,
                 GalaxyItems.steelPlate, 15,
-                GalaxyItems.primaryWafer, 25
+                GalaxyItems.wafer, 25
             ));
             targetAir = true;
             targetGround = true;
@@ -188,7 +190,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 Items.lead, 30,
                 Items.plastanium, 25,
-                GalaxyItems.advancedWafer, 15,
+                GalaxyItems.wafer, 15,
                 GalaxyItems.denseSteelPlate, 15
             ));
             targetAir = true;
@@ -213,7 +215,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 Items.lead, 30,
                 GalaxyItems.steelPlate, 15,
-                GalaxyItems.primaryWafer, 25
+                GalaxyItems.wafer, 25
             ));
             targetAir = true;
             targetGround = true;
@@ -236,7 +238,7 @@ public class GalaxyTurrets{
         particleLaser = new PowerTurret("particle-laser"){{
             requirements(Category.turret, with(
                 GalaxyItems.denseSteelPlate, 55,
-                GalaxyItems.advancedWafer, 30,
+                GalaxyItems.wafer, 30,
                 GalaxyItems.compositeFabric, 10
             ));
             targetAir = false;
@@ -259,7 +261,7 @@ public class GalaxyTurrets{
                 GalaxyItems.bronzePlate, 45,
                 Items.silicon, 40,
                 Items.thorium, 30,
-                GalaxyItems.advancedWafer, 20
+                GalaxyItems.wafer, 20
             ));
             targetAir = true;
             targetGround = true;
@@ -281,7 +283,7 @@ public class GalaxyTurrets{
                 Items.copper, 55,
                 GalaxyItems.bronzePlate, 30,
                 Items.plastanium, 25,
-                GalaxyItems.primaryWafer, 15
+                GalaxyItems.wafer, 15
             ));
             targetAir = false;
             targetGround = true;
@@ -306,7 +308,7 @@ public class GalaxyTurrets{
             requirements(Category.turret, with(
                 Items.silicon, 90,
                 Items.graphite, 125,
-                GalaxyItems.primaryWafer, 150,
+                GalaxyItems.wafer, 150,
                 GalaxyItems.bronzePlate, 60
             ));
             targetAir = true;
@@ -332,7 +334,7 @@ public class GalaxyTurrets{
                 GalaxyItems.steelPlate, 50,
                 GalaxyItems.tinPlate, 30,
                 Items.thorium, 15,
-                GalaxyItems.primaryWafer, 60
+                GalaxyItems.wafer, 60
             ));
             targetAir = true;
             targetGround = true;
@@ -358,7 +360,7 @@ public class GalaxyTurrets{
                 GalaxyItems.steelPlate, 50,
                 Items.lead, 30,
                 Items.plastanium, 25,
-                GalaxyItems.primaryWafer, 15
+                GalaxyItems.wafer, 15
             ));
             targetAir = true;
             targetGround = true;
@@ -380,7 +382,7 @@ public class GalaxyTurrets{
         oryx = new PowerTurret("oryx"){{
             requirements(Category.turret, with(
                 GalaxyItems.steelPlate, 1500,
-                GalaxyItems.advancedWafer, 1200
+                GalaxyItems.wafer, 1200
             ));
             targetAir = true;
             targetGround = true;
@@ -402,7 +404,7 @@ public class GalaxyTurrets{
         concentratedCannon = new ItemTurret("concentrated-cannon"){{
             requirements(Category.turret, with(
                 GalaxyItems.steelPlate, 1500,
-                GalaxyItems.advancedWafer, 1200
+                GalaxyItems.wafer, 1200
             ));
             targetAir = true;
             targetGround = true;
@@ -422,7 +424,7 @@ public class GalaxyTurrets{
         thunder = new PowerTurret("thunder"){{
             requirements(Category.turret, with(
                 GalaxyItems.steelPlate, 1500,
-                GalaxyItems.advancedWafer, 1200
+                GalaxyItems.wafer, 1200
             ));
             targetAir = true;
             targetGround = true;
@@ -442,7 +444,7 @@ public class GalaxyTurrets{
         clusterLaser = new PowerTurret("cluster-laser"){{
             requirements(Category.turret, with(
                 GalaxyItems.steelPlate, 1500,
-                GalaxyItems.advancedWafer, 1200,
+                GalaxyItems.wafer, 1200,
                 GalaxyItems.compositeFabric, 10
             ));
             targetAir = true;
@@ -458,6 +460,29 @@ public class GalaxyTurrets{
             shootSound = GalaxySounds.arcZap;
             consumePower(100f);
             shootType = GalaxyBullets.clusterLaserMain;
+        }};
+
+        // 19. 光棱塔 (prism-tower / RA2 联动聚焦与分裂折射)
+        prismTower = new PrismTower("prism-tower"){{
+            requirements(Category.turret, with(
+                GalaxyItems.steelPlate, 35,
+                GalaxyItems.wafer, 25,
+                GalaxyItems.circuitBoard, 15,
+                Items.metaglass, 40
+            ));
+            health = 780;
+            size = 2;
+            range = 240f;
+            reload = 105f;
+            consumePower(6f);
+            shootType = new mindustry.entities.bullet.BasicBulletType(0f, 220f){{
+                lifetime = 1f;
+                width = 0f;
+                height = 0f;
+                collides = false;
+                hittable = false;
+                absorbable = false;
+            }};
         }};
     }
 }

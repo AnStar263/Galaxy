@@ -75,8 +75,8 @@ public class GalaxyBlocks{
         rotorAssembler,
         aluminumCanFactory,
         oxygenGenerator,
-        primaryWaferSynthesizer,
-        advancedWaferSynthesizer,
+        waferSlicer,
+        lithographyMachine,
         alloyRecombiner,
         batteryManufacturer,
         smallBatteryCharger,
@@ -251,7 +251,7 @@ public class GalaxyBlocks{
             requirements(Category.production, with(
                 GalaxyItems.denseSteelPlate, 36,
                 GalaxyItems.steel, 54,
-                GalaxyItems.primaryWafer, 24
+                GalaxyItems.wafer, 24
             ));
             size = 2;
             health = 250;
@@ -279,7 +279,7 @@ public class GalaxyBlocks{
                 Items.lead, 5,
                 Items.copper, 6,
                 GalaxyItems.denseSteelPlate, 4,
-                GalaxyItems.primaryWafer, 3
+                GalaxyItems.wafer, 3
             ));
             range = 16;
             health = 130;
@@ -306,7 +306,7 @@ public class GalaxyBlocks{
             requirements(Category.power, with(
                 GalaxyItems.denseSteelPlate, 70,
                 Items.metaglass, 65,
-                GalaxyItems.primaryWafer, 40,
+                GalaxyItems.wafer, 40,
                 GalaxyItems.bronzePlate, 60,
                 Items.silicon, 30
             ));
@@ -318,22 +318,23 @@ public class GalaxyBlocks{
             drawer = new DrawMulti(new DrawDefault(), new DrawLiquidRegion(GalaxyLiquids.fuel));
         }};
 
-        ultimateSolarPanel = new SolarGenerator("ultimate-solar-panel"){{
+        ultimateSolarPanel = new SolarBatteryPanel("ultimate-solar-panel"){{
             requirements(Category.power, with(
                 Items.lead, 30,
                 Items.silicon, 70,
-                GalaxyItems.advancedWafer, 25,
+                GalaxyItems.wafer, 25,
                 GalaxyItems.denseSteelPlate, 35
             ));
             health = 690;
             size = 4;
             powerProduction = 18f;
+            consumePowerBuffered(40000f);
         }};
 
         psionicReactor = new ImpactReactor("psionic-reactor"){{
             requirements(Category.power, with(
                 GalaxyItems.denseSteelPlate, 50,
-                GalaxyItems.advancedWafer, 40,
+                GalaxyItems.wafer, 40,
                 GalaxyItems.bronzePlate, 25,
                 GalaxyItems.psionicModule, 45,
                 GalaxyItems.ironRotor, 15,
@@ -362,7 +363,7 @@ public class GalaxyBlocks{
             requirements(Category.power, with(
                 GalaxyItems.bronzePlate, 100,
                 GalaxyItems.steelPlate, 30,
-                GalaxyItems.primaryWafer, 50
+                GalaxyItems.wafer, 50
             ));
             health = 560;
             size = 3;
@@ -524,47 +525,80 @@ public class GalaxyBlocks{
             outputItem = new ItemStack(GalaxyItems.oxygenTank, 1);
         }};
 
-        primaryWaferSynthesizer = new GenericCrafter("primary-wafer-synthesizer"){{
+        waferSlicer = new GenericCrafter("wafer-slicer"){{
             requirements(Category.crafting, with(
                 Items.silicon, 30,
                 GalaxyItems.steel, 20,
                 Items.copper, 25,
                 Items.lead, 30
             ));
-            health = 260;
+            health = 280;
             size = 2;
-            itemCapacity = 10;
-            craftTime = 120f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(1f);
-            consumeItems(with(Items.silicon, 2, GalaxyItems.diamond, 1));
-            outputItem = new ItemStack(GalaxyItems.primaryWafer, 1);
-        }};
-
-        advancedWaferSynthesizer = new GenericCrafter("advanced-wafer-synthesizer"){{
-            requirements(Category.crafting, with(
-                Items.silicon, 30,
-                GalaxyItems.steel, 20,
-                GalaxyItems.denseSteelPlate, 20,
-                GalaxyItems.bronzePlate, 20
-            ));
-            health = 260;
-            size = 2;
-            itemCapacity = 10;
+            itemCapacity = 16;
+            hasLiquids = true;
+            liquidCapacity = 30f;
             craftTime = 90f;
             updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
+            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.valueOf("88d8ff")));
             consumePower(2f);
-            consumeItems(with(Items.silicon, 2, GalaxyItems.primaryWafer, 2, Items.thorium, 1));
-            outputItem = new ItemStack(GalaxyItems.advancedWafer, 2);
+            consumeItem(Items.silicon, 3);
+            consumeLiquid(Liquids.cryofluid, 0.1f);
+            outputItem = new ItemStack(GalaxyItems.wafer, 2);
+        }};
+
+        lithographyMachine = new LithographyMachine("lithography-machine"){{
+            requirements(Category.crafting, with(
+                GalaxyItems.steelPlate, 40,
+                GalaxyItems.wafer, 30,
+                Items.silicon, 60,
+                Items.metaglass, 40
+            ));
+            health = 420;
+            size = 3;
+            itemCapacity = 24;
+            hasLiquids = true;
+            liquidCapacity = 60f;
+            updateEffect = Fx.smeltsmoke;
+            // Tier 0: 100nm -> Circuit Board
+            addTier(
+                "100nm",
+                with(GalaxyItems.wafer, 2),
+                0.2f,
+                4f,
+                new ItemStack(GalaxyItems.circuitBoard, 1),
+                90f,
+                ItemStack.empty,
+                Color.valueOf("7ef5a2")
+            );
+            // Tier 1: 10nm -> Microchip
+            addTier(
+                "10nm",
+                with(GalaxyItems.wafer, 3),
+                0.3f,
+                7f,
+                new ItemStack(GalaxyItems.microchip, 1),
+                120f,
+                with(GalaxyItems.wafer, 50, GalaxyItems.circuitBoard, 40, GalaxyItems.denseSteelPlate, 30),
+                Color.valueOf("6ed8ff")
+            );
+            // Tier 2: 1nm -> High-End Processor
+            addTier(
+                "1nm",
+                with(GalaxyItems.wafer, 4),
+                0.4f,
+                12f,
+                new ItemStack(GalaxyItems.highEndProcessor, 1),
+                150f,
+                with(GalaxyItems.wafer, 80, GalaxyItems.microchip, 50, GalaxyItems.compositeFabric, 40),
+                Color.valueOf("d28cff")
+            );
         }};
 
         alloyRecombiner = new GenericCrafter("alloy-recombiner"){{
             requirements(Category.crafting, with(
                 Items.silicon, 30,
                 GalaxyItems.steelPlate, 20,
-                GalaxyItems.primaryWafer, 20,
+                GalaxyItems.wafer, 20,
                 Items.thorium, 70
             ));
             health = 260;
@@ -574,7 +608,7 @@ public class GalaxyBlocks{
             updateEffect = Fx.smeltsmoke;
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
             consumePower(4f);
-            consumeItems(with(GalaxyItems.bronzePlate, 2, GalaxyItems.primaryWafer, 1));
+            consumeItems(with(GalaxyItems.bronzePlate, 2, GalaxyItems.wafer, 1));
             outputItem = new ItemStack(Items.surgeAlloy, 3);
         }};
 
@@ -593,7 +627,7 @@ public class GalaxyBlocks{
             updateEffect = Fx.smeltsmoke;
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
             consumePower(3f);
-            consumeItems(with(Items.silicon, 2, GalaxyItems.primaryWafer, 2, GalaxyItems.tinPlate, 1));
+            consumeItems(with(Items.silicon, 2, GalaxyItems.wafer, 2, GalaxyItems.tinPlate, 1));
             outputItem = new ItemStack(GalaxyItems.siliconBatteryEmpty, 1);
         }};
 
@@ -601,7 +635,7 @@ public class GalaxyBlocks{
             requirements(Category.crafting, with(
                 GalaxyItems.steel, 30,
                 Items.silicon, 40,
-                GalaxyItems.primaryWafer, 25
+                GalaxyItems.wafer, 25
             ));
             health = 300;
             size = 2;
@@ -669,7 +703,7 @@ public class GalaxyBlocks{
                 Items.metaglass, 40,
                 Items.phaseFabric, 35,
                 GalaxyItems.denseSteelPlate, 45,
-                GalaxyItems.advancedWafer, 10
+                GalaxyItems.wafer, 10
             ));
             health = 600;
             size = 3;
@@ -710,7 +744,7 @@ public class GalaxyBlocks{
                 Items.metaglass, 40,
                 Items.phaseFabric, 35,
                 GalaxyItems.denseSteelPlate, 50,
-                GalaxyItems.advancedWafer, 10,
+                GalaxyItems.wafer, 10,
                 GalaxyItems.bronzePlate, 25
             ));
             health = 600;
@@ -792,7 +826,7 @@ public class GalaxyBlocks{
         heavySteelVault = new StorageBlock("heavy-steel-vault"){{
             requirements(Category.effect, with(
                 GalaxyItems.steel, 60,
-                GalaxyItems.advancedWafer, 60,
+                GalaxyItems.wafer, 60,
                 GalaxyItems.denseSteelPlate, 40
             ));
             size = 4;
@@ -803,7 +837,7 @@ public class GalaxyBlocks{
         itemSharingVault = new CoreBlock("item-sharing-vault"){{
             requirements(Category.effect, with(
                 Items.plastanium, 120,
-                GalaxyItems.advancedWafer, 45,
+                GalaxyItems.wafer, 45,
                 GalaxyItems.steelPlate, 90,
                 GalaxyItems.aluminum, 60,
                 GalaxyItems.tinPlate, 80
@@ -824,7 +858,7 @@ public class GalaxyBlocks{
                 Items.silicon, 80,
                 Items.surgeAlloy, 140,
                 GalaxyItems.bronzePlate, 120,
-                GalaxyItems.advancedWafer, 70
+                GalaxyItems.wafer, 70
             ));
             size = 4;
             health = 8000;
@@ -852,14 +886,14 @@ public class GalaxyBlocks{
             useTime = 540f;
             buildCostMultiplier = 0.75f;
             consumePower(4.5f);
-            consumeItem(GalaxyItems.advancedWafer).boost();
+            consumeItem(GalaxyItems.wafer).boost();
         }};
 
         advancedForceProjector = new ForceProjector("advanced-force-projector"){{
             requirements(Category.effect, with(
                 Items.silicon, 60,
                 Items.metaglass, 45,
-                GalaxyItems.primaryWafer, 60,
+                GalaxyItems.wafer, 60,
                 GalaxyItems.denseSteelPlate, 40,
                 GalaxyItems.bronzePlate, 45,
                 GalaxyItems.steelCable, 60
@@ -873,7 +907,7 @@ public class GalaxyBlocks{
             cooldownNormal = 0.8f;
             cooldownBrokenBase = 0.42f;
             consumePower(6.9f);
-            consumeItem(GalaxyItems.advancedWafer).boost();
+            consumeItem(GalaxyItems.wafer).boost();
         }};
 
         advancedOverdriveProjector = new OverdriveProjector("advanced-overdrive-projector"){{
@@ -894,7 +928,7 @@ public class GalaxyBlocks{
             reload = 60f;
             buildCostMultiplier = 0.75f;
             consumePower(5.5f);
-            consumeItem(GalaxyItems.advancedWafer).boost();
+            consumeItem(GalaxyItems.wafer).boost();
         }};
 
         changelogDatabase = new ChangelogBlock("changelog-database"){{
@@ -919,7 +953,7 @@ public class GalaxyBlocks{
         droneFactory = new UnitFactory("drone-factory"){{
             requirements(Category.units, with(
                 Items.graphite, 30,
-                GalaxyItems.primaryWafer, 20,
+                GalaxyItems.wafer, 20,
                 GalaxyItems.steelPlate, 45,
                 GalaxyItems.bronzePlate, 40
             ));
@@ -928,7 +962,7 @@ public class GalaxyBlocks{
             consumePower(8.5f);
             plans = Seq.with(
                 new UnitPlan(GalaxyUnits.laserDrone, 60f * 25f, with(
-                    GalaxyItems.primaryWafer, 10,
+                    GalaxyItems.wafer, 10,
                     GalaxyItems.siliconBattery, 5
                 ))
             );
@@ -939,7 +973,7 @@ public class GalaxyBlocks{
             GalaxyUnits.laserDrone, GalaxyUnits.artilleryAirship,
             with(
                 GalaxyItems.steelPlate, 20,
-                GalaxyItems.primaryWafer, 10,
+                GalaxyItems.wafer, 10,
                 Items.blastCompound, 15
             ));
 
@@ -947,7 +981,7 @@ public class GalaxyBlocks{
             GalaxyUnits.artilleryAirship, GalaxyUnits.spreader,
             with(
                 GalaxyItems.denseSteelPlate, 35,
-                GalaxyItems.advancedWafer, 25,
+                GalaxyItems.wafer, 25,
                 GalaxyItems.siliconBattery, 10
             ));
 
@@ -955,7 +989,7 @@ public class GalaxyBlocks{
             GalaxyUnits.spreader, GalaxyUnits.striker,
             with(
                 GalaxyItems.denseSteelPlate, 80,
-                GalaxyItems.advancedWafer, 50,
+                GalaxyItems.wafer, 50,
                 GalaxyItems.compositeFabric, 35,
                 GalaxyItems.psionicModule, 15
             ));
@@ -964,7 +998,7 @@ public class GalaxyBlocks{
             GalaxyUnits.striker, GalaxyUnits.eradicator,
             with(
                 GalaxyItems.denseSteelPlate, 160,
-                GalaxyItems.advancedWafer, 100,
+                GalaxyItems.wafer, 100,
                 GalaxyItems.compositeFabric, 80,
                 GalaxyItems.psionicModule, 40,
                 GalaxyItems.siliconBattery, 40
@@ -974,7 +1008,7 @@ public class GalaxyBlocks{
             requirements(Category.units, with(
                 GalaxyItems.bronzePlate, 50,
                 GalaxyItems.denseSteelPlate, 35,
-                GalaxyItems.advancedWafer, 20,
+                GalaxyItems.wafer, 20,
                 GalaxyItems.steelCable, 30
             ));
             health = 680;
@@ -983,7 +1017,7 @@ public class GalaxyBlocks{
             plans = Seq.with(
                 new UnitPlan(GalaxyUnits.taianerMech, 60f * 15f, with(
                     GalaxyItems.steelPlate, 25,
-                    GalaxyItems.primaryWafer, 15,
+                    GalaxyItems.wafer, 15,
                     Items.silicon, 30
                 ))
             );
@@ -993,7 +1027,7 @@ public class GalaxyBlocks{
             requirements(Category.units, with(
                 GalaxyItems.bronzePlate, 50,
                 GalaxyItems.denseSteelPlate, 35,
-                GalaxyItems.advancedWafer, 20,
+                GalaxyItems.wafer, 20,
                 GalaxyItems.compositeFabric, 25
             ));
             health = 680;
@@ -1002,7 +1036,7 @@ public class GalaxyBlocks{
             plans = Seq.with(
                 new UnitPlan(GalaxyUnits.praskoAirship, 60f * 15f, with(
                     GalaxyItems.steelPlate, 25,
-                    GalaxyItems.primaryWafer, 15,
+                    GalaxyItems.wafer, 15,
                     GalaxyItems.compositeFabric, 10
                 ))
             );
@@ -1108,7 +1142,7 @@ public class GalaxyBlocks{
                 Items.silicon, 350,
                 GalaxyItems.denseSteelPlate, 120,
                 GalaxyItems.steelCable, 120,
-                GalaxyItems.advancedWafer, 80
+                GalaxyItems.wafer, 80
             ));
             size = 5;
             health = 1800;
@@ -1124,7 +1158,7 @@ public class GalaxyBlocks{
                 Items.silicon, 250,
                 GalaxyItems.denseSteelPlate, 100,
                 GalaxyItems.steelCable, 80,
-                GalaxyItems.primaryWafer, 80
+                GalaxyItems.wafer, 80
             ));
             size = 5;
             health = 1800;

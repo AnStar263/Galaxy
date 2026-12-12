@@ -85,8 +85,8 @@ public class GalaxyTechTree{
                         node(GalaxyBlocks.steelCableFoundry, () -> {});
                     });
                     node(GalaxyBlocks.paperMill, () -> {
-                        node(GalaxyBlocks.primaryWaferSynthesizer, () -> {
-                            node(GalaxyBlocks.advancedWaferSynthesizer, () -> {
+                        node(GalaxyBlocks.waferSlicer, () -> {
+                            node(GalaxyBlocks.lithographyMachine, () -> {
                                 node(GalaxyBlocks.compositeFabricWeaver, () -> {
                                     node(GalaxyBlocks.ultimateInjector, () -> {});
                                 });
@@ -118,6 +118,7 @@ public class GalaxyTechTree{
                 });
                 node(GalaxyTurrets.particleEnergyLauncher, () -> {
                     node(GalaxyTurrets.u5cBeam, () -> {});
+                    node(GalaxyTurrets.prismTower, () -> {});
                 });
                 node(GalaxyTurrets.particleLaser, () -> {
                     node(GalaxyTurrets.thunder, () -> {
@@ -147,16 +148,16 @@ public class GalaxyTechTree{
                 // T1-T5 Aerospace Drone Upgrade Chain (via vanilla Reconstructors)
                 node(GalaxyUnits.laserDrone, () -> {
                     node(GalaxyUnits.artilleryAirship,
-                        with(GalaxyItems.steelPlate, 300, GalaxyItems.primaryWafer, 150, Items.blastCompound, 225),
+                        with(GalaxyItems.steelPlate, 300, GalaxyItems.wafer, 150, Items.blastCompound, 225),
                         Seq.with(new Objectives.Research(Blocks.additiveReconstructor)), () -> {
                             node(GalaxyUnits.spreader,
-                                with(GalaxyItems.denseSteelPlate, 525, GalaxyItems.advancedWafer, 375, GalaxyItems.siliconBattery, 150),
+                                with(GalaxyItems.denseSteelPlate, 525, GalaxyItems.wafer, 375, GalaxyItems.siliconBattery, 150),
                                 Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
                                     node(GalaxyUnits.striker,
-                                        with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.advancedWafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
+                                        with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.wafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
                                         Seq.with(new Objectives.Research(Blocks.exponentialReconstructor)), () -> {
                                             node(GalaxyUnits.eradicator,
-                                                with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.advancedWafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
+                                                with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.wafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
                                                 Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
                                         });
                                 });
@@ -216,10 +217,14 @@ public class GalaxyTechTree{
                 nodeProduce(GalaxyItems.moonSand, () -> {});
                 nodeProduce(GalaxyItems.ilmenite, () -> {});
 
-                // High-Tech Crystals, Wafers & Batteries
+                // High-Tech Crystals, Wafers, Lithography & Batteries
                 nodeProduce(GalaxyItems.diamond, () -> {
-                    nodeProduce(GalaxyItems.primaryWafer, () -> {
-                        nodeProduce(GalaxyItems.advancedWafer, () -> {});
+                    nodeProduce(GalaxyItems.wafer, () -> {
+                        nodeProduce(GalaxyItems.circuitBoard, () -> {
+                            nodeProduce(GalaxyItems.microchip, () -> {
+                                nodeProduce(GalaxyItems.highEndProcessor, () -> {});
+                            });
+                        });
                         nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
                             nodeProduce(GalaxyItems.siliconBattery, () -> {});
                         });

@@ -7,6 +7,33 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.10] - 2026-12-13
+
+### Added
+- **Upgradeable Process Facility — 3×3 Lithography Machine (`lithography-machine`) & 3 Microelectronic Items**:
+  - Features redesigned vanilla-blending `96×96` `D4`-symmetric layered sprites (6-color Serpulo steel & optical titanium-indigo, 45° chamfered octagonal aperture, solid dark edge clamps, 4-quadrant segmented capacitor pods, rotating octagonal reticle, and process-colored nozzle glow overlay) alongside 3 chunky vanilla-style `32×32` 3D-extruded slab item sprites (Circuit Board, Microchip, High-End Processor).
+  - Supports in-place tier upgrades using core resources and switching between unlocked process nodes (blueprints cannot copy unlocked upgrade tiers), all powered by **Wafer + Water**:
+    - **`100nm` Node (Base)**: `2 Wafer + 12/s Water + 240/s Power -> 1 Circuit Board` (`1.5s`)
+    - **`10nm` Node (Tier 1)**: `3 Wafer + 18/s Water + 420/s Power -> 1 Microchip` (`2.0s`)
+    - **`1nm` Node (Tier 2)**: `4 Wafer + 24/s Water + 720/s Power -> 1 High-End Processor` (`2.5s`)
+  - Fully integrated into `ItemRecipeDatabase` for Core Database Produced By / Consumed In inspection.
+- **New 2×2 RA2-Inspired Defense Turret — Prism Tower (`prism-tower`)**:
+  - Omnidirectional silver-white & cobalt `64×64` prism spire turret attached to the energy turret branch.
+  - **Connected-Network Single-Attacker Arbitration & Multi-Hop Relay**: Uses full-component BFS so strictly one frontmost tower attacks across an entire connected Prism Tower network, while up to 8 friendly Prism Towers within 18 tiles form a multi-hop relay tree streaming energy beams & orbs (**+100% power** and expanded blast radius per link; back-line towers reliably relay even with no enemies in their own range, and trigger a synchronized chain flash on firing).
+  - **Circular Target-Point AoE Detonation**: Fires a blinding white-cyan main beam that unleashes a clean expanding circular shockwave and energy blast clouds at the target coordinates (vanilla Hail/Surge-style blast visuals), dealing heavy AoE damage to ground and air targets.
+
+### Changed
+- **Ultimate Solar Generator Upgraded & Renamed to Ultimate Solar Battery Panel (`SolarBatteryPanel`)**:
+  - Retains full `1080/s` solar generation while adding **`40,000` buffered battery capacity** (registers in both `PowerGraph.producers` and `PowerGraph.batteries`, showing separate live power output and stored charge bars).
+- **Consolidated Wafer Production — Wafer Slicer (`wafer-slicer`) & Unified Wafer (`wafer`)**:
+  - Merged `Primary Wafer` and `Advanced Wafer` into a single `Wafer` item and replaced both legacy wafer synthesizers with `Wafer Slicer` (reusing Advanced Wafer Synthesizer sprites; recipe: `3 Silicon + 6/s Cryofluid + 120/s Power -> 2 Wafer` in `1.5s`).
+  - Replaced all references to `primary-wafer` and `advanced-wafer` across factories, turrets, unit plans/reconstructors, and upgrade costs with `Wafer`, and updated the Moon tech tree.
+- **Thunder Turret (`thunder`) Attack Rework**:
+  - Now fires a heavy piercing **Lightning Orb** with dual counter-rotating electric rings and corona effects.
+  - While advancing, the orb continuously launches the original **Homing Electric Arrows (`thunderMissile`)** with its classic hex trails and arc lightning effects.
+
+---
+
 ## [V2.1.9] - 2026-12-11
 
 ### Added

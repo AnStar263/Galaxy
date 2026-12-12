@@ -10,6 +10,7 @@ import mindustry.content.*;
 import mindustry.entities.*;
 import mindustry.entities.bullet.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 
 public class GalaxyBullets{
     // Turret bullets
@@ -676,7 +677,7 @@ public class GalaxyBullets{
         };
 
         // ============================================================
-        // 17. 雷霆 (thunder)
+        // 17. 雷霆 (thunder) — 高能雷电球 + 沿途释放原版追踪电箭
         // ============================================================
         BulletType thunderMissile = new HomingTrailMissileBulletType(6f, 50f, "galaxy-split-missile"){{
             knockback = 0.2f;
@@ -696,33 +697,61 @@ public class GalaxyBullets{
             hitEffect = GalaxyFx.thunderHit;
         }};
 
-        thunderMain = new BasicBulletType(5.86f, 100f){
+        thunderMain = new BasicBulletType(3.2f, 160f){
             {
-                lifetime = 98f;
-                width = 10f;
-                height = 10f;
-                hitSize = 24f;
-                drawSize = 250f;
+                lifetime = 95f;
+                hitSize = 26f;
+                drawSize = 180f;
                 pierce = true;
+                pierceBuilding = true;
+                splashDamage = 120f;
+                splashDamageRadius = 48f;
+                status = GalaxyStatusEffects.electroShock;
+                statusDuration = 120f;
+                lightning = 5;
+                lightningLength = 10;
+                lightningDamage = 40f;
+                lightningColor = GalaxyFx.cyan;
                 backColor = GalaxyFx.cornflower;
                 frontColor = GalaxyFx.cyan;
-                despawnEffect = Fx.none;
-                hitEffect = GalaxyFx.circlePop(55f, GalaxyFx.cyan, GalaxyFx.cornflower);
                 shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.cornflower, GalaxyFx.cyan);
+                hitEffect = GalaxyFx.circlePop(55f, GalaxyFx.cyan, GalaxyFx.cornflower);
+                despawnEffect = GalaxyFx.circlePop(75f, GalaxyFx.cornflower, GalaxyFx.cyan);
             }
 
             @Override
             public void update(Bullet b){
-                if(b.timer(1, 6f)){
-                    float ox = Mathf.random(40f, 80f);
-                    float oy = Mathf.random(20f);
-                    Lightning.create(b.team, GalaxyFx.cyan, 45f, b.x, b.y, b.rotation() + 20f, 45);
-                    Lightning.create(b.team, GalaxyFx.cyan, 45f, b.x, b.y, b.rotation() - 20f, 45);
-                    thunderMissile.create(b, b.team, b.x + ox, b.y + oy, Mathf.random(0f, 180f));
-                    GalaxyFx.thunderAppear.at(b.x + ox, b.y + oy, b.rotation());
-                    thunderMissile.create(b, b.team, b.x - ox, b.y - oy, Mathf.random(180f, 360f));
-                    GalaxyFx.thunderAppear.at(b.x - ox, b.y - oy, b.rotation());
+                super.update(b);
+                if(b.timer(1, 10f)){
+                    float a1 = b.rotation() + Mathf.random(45f, 95f);
+                    float a2 = b.rotation() - Mathf.random(45f, 95f);
+                    thunderMissile.create(b, b.team, b.x, b.y, a1);
+                    thunderMissile.create(b, b.team, b.x, b.y, a2);
+                    GalaxyFx.thunderAppear.at(b.x, b.y, b.rotation());
                 }
+                if(b.timer(2, 15f)){
+                    Lightning.create(b.team, GalaxyFx.cyan, 30f, b.x, b.y, Mathf.random(360f), 10);
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                float pulse = Mathf.absin(Time.time + b.id * 7f, 4f, 2.5f);
+                // Outer electric corona
+                Draw.color(backColor, 0.28f);
+                Fill.circle(b.x, b.y, 17f + pulse);
+                // Dual counter-rotating electric rings
+                Draw.color(frontColor, 0.78f);
+                Lines.stroke(2.2f);
+                Lines.poly(b.x, b.y, 6, 15f + pulse * 0.4f, Time.time * 4f);
+                Lines.poly(b.x, b.y, 6, 12f, -Time.time * 5.2f);
+                // Mid cyan plasma sphere
+                Draw.color(frontColor);
+                Fill.circle(b.x, b.y, 11f + pulse * 0.5f);
+                // Blinding white core
+                Draw.color(Color.white);
+                Fill.circle(b.x, b.y, 6f);
+                Draw.reset();
             }
         };
 

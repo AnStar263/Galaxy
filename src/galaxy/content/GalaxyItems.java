@@ -17,8 +17,10 @@ public class GalaxyItems{
         bronze,
         bronzePlate,
         diamond,
-        primaryWafer,
-        advancedWafer,
+        wafer,
+        circuitBoard,
+        microchip,
+        highEndProcessor,
         ironRod,
         ironBlade,
         ironRotor,
@@ -86,12 +88,20 @@ public class GalaxyItems{
             cost = 1.5f;
         }};
 
-        primaryWafer = new Item("primary-wafer", Color.valueOf("666666")){{
+        wafer = new Item("wafer", Color.valueOf("7ec8e3")){{
             cost = 1.4f;
         }};
 
-        advancedWafer = new Item("advanced-wafer", Color.valueOf("7a8599")){{
-            cost = 1.8f;
+        circuitBoard = new Item("circuit-board", Color.valueOf("4fa868")){{
+            cost = 1.6f;
+        }};
+
+        microchip = new Item("microchip", Color.valueOf("66a8ff")){{
+            cost = 2.0f;
+        }};
+
+        highEndProcessor = new Item("high-end-processor", Color.valueOf("c996ff")){{
+            cost = 2.5f;
         }};
 
         ironRod = new Item("iron-rod", Color.valueOf("fffafa")){{
