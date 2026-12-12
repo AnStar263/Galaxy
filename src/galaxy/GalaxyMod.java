@@ -101,6 +101,14 @@ public class GalaxyMod extends Mod{
         GalaxyUnits.load();
         GalaxyBlocks.load();
         GalaxyTurrets.load();
+
+        // 开发模式：注册调试工具（物品源 / 液体源 / 电力源 / 销毁器 / 测试墙）。
+        // 未开启时不会创建任何实例，正常游玩中这些方块不存在。
+        if(GalaxyDev.enabled()){
+            Log.info("Galaxy dev mode enabled - loading developer blocks.");
+            GalaxyDevBlocks.load();
+        }
+
         GalaxyPlanets.load();
         GalaxySectors.load();
         GalaxyTechTree.load();
