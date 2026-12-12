@@ -7,6 +7,17 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.9] - 2026-12-11
+
+### Added
+- **Core Database Item Recipe Lookup System (`ItemRecipeDatabase` & `ItemRecipeInfoDialog`)**:
+  - When inspecting any item in the Core Database, automatically adds **Produced By** and **Consumed In** sections below Purpose and General.
+  - Each recipe card directly displays the producing/consuming **factory/ore/generator/unit-factory sprite** alongside visual `[Inputs] -> [Outputs]` icons and craft duration.
+  - Automatically indexes all vanilla and mod recipes across `MultiRecipeCrafter`, `MultiSandConsume`, standard crafters, separators, wall crafters, ore mining (with compatible drill icons), frackers, power generators, unit factories, and dynamic reconstructors.
+  - Every factory, item, liquid, and unit icon inside recipe rows is clickable for instant cross-navigation within the Core Database.
+
+---
+
 ## [V2.1.8] - 2026-12-11
 
 ### Added

@@ -7,6 +7,7 @@ import arc.util.*;
 import galaxy.audio.*;
 import galaxy.content.*;
 import galaxy.graphics.*;
+import galaxy.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.game.EventType.*;
@@ -19,7 +20,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.8";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.8 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.9 for Mindustry v160.8.");
     }
 
     @Override
@@ -48,6 +49,9 @@ public class GalaxyMod extends Mod{
         PlanetaryAtmosphereSystem.init();
         LunarDayNightSystem.init();
         InterplanetaryLogisticsSystem.init();
+
+        // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
+        ItemRecipeInfoDialog.install();
 
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();
