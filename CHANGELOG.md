@@ -7,6 +7,15 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.11] - 2026-12-13
+
+### Fixed
+- **Fixed vanilla sandbox blocks disappearing from the build menu on vanilla maps in custom sandbox mode**:
+  - Previously `GalaxyTechTree` added `GalaxyPlanets.moon` to the `shownPlanets` set of vanilla `Blocks.itemSource`, `itemVoid`, `liquidSource`, `liquidVoid`, `powerSource`, `powerVoid`, `payloadSource`, and `payloadVoid`. Because their `shownPlanets` is intentionally empty to represent universal visibility across all planets, turning it into `{moon}` hid those blocks on Serpulo and Erekir maps.
+  - Removed those 8 universal sandbox blocks from `allowVanillaOnMoon(...)` so `shownPlanets` stays empty and `isOnPlanet(...)` returns `true` across Serpulo, Erekir, Moon, and custom maps.
+
+---
+
 ## [V2.1.10] - 2026-12-13
 
 ### Added

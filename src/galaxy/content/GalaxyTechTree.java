@@ -282,10 +282,12 @@ public class GalaxyTechTree{
         Liquids.slag.shownPlanets.add(GalaxyPlanets.moon);
         Liquids.oil.shownPlanets.add(GalaxyPlanets.moon);
         Liquids.cryofluid.shownPlanets.add(GalaxyPlanets.moon);
+        // Keep vanilla Serpulo tech-tree utility blocks available on Taiyin too.
+        // Note: Do NOT add Planets to universal sandbox blocks (itemSource/itemVoid/liquidSource/
+        // liquidVoid/powerSource/powerVoid/payloadSource/payloadVoid); their shownPlanets is
+        // intentionally empty so UnlockableContent.isOnPlanet(...) remains true on ALL planets.
         allowVanillaOnMoon(
-            Blocks.mender, Blocks.illuminator, Blocks.incinerator,
-            Blocks.itemSource, Blocks.itemVoid, Blocks.liquidSource, Blocks.liquidVoid,
-            Blocks.powerSource, Blocks.powerVoid, Blocks.payloadSource, Blocks.payloadVoid
+            Blocks.mender, Blocks.illuminator, Blocks.incinerator
         );
 
         // Also show lunar environment blocks & ores in Taiyin's planet database tab

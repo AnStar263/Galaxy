@@ -7,6 +7,15 @@
 
 ---
 
+## [V2.1.11] - 2026-12-13
+
+### 修复
+- **修复自定义沙盒模式下原版地图中「物品源」等原版沙盒方块在建造菜单隐藏的问题**：
+  - 此前 `GalaxyTechTree` 在为太阴星添加原版辅助方块时，一并向原版 `Blocks.itemSource`、`itemVoid`、`liquidSource`、`liquidVoid`、`powerSource`、`powerVoid`、`payloadSource`、`payloadVoid` 的 `shownPlanets` 写入了太阴星，导致原本全星球通用的空 `shownPlanets` 集合变为「仅限太阴星」，从而在赛普罗等原版地图的自定义沙盒模式建造菜单中被隐藏。
+  - 现已移除对这 8 个原版沙盒方块的 `shownPlanets` 写入，保持其空集通用可见性，恢复在赛普罗、埃里克尔、太阴星及自定义地图中的正常显示。
+
+---
+
 ## [V2.1.10] - 2026-12-13
 
 ### 新增
