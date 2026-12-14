@@ -7,6 +7,17 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.12] - 2026-12-14
+
+### Changed
+- **Lithography Machine Center Rework & Cleanroom Region Color-Shift Effects**:
+  - Replaced the generic spinning rotator and smelter smoke (`Fx.smeltsmoke`) with a cohesive vanilla-styled center (**5px dark octagonal trench + solid beveled central steel stage with a crisp 6×6 center optical lens eye** on the approved v6 outer housing), backed by 4 narrow optical channel masks (`-glow1`..`-glow4`).
+  - Implemented **per-tier multi-stop gradients, slow-to-fast accelerating charge & craft impact discharge (`DrawLithoExposure`)**:
+    - Dedicated 4-stop color ramps per process node: `100nm` deep teal -> emerald -> electric lime; `10nm` deep cobalt -> cyan -> ice white; `1nm` deep UV indigo -> EUV violet -> hot magenta.
+    - While running, charge accelerates nonlinearly (`p^2.25`) from outer slits (`-glow1`) through the thin collar (`-glow2`) and trench ring (`-glow3`) into the `6×6` center optical lens (`-glow4`), culminating in an instantaneous multi-zone overdrive impact flash (`craftImpact`) and snappy `pow4Out` octagonal shockwave (`lithoCraftFx`).
+
+---
+
 ## [V2.1.11] - 2026-12-13
 
 ### Fixed

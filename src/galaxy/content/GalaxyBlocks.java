@@ -558,7 +558,8 @@ public class GalaxyBlocks{
             itemCapacity = 24;
             hasLiquids = true;
             liquidCapacity = 60f;
-            updateEffect = Fx.smeltsmoke;
+            updateEffect = Fx.none;
+            craftEffect = Fx.none;
             // Tier 0: 100nm -> Circuit Board
             addTier(
                 "100nm",

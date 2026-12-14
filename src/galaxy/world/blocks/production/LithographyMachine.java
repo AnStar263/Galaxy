@@ -11,6 +11,7 @@ import arc.util.*;
 import arc.util.io.*;
 import mindustry.*;
 import mindustry.content.*;
+import mindustry.entities.*;
 import mindustry.entities.units.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -144,13 +145,8 @@ public class LithographyMachine extends GenericCrafter{
             ? lb.currentTier().powerPerTick / basePower
             : 1f;
 
-        // Tier-colored additive laser exposure drawer
-        drawer = new DrawMulti(
-            new DrawRegion("-bottom"),
-            new DrawRegion("-rotator", 2.4f, true),
-            new DrawDefault(),
-            new DrawLithoLaser()
-        );
+        // Option B cleanroom region color-shift exposure drawer (no rotating props, no scan crosshairs)
+        drawer = new DrawLithoExposure();
 
         super.init();
     }
@@ -240,29 +236,222 @@ public class LithographyMachine extends GenericCrafter{
         return s;
     }
 
-    /** Custom additive laser overlay tinted by the building's active process tier. */
-    public static class DrawLithoLaser extends DrawBlock{
-        public TextureRegion glow;
+    /** Multi-stop color gradients per process tier: [deep, mid, hot, flash]. */
+    private static final Color[][] TIER_RAMPS = {
+        // Tier 0 (100nm): deep teal-green -> vivid emerald -> electric yellow-green -> pale flash
+        {Color.valueOf("1b5c49"), Color.valueOf("4de07c"), Color.valueOf("d4ff8f"), Color.valueOf("f4fff6")},
+        // Tier 1 (10nm): deep cobalt blue -> laser cyan-blue -> blinding ice cyan -> pale flash
+        {Color.valueOf("1e3f94"), Color.valueOf("3ec4ff"), Color.valueOf("a8f8ff"), Color.valueOf("f2fdff")},
+        // Tier 2 (1nm): deep UV indigo -> EUV violet -> hot magenta-violet -> pale flash
+        {Color.valueOf("3e1d82"), Color.valueOf("a85cff"), Color.valueOf("ff8cf5"), Color.valueOf("fff2ff")},
+    };
+
+    /** Sample a tier's 4-stop color ramp at normalized charge `t` (0..1) into `out`. */
+    public static Color sampleTierGradient(int tierIdx, Color fallback, float t, Color out){
+        float c = Mathf.clamp(t, 0f, 1f);
+        if(tierIdx >= 0 && tierIdx < TIER_RAMPS.length){
+            Color[] ramp = TIER_RAMPS[tierIdx];
+            if(c < 0.45f){
+                return out.set(ramp[0]).lerp(ramp[1], c / 0.45f);
+            }else if(c < 0.85f){
+                return out.set(ramp[1]).lerp(ramp[2], (c - 0.45f) / 0.40f);
+            }else{
+                return out.set(ramp[2]).lerp(ramp[3], (c - 0.85f) / 0.15f);
+            }
+        }
+        if(c < 0.5f){
+            return out.set(fallback).mul(0.45f).lerp(fallback, c * 2f);
+        }
+        return out.set(fallback).lerp(Color.white, (c - 0.5f) * 1.4f);
+    }
+
+    /** Gentle cleanroom photonic glints emitted sparsely from the glowing central exposure stage (zero smoke). */
+    public static final Effect lithoScanFx = new Effect(18f, 64f, e -> {
+        float fout = e.fout();
+        Draw.z(Layer.effect + 0.6f);
+        Draw.blend(Blending.additive);
+
+        Draw.color(e.color, 0.72f * fout);
+        Fill.circle(e.x, e.y, 1.0f + 0.55f * fout);
+        Draw.color(Color.white, 0.85f * fout);
+        Fill.circle(e.x, e.y, 0.55f * fout);
+
+        Lines.stroke(0.75f * fout);
+        Draw.color(e.color, 0.80f * fout);
+        Angles.randLenVectors(e.id, 2, 1.0f + 2.4f * e.finpow(), (x, y) -> {
+            Lines.lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 1.2f + 1.6f * fout);
+        });
+
+        Draw.blend();
+        Draw.reset();
+    });
+
+    /** Snappy craft-completion discharge burst: instant pow4Out double octagonal shockwave & 12 sparks. */
+    public static final Effect lithoCraftFx = new Effect(22f, 110f, e -> {
+        float fin = e.fin();
+        float fout = e.fout();
+        float burst = Interp.pow4Out.apply(fin);
+        int tierIdx = Mathf.round(e.rotation);
+        Color hot = sampleTierGradient(tierIdx, e.color, 0.85f, Tmp.c1);
+        Color flash = sampleTierGradient(tierIdx, e.color, 1.0f, Tmp.c2);
+
+        Draw.z(Layer.effect + 0.9f);
+        Draw.blend(Blending.additive);
+
+        // Frames 1-5: blinding center lens & octagonal exposure flash
+        e.scaled(5f, i -> {
+            Draw.color(hot, 0.65f * i.fout());
+            Fill.poly(e.x, e.y, 8, 2.8f + i.fin() * 5.2f, 22.5f);
+            Draw.color(flash, 0.95f * i.fout());
+            Fill.circle(e.x, e.y, 2.6f * i.fout());
+        });
+
+        // Double fast-snapping octagonal shockwave rings
+        Draw.color(hot, 0.92f * fout);
+        Lines.stroke(Math.max(0.8f, 2.6f * fout));
+        Lines.poly(e.x, e.y, 8, 2.5f + burst * 11.5f, 22.5f);
+
+        Draw.color(flash, 0.95f * fout);
+        Lines.stroke(Math.max(0.55f, 1.25f * fout));
+        Lines.poly(e.x, e.y, 8, 2.0f + burst * 9.8f, 22.5f);
+
+        // 12 high-velocity radial photonic streak sparks
+        Lines.stroke(Math.max(0.6f, 1.4f * fout));
+        Angles.randLenVectors(e.id, 12, 2.5f + 12.5f * burst, (x, y) -> {
+            float ang = Mathf.angle(x, y);
+            Draw.color(hot, 0.90f * fout);
+            Lines.lineAngle(e.x + x, e.y + y, ang, 2.0f + 5.5f * fout);
+            Draw.color(flash, 0.85f * fout);
+            Fill.circle(e.x + x * 0.85f, e.y + y * 0.85f, Math.max(0.45f, 0.95f * fout));
+        });
+
+        Drawf.light(e.x, e.y, 46f, hot, 0.90f * fout);
+
+        Draw.blend();
+        Draw.reset();
+    });
+
+    /**
+     * Option B cleanroom 4-zone accelerating charge & impact drawer:
+     * Renders dark trench floor + main shell at rest; while working, charges 4 narrow optical
+     * channels from slow to fast (`p^2.25`) through each process tier's distinct multi-stop
+     * gradient, accelerating flicker near completion, then triggers a crisp discharge flash
+     * across all 4 zones + center lens on craft impact.
+     */
+    public static class DrawLithoExposure extends DrawBlock{
+        public TextureRegion bottom;
+        public TextureRegion shell;
+        public TextureRegion glow1;
+        public TextureRegion glow2;
+        public TextureRegion glow3;
+        public TextureRegion glow4;
 
         @Override
         public void load(Block block){
-            glow = Core.atlas.find(block.name + "-glow");
+            bottom = Core.atlas.find(block.name + "-bottom");
+            shell = Core.atlas.find(block.name);
+            glow1 = Core.atlas.find(block.name + "-glow1");
+            glow2 = Core.atlas.find(block.name + "-glow2");
+            glow3 = Core.atlas.find(block.name + "-glow3");
+            glow4 = Core.atlas.find(block.name + "-glow4");
+        }
+
+        @Override
+        public TextureRegion[] icons(Block block){
+            Seq<TextureRegion> out = new Seq<>(2);
+            if(bottom != null && bottom.found()) out.add(bottom);
+            if(shell != null && shell.found()) out.add(shell);
+            return out.toArray(TextureRegion.class);
+        }
+
+        @Override
+        public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+            float px = plan.drawx(), py = plan.drawy();
+            if(bottom != null && bottom.found()) Draw.rect(bottom, px, py);
+            if(shell != null && shell.found()) Draw.rect(shell, px, py);
+        }
+
+        private static float zoneCharge(float acc, float start, float span){
+            float t = Mathf.clamp((acc - start) / span, 0f, 1f);
+            return Interp.pow2In.apply(t);
+        }
+
+        private static void drawZoneCharge(
+            TextureRegion region, float bx, float by,
+            int tierIdx, Color fallback, float charge, float accelPulse, float w
+        ){
+            if(region == null || !region.found() || charge <= 0.005f) return;
+
+            Color col = sampleTierGradient(tierIdx, fallback, charge, Tmp.c1);
+            float lumAlpha = Mathf.clamp(charge * accelPulse, 0f, 1.15f);
+
+            Draw.color(col, w * 0.56f * Math.min(1f, lumAlpha));
+            Draw.rect(region, bx, by);
+
+            Draw.blend(Blending.additive);
+            Draw.color(col, w * 0.38f * charge * lumAlpha);
+            Draw.rect(region, bx, by);
+            Draw.blend();
         }
 
         @Override
         public void draw(Building build){
-            if(glow == null || !glow.found()) return;
-            float w = build.warmup();
-            if(w <= 0.01f) return;
+            float bx = build.x, by = build.y;
+            if(bottom != null && bottom.found()) Draw.rect(bottom, bx, by);
+            if(shell != null && shell.found()) Draw.rect(shell, bx, by);
 
-            Color c = Pal.accent;
+            float w = Mathf.clamp(build.warmup(), 0f, 1f);
+            int tierIdx = 0;
+            Color fallback = Pal.accent;
+            float craftImpact = 0f;
             if(build instanceof LithographyBuild lb){
-                c = lb.currentTier().laserColor;
+                tierIdx = lb.activeTier;
+                fallback = lb.currentTier().laserColor;
+                craftImpact = lb.craftImpact;
             }
-            float alpha = w * (0.65f + 0.28f * Mathf.absin(Time.time, 5f, 1f));
-            Draw.blend(Blending.additive);
-            Draw.color(c, alpha);
-            Draw.rect(glow, build.x, build.y);
+
+            if(w > 0.01f){
+                float p = Mathf.clamp(build.progress(), 0f, 1f);
+                // Slow-to-fast accelerating convergence into completion
+                float acc = Mathf.pow(p, 2.25f);
+                float overdrive = Mathf.clamp((p - 0.65f) / 0.35f, 0f, 1f);
+                float accelPulse = 1f + overdrive * 0.22f * Mathf.sin(Time.time * (0.25f + overdrive * 1.1f));
+
+                float z1 = zoneCharge(acc, 0.00f, 0.28f);
+                float z2 = zoneCharge(acc, 0.14f, 0.30f);
+                float z3 = zoneCharge(acc, 0.36f, 0.30f);
+                float z4 = zoneCharge(acc, 0.60f, 0.34f);
+
+                drawZoneCharge(glow1, bx, by, tierIdx, fallback, z1, accelPulse, w);
+                drawZoneCharge(glow2, bx, by, tierIdx, fallback, z2, accelPulse, w);
+                drawZoneCharge(glow3, bx, by, tierIdx, fallback, z3, accelPulse, w);
+                drawZoneCharge(glow4, bx, by, tierIdx, fallback, z4, accelPulse, w);
+
+                Color midCol = sampleTierGradient(tierIdx, fallback, 0.55f + 0.40f * acc, Tmp.c1);
+                Drawf.light(bx, by, 22f, midCol, w * (0.22f + 0.35f * acc));
+            }
+
+            // Crisp craft-completion discharge impact frame across all 4 zones + center lens
+            if(craftImpact > 0.01f){
+                float imp = Interp.pow3Out.apply(craftImpact);
+                Color flashCol = sampleTierGradient(tierIdx, fallback, 0.85f + 0.15f * imp, Tmp.c1);
+
+                Draw.blend(Blending.additive);
+                Draw.color(flashCol, 0.95f * imp);
+                if(glow1 != null && glow1.found()) Draw.rect(glow1, bx, by);
+                if(glow2 != null && glow2.found()) Draw.rect(glow2, bx, by);
+                if(glow3 != null && glow3.found()) Draw.rect(glow3, bx, by);
+                if(glow4 != null && glow4.found()) Draw.rect(glow4, bx, by);
+
+                Draw.color(flashCol, 0.80f * imp);
+                Fill.circle(bx, by, 2.8f * imp);
+                Draw.color(Color.white, 0.95f * imp);
+                Fill.circle(bx, by, 1.5f * imp);
+                Draw.blend();
+
+                Drawf.light(bx, by, 34f, flashCol, 0.85f * imp);
+            }
+
             Draw.blend();
             Draw.color();
         }
@@ -271,6 +460,7 @@ public class LithographyMachine extends GenericCrafter{
     public class LithographyBuild extends GenericCrafterBuild{
         public int unlockedTier = 0;
         public int activeTier = 0;
+        public float craftImpact = 0f;
 
         public ProcessTier currentTier(){
             unlockedTier = Mathf.clamp(unlockedTier, 0, tiers.size - 1);
@@ -335,14 +525,17 @@ public class LithographyMachine extends GenericCrafter{
                 progress += getProgressIncrease(t.craftTime);
                 warmup = Mathf.approachDelta(warmup, warmupTarget(), warmupSpeed);
 
-                if(wasVisible && Mathf.chanceDelta(updateEffectChance)){
-                    updateEffect.at(x + Mathf.range(size * updateEffectSpread), y + Mathf.range(size * updateEffectSpread));
+                if(wasVisible && Mathf.chanceDelta(0.08f)){
+                    lithoScanFx.at(x + Mathf.range(3.2f), y + Mathf.range(3.2f), 0f, t.laserColor);
                 }
             }else{
                 warmup = Mathf.approachDelta(warmup, 0f, warmupSpeed);
             }
 
             totalProgress += warmup * Time.delta;
+            if(craftImpact > 0f){
+                craftImpact = Mathf.approachDelta(craftImpact, 0f, 1f / 14f);
+            }
 
             if(progress >= 1f){
                 craft();
@@ -360,8 +553,9 @@ public class LithographyMachine extends GenericCrafter{
                 offload(t.output.item);
             }
 
+            craftImpact = 1f;
             if(wasVisible){
-                craftEffect.at(x, y);
+                lithoCraftFx.at(x, y, activeTier, t.laserColor);
             }
             progress %= 1f;
         }

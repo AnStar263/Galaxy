@@ -20,7 +20,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.8";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.11 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.12 for Mindustry v160.8.");
     }
 
     @Override
