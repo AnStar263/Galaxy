@@ -40,7 +40,8 @@ public class GalaxyTurrets{
         // 1. 充能光束-小 (charge-beam-small)
         chargeBeamSmall = new PowerTurret("charge-beam-small"){{
             requirements(Category.turret, with(
-                GalaxyItems.ironRotor, 55,
+                GalaxyItems.steelPlate, 30,
+                Items.copper, 45,
                 GalaxyItems.wafer, 30
             ));
             alwaysUnlocked = true;
@@ -435,7 +436,10 @@ public class GalaxyTurrets{
             recoil = 3f;
             rotateSpeed = 1.75f;
             range = 260f;
-            shootSound = GalaxySounds.arcZap;
+            shootSound = Sounds.shootSmite;
+            shootSoundVolume = 1.0f;
+            soundPitchMin = 1.12f;
+            soundPitchMax = 1.26f;
             consumePower(100f);
             shootType = GalaxyBullets.thunderMain;
         }};
@@ -484,5 +488,15 @@ public class GalaxyTurrets{
                 absorbable = false;
             }};
         }};
+
+        // Vanilla turret ammo additions: Iron rounds for Duo (15 dmg) & Salvo (25 dmg), 2x ammo, x0.9 target speed
+        if(Blocks.duo instanceof ItemTurret duo){
+            duo.ammoTypes.put(GalaxyItems.iron, GalaxyBullets.duoIron);
+            duo.limitRange(GalaxyBullets.duoIron, 5f);
+        }
+        if(Blocks.salvo instanceof ItemTurret salvo){
+            salvo.ammoTypes.put(GalaxyItems.iron, GalaxyBullets.salvoIron);
+            salvo.limitRange(GalaxyBullets.salvoIron, 9f);
+        }
     }
 }

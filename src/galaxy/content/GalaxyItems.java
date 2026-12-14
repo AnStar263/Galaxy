@@ -16,14 +16,10 @@ public class GalaxyItems{
         tinPlate,
         bronze,
         bronzePlate,
-        diamond,
         wafer,
         circuitBoard,
         microchip,
         highEndProcessor,
-        ironRod,
-        ironBlade,
-        ironRotor,
         thread,
         steelCable,
         plantFiber,
@@ -83,11 +79,6 @@ public class GalaxyItems{
             cost = 1.3f;
         }};
 
-        diamond = new Item("diamond", Color.valueOf("87cefa")){{
-            hardness = 4;
-            cost = 1.5f;
-        }};
-
         wafer = new Item("wafer", Color.valueOf("7ec8e3")){{
             cost = 1.4f;
         }};
@@ -102,18 +93,6 @@ public class GalaxyItems{
 
         highEndProcessor = new Item("high-end-processor", Color.valueOf("c996ff")){{
             cost = 2.5f;
-        }};
-
-        ironRod = new Item("iron-rod", Color.valueOf("fffafa")){{
-            cost = 1.0f;
-        }};
-
-        ironBlade = new Item("iron-blade", Color.valueOf("f0f0f0")){{
-            cost = 1.1f;
-        }};
-
-        ironRotor = new Item("iron-rotor", Color.valueOf("d1d1d1")){{
-            cost = 1.3f;
         }};
 
         thread = new Item("thread", Color.valueOf("ffffff")){{

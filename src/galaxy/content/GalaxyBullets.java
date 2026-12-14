@@ -33,8 +33,11 @@ public class GalaxyBullets{
         seagullMain,
         oryxMain,
         concentratedMain,
+        thunderMissile,
         thunderMain,
-        clusterLaserMain;
+        clusterLaserMain,
+        duoIron,
+        salvoIron;
 
     // Wall bullets
     public static BulletType
@@ -679,9 +682,11 @@ public class GalaxyBullets{
         // ============================================================
         // 17. 雷霆 (thunder) — 高能雷电球 + 沿途释放原版追踪电箭
         // ============================================================
-        BulletType thunderMissile = new HomingTrailMissileBulletType(6f, 50f, "galaxy-split-missile"){{
+        thunderMissile = new HomingTrailMissileBulletType(6f, 50f, "galaxy-split-missile"){{
             knockback = 0.2f;
-            lifetime = 180f;
+            lifetime = 85f;
+            homingDelay = 15f;
+            customHomingRange = 180f;
             width = 18f;
             height = 32f;
             backColor = GalaxyFx.cornflower;
@@ -695,6 +700,11 @@ public class GalaxyBullets{
             customTrailEffect = GalaxyFx.hexTrailCyan;
             shootEffect = GalaxyFx.cyanCircleShoot;
             hitEffect = GalaxyFx.thunderHit;
+            hitSound = Sounds.shockBullet;
+            hitSoundVolume = 0.35f;
+            hitSoundPitch = 1.25f;
+            hitSoundPitchRange = 0.15f;
+            despawnSound = Sounds.none;
         }};
 
         thunderMain = new BasicBulletType(3.2f, 160f){
@@ -717,12 +727,17 @@ public class GalaxyBullets{
                 shootEffect = GalaxyFx.circlePop(60f, GalaxyFx.cornflower, GalaxyFx.cyan);
                 hitEffect = GalaxyFx.circlePop(55f, GalaxyFx.cyan, GalaxyFx.cornflower);
                 despawnEffect = GalaxyFx.circlePop(75f, GalaxyFx.cornflower, GalaxyFx.cyan);
+                hitSound = Sounds.shootArc;
+                hitSoundVolume = 0.65f;
+                hitSoundPitch = 1.2f;
+                hitSoundPitchRange = 0.12f;
+                despawnSound = Sounds.blockExplodeElectric;
             }
 
             @Override
             public void update(Bullet b){
                 super.update(b);
-                if(b.timer(1, 10f)){
+                if(b.timer(1, 22f)){
                     float a1 = b.rotation() + Mathf.random(45f, 95f);
                     float a2 = b.rotation() - Mathf.random(45f, 95f);
                     thunderMissile.create(b, b.team, b.x, b.y, a1);
@@ -1100,6 +1115,33 @@ public class GalaxyBullets{
             hitEffect = GalaxyFx.laserHitCoral;
             smokeEffect = GalaxyFx.laserSmokeCoral;
             shootEffect = Fx.none;
+        }};
+
+        // ============================================================
+        // Vanilla Duo & Salvo Iron Ammo
+        // ============================================================
+        duoIron = new BasicBulletType(3f, 15f){{
+            width = 8f;
+            height = 10f;
+            lifetime = 60f;
+            ammoMultiplier = 2f;
+            status = GalaxyStatusEffects.ironImpact;
+            statusDuration = 180f;
+            hitEffect = despawnEffect = Fx.hitBulletColor;
+            hitColor = backColor = trailColor = Color.valueOf("b8c0c8");
+            frontColor = Color.valueOf("f2f5f8");
+        }};
+
+        salvoIron = new BasicBulletType(3.2f, 25f){{
+            width = 8.5f;
+            height = 11f;
+            lifetime = 60f;
+            ammoMultiplier = 2f;
+            status = GalaxyStatusEffects.ironImpact;
+            statusDuration = 180f;
+            hitEffect = despawnEffect = Fx.hitBulletColor;
+            hitColor = backColor = trailColor = Color.valueOf("b8c0c8");
+            frontColor = Color.valueOf("f2f5f8");
         }};
     }
 

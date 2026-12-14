@@ -9,12 +9,33 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ## [V2.1.12] - 2026-12-14
 
+### Added
+- **Iron Ammo (`iron`) for Vanilla `Duo` and `Salvo`**:
+  - Registered `GalaxyItems.iron` as ammo on vanilla `Blocks.duo` (`15` damage, `2×` ammo multiplier) and `Blocks.salvo` (`25` damage, `2×` ammo multiplier), inflicting `iron-impact` slow (`0.9×` target movement speed) on hit.
+
 ### Changed
 - **Lithography Machine Center Rework & Cleanroom Region Color-Shift Effects**:
   - Replaced the generic spinning rotator and smelter smoke (`Fx.smeltsmoke`) with a cohesive vanilla-styled center (**5px dark octagonal trench + solid beveled central steel stage with a crisp 6×6 center optical lens eye** on the approved v6 outer housing), backed by 4 narrow optical channel masks (`-glow1`..`-glow4`).
   - Implemented **per-tier multi-stop gradients, slow-to-fast accelerating charge & craft impact discharge (`DrawLithoExposure`)**:
     - Dedicated 4-stop color ramps per process node: `100nm` deep teal -> emerald -> electric lime; `10nm` deep cobalt -> cyan -> ice white; `1nm` deep UV indigo -> EUV violet -> hot magenta.
     - While running, charge accelerates nonlinearly (`p^2.25`) from outer slits (`-glow1`) through the thin collar (`-glow2`) and trench ring (`-glow3`) into the `6×6` center optical lens (`-glow4`), culminating in an instantaneous multi-zone overdrive impact flash (`craftImpact`) and snappy `pow4Out` octagonal shockwave (`lithoCraftFx`).
+- **Simplified Top-Left Lunar HUD Widget**:
+  - Trimmed the Moon HUD overlay to display only lunar day/night time (phase + countdown + progress bar) and ambient temperature, removing the extra solar/water/gravity/pressure text rows (background simulation systems remain intact).
+- **Balanced Thunder (`thunder`) Homing Arrow Count & Tracking Range**:
+  - Increased arrow spawn interval from `10f` to `22f` (8 arrows per orb instead of 18) and reduced `thunderMissile` lifetime to `85f` with `15f` homing delay and `180f` (22.5 tiles) tracking range.
+
+### Fixed
+- **Fixed Thunder (`thunder`) Turret Sound Lacking Crispness**:
+  - Switched turret firing sound from the 3.29s long-tail `arc-zap` loop (which muddied the 2.0s reload cycle) to crisp high-pitched `Sounds.shootSmite` (`pitch 1.12–1.26`).
+  - Overrode `thunderMissile`'s inherited `Sounds.explosion` boom (from `MissileBulletType`, multiplied 18× per volley) with a crisp electric snap (`Sounds.shockBullet`, `volume 0.35`, `pitch 1.25 ± 0.15`, `despawnSound = Sounds.none`).
+  - Added crisp electric arc impact (`Sounds.shootArc`, `volume 0.65`, `pitch 1.20 ± 0.12`) and electric discharge burst (`Sounds.blockExplodeElectric`) on `thunderMain`.
+
+### Removed
+- **Removed `Diamond` item (`diamond`) and `Diamond Ore` block (`ore-diamond`)**:
+  - Removed item/block definitions, Moon tech tree wrapper, and Moon planet generator diamond veins while **retaining original sprite PNGs** (`diamond.png` and `ore-diamond*.png`). No crafting/turret/unit recipes used diamond (wafer synthesis was already consolidated to Silicon + Cryofluid in `V2.1.10`).
+- **Temporarily Removed Iron Mechanical Parts Chain (Retaining All Sprites)**:
+  - Removed items `iron-rod`, `iron-blade`, `iron-rotor` and factories `iron-roller`, `blade-manufacturer`, `rotor-assembler`, along with their tech tree nodes and bundle entries, while keeping all 11 original sprite PNGs untouched.
+  - Updated build requirements: removed `iron-rod` from `heavy-steel-drill`, removed `iron-rotor` from `psionic-reactor`, and replaced `iron-rotor` on `charge-beam-small` with `30 Steel Plate + 45 Copper` (alongside `30 Wafer`).
 
 ---
 

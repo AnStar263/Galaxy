@@ -43,7 +43,6 @@ public class GalaxyBlocks{
         oreIron,
         oreAluminum,
         oreTin,
-        oreDiamond,
         oreIlmenite;
 
     // Production
@@ -70,9 +69,6 @@ public class GalaxyBlocks{
         steelSmelter,
         stampingPress,
         highSpeedStampingPress,
-        ironRoller,
-        bladeManufacturer,
-        rotorAssembler,
         aluminumCanFactory,
         oxygenGenerator,
         waferSlicer,
@@ -204,10 +200,6 @@ public class GalaxyBlocks{
             variants = 4;
         }};
 
-        oreDiamond = new OreBlock("ore-diamond", GalaxyItems.diamond){{
-            variants = 3;
-        }};
-
         oreIlmenite = new OreBlock("ore-ilmenite", GalaxyItems.ilmenite){{
             variants = 3;
         }};
@@ -233,7 +225,6 @@ public class GalaxyBlocks{
                 GalaxyItems.compositeFabric, 30,
                 GalaxyItems.denseSteelPlate, 45,
                 Items.surgeAlloy, 70,
-                GalaxyItems.ironRod, 20,
                 GalaxyItems.steelPlate, 45
             ));
             size = 4;
@@ -337,7 +328,6 @@ public class GalaxyBlocks{
                 GalaxyItems.wafer, 40,
                 GalaxyItems.bronzePlate, 25,
                 GalaxyItems.psionicModule, 45,
-                GalaxyItems.ironRotor, 15,
                 GalaxyItems.compositeFabric, 20
             ));
             size = 6;
@@ -429,63 +419,6 @@ public class GalaxyBlocks{
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
             // Recipe 1: 2 Steel Plate + 1 Surge Alloy -> 2 Dense Steel Plate
             addRecipe(with(GalaxyItems.steelPlate, 2, Items.surgeAlloy, 1), new ItemStack(GalaxyItems.denseSteelPlate, 2), 90f);
-        }};
-
-        ironRoller = new GenericCrafter("iron-roller"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.iron, 35,
-                GalaxyItems.steel, 10,
-                Items.copper, 75,
-                Items.titanium, 20
-            ));
-            health = 150;
-            size = 2;
-            itemCapacity = 12;
-            craftTime = 65f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(
-                new DrawRegion("-bottom"),
-                new DrawRegion("-rotator", 3f, true),
-                new DrawRegion("-top")
-            );
-            consumePower(5.4f);
-            consumeItem(GalaxyItems.iron, 3);
-            outputItem = new ItemStack(GalaxyItems.ironRod, 1);
-        }};
-
-        bladeManufacturer = new GenericCrafter("blade-manufacturer"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.steel, 40,
-                GalaxyItems.iron, 25,
-                Items.titanium, 20,
-                Items.plastanium, 25
-            ));
-            health = 230;
-            size = 2;
-            itemCapacity = 15;
-            craftTime = 90f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(4.5f);
-            consumeItem(GalaxyItems.ironRod, 3);
-            outputItem = new ItemStack(GalaxyItems.ironBlade, 1);
-        }};
-
-        rotorAssembler = new GenericCrafter("rotor-assembler"){{
-            requirements(Category.crafting, with(
-                GalaxyItems.steelPlate, 15,
-                GalaxyItems.ironRod, 10,
-                GalaxyItems.steel, 20
-            ));
-            health = 250;
-            size = 3;
-            itemCapacity = 12;
-            craftTime = 90f;
-            updateEffect = Fx.spawn;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(3f);
-            consumeItems(with(GalaxyItems.ironBlade, 4, GalaxyItems.ironRod, 1));
-            outputItem = new ItemStack(GalaxyItems.ironRotor, 1);
         }};
 
         aluminumCanFactory = new GenericCrafter("aluminum-can-factory"){{

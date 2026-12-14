@@ -70,11 +70,6 @@ public class GalaxyTechTree{
                             node(GalaxyBlocks.smallBatteryCharger, () -> {});
                         });
                     });
-                    node(GalaxyBlocks.ironRoller, () -> {
-                        node(GalaxyBlocks.bladeManufacturer, () -> {
-                            node(GalaxyBlocks.rotorAssembler, () -> {});
-                        });
-                    });
                     node(GalaxyBlocks.alloyRecombiner, () -> {});
                     node(GalaxyBlocks.aluminumCanFactory, () -> {
                         node(GalaxyBlocks.oxygenGenerator, () -> {});
@@ -190,15 +185,10 @@ public class GalaxyTechTree{
             // 6. Resources Branch (All Galaxy Items & Liquids under single root)
             // ================================================================
             nodeProduce(GalaxyItems.iron, () -> {
-                // Steel & Mechanical Parts
+                // Steel
                 nodeProduce(GalaxyItems.steel, () -> {
                     nodeProduce(GalaxyItems.steelPlate, () -> {
                         nodeProduce(GalaxyItems.denseSteelPlate, () -> {});
-                    });
-                });
-                nodeProduce(GalaxyItems.ironRod, () -> {
-                    nodeProduce(GalaxyItems.ironBlade, () -> {
-                        nodeProduce(GalaxyItems.ironRotor, () -> {});
                     });
                 });
 
@@ -217,17 +207,15 @@ public class GalaxyTechTree{
                 nodeProduce(GalaxyItems.moonSand, () -> {});
                 nodeProduce(GalaxyItems.ilmenite, () -> {});
 
-                // High-Tech Crystals, Wafers, Lithography & Batteries
-                nodeProduce(GalaxyItems.diamond, () -> {
-                    nodeProduce(GalaxyItems.wafer, () -> {
-                        nodeProduce(GalaxyItems.circuitBoard, () -> {
-                            nodeProduce(GalaxyItems.microchip, () -> {
-                                nodeProduce(GalaxyItems.highEndProcessor, () -> {});
-                            });
+                // Wafers, Lithography & Batteries
+                nodeProduce(GalaxyItems.wafer, () -> {
+                    nodeProduce(GalaxyItems.circuitBoard, () -> {
+                        nodeProduce(GalaxyItems.microchip, () -> {
+                            nodeProduce(GalaxyItems.highEndProcessor, () -> {});
                         });
-                        nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
-                            nodeProduce(GalaxyItems.siliconBattery, () -> {});
-                        });
+                    });
+                    nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
+                        nodeProduce(GalaxyItems.siliconBattery, () -> {});
                     });
                 });
 
@@ -296,7 +284,7 @@ public class GalaxyTechTree{
             GalaxyBlocks.lunarBasalt, GalaxyBlocks.darkRegolith, GalaxyBlocks.lunarIce,
             GalaxyBlocks.psionicPool, GalaxyBlocks.moonStoneWall, GalaxyBlocks.lunarBasaltWall,
             GalaxyBlocks.moonBoulder, GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
-            GalaxyBlocks.oreTin, GalaxyBlocks.oreDiamond, GalaxyBlocks.oreIlmenite
+            GalaxyBlocks.oreTin, GalaxyBlocks.oreIlmenite
         };
         for(UnlockableContent c : envBlocks){
             c.shownPlanets.add(GalaxyPlanets.moon);

@@ -19,7 +19,7 @@ public class GalaxySectors{
             startWaveTimeMultiplier = 2.5f;
         }};
 
-        // 2. 寒渊裂谷 — 深色玄武岩与冰封S形大裂谷（新增：钛、钻石、灵能月泉）
+        // 2. 寒渊裂谷 — 深色玄武岩与冰封S形大裂谷（新增：钛、钛铁矿、灵能月泉）
         lunarRift = new SectorPreset("lunar-rift", GalaxyPlanets.moon, 22){{
             captureWave = 24;
             difficulty = 5f;

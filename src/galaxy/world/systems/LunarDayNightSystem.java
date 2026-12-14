@@ -249,7 +249,7 @@ public class LunarDayNightSystem{
         container.margin(6f, 10f, 6f, 10f);
         container.left();
 
-        // Row 1: Lunar Day-Night Phase + Countdown | Live Solar Efficiency
+        // Row 1: Lunar Day-Night Phase + Countdown | Ambient Lunar Temperature
         container.table(top -> {
             top.left();
             top.label(() -> {
@@ -262,41 +262,13 @@ public class LunarDayNightSystem{
             }).left().growX();
 
             top.label(() -> {
-                int pct = Math.round(currentSolarEff * 100f);
-                String col = pct > 0 ? "[#ffd37f]" : "[lightgray]";
-                return col + Core.bundle.get("galaxy.cycle.solar") + " " + pct + "%";
-            }).right().padLeft(10f);
-        }).growX().row();
-
-        // Row 2: Ambient Lunar Temperature | Live Water Extractor Efficiency Factor
-        container.table(mid -> {
-            mid.left();
-            mid.label(() -> {
                 int tInt = Math.round(currentTempC);
                 String sign = tInt > 0 ? "+" : "";
                 return "[" + tempColorHex(currentTempC) + "]" + Core.bundle.get("galaxy.temp.label") + " " + sign + tInt + "°C";
-            }).left().growX();
+            }).right().padLeft(12f);
+        }).growX().row();
 
-            mid.label(() -> {
-                int wpct = Math.round(currentWaterMult * 100f);
-                String col = wpct >= 100 ? "[#88d4ff]" : "[#a8b4c8]";
-                return col + Core.bundle.get("galaxy.temp.water") + " " + wpct + "%";
-            }).right().padLeft(10f);
-        }).growX().padTop(2f).row();
-
-        // Row 3: Planetary Gravity | Surface Atmospheric Pressure (effects pending)
-        container.table(phys -> {
-            phys.left();
-            phys.label(() -> "[#c7d5e8]" + Core.bundle.get("galaxy.gravity.label") + " " +
-                PlanetaryGravitySystem.formatGravity(PlanetaryGravitySystem.currentGravity)
-            ).left().growX();
-
-            phys.label(() -> "[#b0b8cc]" + Core.bundle.get("galaxy.pressure.label") + " " +
-                PlanetaryAtmosphereSystem.formatPressureAtm(PlanetaryAtmosphereSystem.currentPressureAtm)
-            ).right().padLeft(10f);
-        }).growX().padTop(2f).row();
-
-        // Row 4: Compact Cycle Progress Bar
+        // Row 2: Compact Cycle Progress Bar
         container.add(new Bar(
             () -> "",
             () -> getPhase().barColor,

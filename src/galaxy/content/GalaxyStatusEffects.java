@@ -7,7 +7,8 @@ import mindustry.type.*;
 public class GalaxyStatusEffects{
     public static StatusEffect
         plasmaBurn,
-        electroShock;
+        electroShock,
+        ironImpact;
 
     public static void load(){
         plasmaBurn = new StatusEffect("plasma-burn"){{
@@ -24,6 +25,11 @@ public class GalaxyStatusEffects{
             damageMultiplier = 0.8f;
             speedMultiplier = 0.6f;
             effect = GalaxyFx.electroShockEffect;
+        }};
+
+        ironImpact = new StatusEffect("iron-impact"){{
+            color = Color.valueOf("d8dde2");
+            speedMultiplier = 0.9f;
         }};
     }
 }
