@@ -7,6 +7,16 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.13] - 2026-12-14
+
+### Added
+- **Added 3×3 Wireless Liquid Distribution Tower (`liquid-distribution-tower`)**:
+  - Powered (`210/s`) `3×3` liquid hub with `600` internal liquid capacity that wirelessly distributes accepted liquids across up to `16` linked buildings within an **`18`-tile radius** (up to **`180/s` total** throughput, **`60/s` max** per target).
+  - Supports **PowerNode-style tap-to-toggle connections**: tap the tower then tap any eligible consumer in range to toggle linking/unlinking (green vs gray square overlays), double-tap the tower to clear all or auto-link all in range (auto-links on initial placement), while excluding conduits, bridges, tanks, and other towers (`BlockGroup.liquids`) to prevent loops.
+  - Features redesigned `96×96` `D4`-symmetric **Serpulo Steel & Titanium-Blue** chamfered pulse tank tower sprites (sculptural `60/20/20` volume shading, 4 interlocking cardinal emitter prongs, open octagonal liquid pool, and central wireless crystal hub matching vanilla Serpulo liquid blocks), with flow-scaled active-only transfer beams that smoothly fade in during real liquid flow and gradually dissolve when targets are full or supply runs dry.
+
+---
+
 ## [V2.1.12] - 2026-12-14
 
 ### Added

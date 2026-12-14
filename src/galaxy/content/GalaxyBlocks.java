@@ -5,6 +5,7 @@ import arc.struct.*;
 import galaxy.world.blocks.campaign.*;
 import galaxy.world.blocks.defense.*;
 import galaxy.world.blocks.effect.*;
+import galaxy.world.blocks.liquid.*;
 import galaxy.world.blocks.power.*;
 import galaxy.world.blocks.production.*;
 import galaxy.world.consumers.*;
@@ -51,10 +52,11 @@ public class GalaxyBlocks{
         heavySteelDrill,
         psionicExtractor;
 
-    // Distribution
+    // Distribution & Liquids
     public static Block
         heavySteelConveyor,
-        heavySteelBridge;
+        heavySteelBridge,
+        liquidDistributionTower;
 
     // Power
     public static Block
@@ -280,6 +282,23 @@ public class GalaxyBlocks{
             unloadable = false;
             hasPower = true;
             consumePower(0.6f);
+        }};
+
+        liquidDistributionTower = new LiquidDistributionTower("liquid-distribution-tower"){{
+            requirements(Category.liquid, with(
+                GalaxyItems.denseSteelPlate, 45,
+                GalaxyItems.bronzePlate, 40,
+                GalaxyItems.microchip, 20,
+                Items.metaglass, 60,
+                Items.titanium, 50
+            ));
+            size = 3;
+            health = 720;
+            range = 144f;
+            liquidCapacity = 600f;
+            transferPerTick = 3f;
+            maxPerTargetPerTick = 1f;
+            consumePower(3.5f);
         }};
 
         // ============================================================
