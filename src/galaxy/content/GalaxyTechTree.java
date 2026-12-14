@@ -97,6 +97,7 @@ public class GalaxyTechTree{
             node(GalaxyTurrets.chargeBeamSmall, () -> {
                 // Defensive Walls
                 node(GalaxyBlocks.steelWall, () -> {
+                    node(GalaxyBlocks.adaptiveArmorWall, () -> {});
                     node(GalaxyBlocks.largeHeavySteelWall, () -> {
                         node(GalaxyBlocks.lightningCounterWall, () -> {});
                         node(GalaxyBlocks.psionicShieldWall, () -> {

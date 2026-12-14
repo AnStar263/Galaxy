@@ -87,6 +87,7 @@ public class GalaxyBlocks{
     // Defense
     public static Block
         steelWall,
+        adaptiveArmorWall,
         largeHeavySteelWall,
         lightningCounterWall,
         psionicShieldWall;
@@ -711,6 +712,28 @@ public class GalaxyBlocks{
             ));
             health = 4300;
             size = 2;
+        }};
+
+        adaptiveArmorWall = new AdaptiveArmorWall("adaptive-armor-wall"){{
+            requirements(Category.defense, with(
+                GalaxyItems.denseSteelPlate, 28,
+                GalaxyItems.compositeFabric, 24,
+                GalaxyItems.circuitBoard, 16,
+                Items.phaseFabric, 16
+            ));
+            health = 6500;
+            size = 3;
+            minReduction = 0.10f;
+            maxReduction = 0.75f;
+            windowTicks = 180f;
+            maxHitsInWindow = 32;
+            minPsionicUse = 0.01f;
+            maxPsionicUse = 0.10f;
+            shieldRadius = 48f;
+            shieldHealth = 900f;
+            shieldHoldTicks = 300f;
+            shieldCooldown = 480f;
+            shieldPowerUse = 4.5f;
         }};
 
         largeHeavySteelWall = new Wall("large-heavy-steel-wall"){{

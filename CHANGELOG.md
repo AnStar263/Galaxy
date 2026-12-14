@@ -10,10 +10,18 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 ## [V2.1.12] - 2026-12-14
 
 ### Added
+- **Added 3×3 Monochrome Phase-Wall Style Adaptive Armor Wall (`adaptive-armor-wall`, `6,500` HP)**:
+  - Tracks hits within a 3-second (`180 ticks`) sliding window with a stricter peak threshold: starts at **10%** damage reduction and scales up to **75%** at **`32` hits / 3s**, decaying back to `10%` when attacks stop.
+  - Requires continuous **Psionic Fluid** supply whose consumption scales with active damage reduction (`0.6/s` at 10% up to `6.0/s` peak at 75% DR; zero DR when dry).
+  - Upon reaching **75% max DR**, projects a small `6.0`-tile hexagonal **force field** with **`900` shield capacity** consuming `270/s` power continuously: fades out `5s` after attacks cease, or enters an **`8s` cooldown** if depleted before it can deploy again.
+  - Redrawn `96×96` `D4`-symmetric diagonal/octagonal monochrome 3-tone vanilla Phase-Wall style sprite (`#efe4ce/#eccb9c/#deaa7e`) eliminating boxy rectangular blocks, with subtle additive inner groove glow.
+- **Vanilla-Style Sector Icons for All 3 Taiyin Campaign Maps**:
+  - Added `sector-galaxy-crash-landing.png` (bright lunar highland ridges, regolith drift, and impact crater), `sector-galaxy-lunar-rift.png` (dark basalt plateaus cleft by an S-shaped frozen polar ice canyon), and `sector-galaxy-far-side-citadel.png` (complex crater with cyan psionic ring lake around central spire and northern crimson enemy citadel) under `assets/sprites/ui/`, replacing the placeholder terrain wireframe icons in the Core Database and Tech Tree.
 - **Iron Ammo (`iron`) for Vanilla `Duo` and `Salvo`**:
   - Registered `GalaxyItems.iron` as ammo on vanilla `Blocks.duo` (`15` damage, `2×` ammo multiplier) and `Blocks.salvo` (`25` damage, `2×` ammo multiplier), inflicting `iron-impact` slow (`0.9×` target movement speed) on hit.
 
 ### Changed
+- **Temporarily Removed Psionic Fluid (`psionic-fluid`) Flammability**: Removed `flammability` from `psionic-fluid` to prevent widespread accidental fires around psionic pools and defense lines; logged in `TODO.md` for future redesign.
 - **Lithography Machine Center Rework & Cleanroom Region Color-Shift Effects**:
   - Replaced the generic spinning rotator and smelter smoke (`Fx.smeltsmoke`) with a cohesive vanilla-styled center (**5px dark octagonal trench + solid beveled central steel stage with a crisp 6×6 center optical lens eye** on the approved v6 outer housing), backed by 4 narrow optical channel masks (`-glow1`..`-glow4`).
   - Implemented **per-tier multi-stop gradients, slow-to-fast accelerating charge & craft impact discharge (`DrawLithoExposure`)**:

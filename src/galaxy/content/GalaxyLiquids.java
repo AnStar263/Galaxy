@@ -21,7 +21,6 @@ public class GalaxyLiquids{
         psionicFluid = new Liquid("psionic-fluid", Color.valueOf("b1eaff")){{
             temperature = 0f;
             viscosity = 0.7f;
-            flammability = 2f;
             heatCapacity = 1f;
             effect = StatusEffects.freezing;
             lightColor = Color.valueOf("b1eaff").a(0.4f);
