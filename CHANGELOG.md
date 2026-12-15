@@ -21,6 +21,10 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
   - Extended `MultiRecipeCrafter` to support per-recipe liquid/gas inputs and pure-fluid recipes, letting players switch between **`12/s` Ethylene + `2` Iron → `2` Plastanium** and **`12/s` Ethylene + `12/s` Water → `2` Plastic** (`1.0s` craft time, `270/s` power);
   - Split the `96×96` compressor sprite into a recessed steel base (`-base`) and 4 cardinal green hydraulic chevron pistons (`-piston-n/s/e/w`) driven by a hydraulic retract → snap-crush → dwell → recoil stroke cycle with diagonal pneumatic vent exhaust jets and compact central die-seal flashes;
   - Created a vanilla-style `32×32` extruded molded slab sprite for `plastic`.
+- **Added 3×3 Liquid Flamethrower Turret Cinder (`cinder`)**:
+  - Accepts both **Refined Fuel (`fuel`)** and **vanilla Slag (`slag`)** as liquid ammo (`extinguish = false`) with a `21.5`-tile range (`172f`, slightly shorter than vanilla Tsunami's `190f`);
+  - Fires slower-moving (`2.6f`) blazing globules that ignite the floor on hit or landing on both Serpulo and Taiyin: **Refined Fuel** creates **`8`-second** persistent floor fire patches (`14` direct dmg, `0.45f` knockback), while **Slag** deals **`7`** direct damage with **`4`-second** floor fire patches, **`3`-second** burning status, and slightly lighter knockback (`0.30f`);
+  - Includes twin-tank flamethrower turret sprites with alpha-converted heat mask (`cinder-heat.png`) and custom nozzle/trail/splash/floor-flame effects.
 
 ### Changed
 - **Renamed Fuel (`fuel`) to Refined Fuel with New Sprite**: Retained internal ID `fuel` for full save, `oil-refinery`, and `fuel-generator` compatibility while updating the sprite and `#e5962c` bar color.

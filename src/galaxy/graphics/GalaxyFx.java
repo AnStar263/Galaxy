@@ -91,7 +91,11 @@ public class GalaxyFx{
         refineryExhaust,
         refineryFlare,
         polymerHiss,
-        polymerCompress;
+        polymerCompress,
+        cinderShoot,
+        cinderTrail,
+        cinderLand,
+        cinderFloorFlame;
 
     public static void load(){
         plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
@@ -334,6 +338,45 @@ public class GalaxyFx{
                     Fill.circle(px, py, 0.9f + 1.4f * e.fin());
                 });
             }
+            color();
+        });
+
+        cinderShoot = new Effect(18f, e -> {
+            color(Color.valueOf("fff5bd"), Color.valueOf("ffd56b"), Color.valueOf("ff681a"), e.fin());
+            randLenVectors(e.id, 6, 3f + 16f * e.fin(), e.rotation, 14f, (x, y) -> {
+                Fill.circle(e.x + x, e.y + y, 0.8f + 2.6f * e.fout());
+            });
+            stroke(1.1f * e.fout());
+            color(Color.valueOf("ffd56b"), Color.valueOf("ff681a"), e.fin());
+            randLenVectors(e.id + 5, 3, 4f + 18f * e.fin(), e.rotation, 12f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 2.0f + 4.0f * e.fout()));
+            color();
+        });
+
+        cinderTrail = new Effect(20f, e -> {
+            color(Color.valueOf("ff9c2c"), Color.valueOf("d44d14"), Color.valueOf("3a3638"), e.fin());
+            alpha(0.80f * e.fout());
+            Fill.circle(e.x, e.y, 1.4f + 1.8f * e.fout());
+            color();
+        });
+
+        cinderLand = new Effect(24f, e -> {
+            e.scaled(10f, s -> {
+                color(Color.valueOf("fff0a0"), 0.85f * s.fout());
+                Fill.circle(e.x, e.y, 4.5f * s.fout());
+            });
+            color(Color.valueOf("ff9a2e"), Color.valueOf("ff5719"), e.fin());
+            alpha(0.85f * e.fout());
+            randLenVectors(e.id, 5, 2f + 11f * e.finpow(), (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.2f + 2.2f * e.fout()));
+            color();
+        });
+
+        cinderFloorFlame = new Effect(28f, e -> {
+            color(Color.valueOf("ffd56b"), Color.valueOf("ff681a"), Color.valueOf("4a3834"), e.fin());
+            alpha(0.78f * e.fout());
+            randLenVectors(e.id, 2, 1f + 10f * e.fin(), 90f, 24f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 0.9f + 1.7f * e.fout()));
             color();
         });
     }

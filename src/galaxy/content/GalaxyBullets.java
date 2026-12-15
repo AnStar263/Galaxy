@@ -1,16 +1,20 @@
 package galaxy.content;
 
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.util.*;
 import galaxy.entities.bullet.*;
 import galaxy.graphics.*;
+import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.*;
 import mindustry.entities.bullet.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
+import mindustry.type.*;
+import mindustry.world.*;
 
 public class GalaxyBullets{
     // Turret bullets
@@ -37,7 +41,11 @@ public class GalaxyBullets{
         thunderMain,
         clusterLaserMain,
         duoIron,
-        salvoIron;
+        salvoIron,
+        cinderFirePatch,
+        cinderFuel,
+        cinderSlagPatch,
+        cinderSlag;
 
     // Wall bullets
     public static BulletType
@@ -1143,6 +1151,183 @@ public class GalaxyBullets{
             hitColor = backColor = trailColor = Color.valueOf("b8c0c8");
             frontColor = Color.valueOf("f2f5f8");
         }};
+
+        // ============================================================
+        // 焚烬 (cinder) — 精炼燃油（8 秒火海）与原版矿渣（7 伤害 / 4 秒火海）
+        // ============================================================
+        cinderFirePatch = createCinderFirePatch(
+            480f, 12f, 8f, 180f, 90f,
+            Color.valueOf("c94612"), Color.valueOf("ff8524"), Color.valueOf("ffe27a"), Color.valueOf("ff7b24")
+        );
+        cinderFuel = createCinderLiquidBullet(
+            GalaxyLiquids.fuel, cinderFirePatch,
+            14f, 0.45f, 9f, 4.6f, 60f * 6f,
+            Color.valueOf("d94e14"), Color.valueOf("f09a28"), Color.valueOf("fff0a0"), Color.valueOf("ff8c28")
+        );
+
+        cinderSlagPatch = createCinderFirePatch(
+            240f, 7f, 5f, 180f, 60f,
+            Color.valueOf("b8340e"), Color.valueOf("ff661a"), Color.valueOf("ffd166"), Color.valueOf("ff5e1a")
+        );
+        cinderSlag = createCinderLiquidBullet(
+            Liquids.slag, cinderSlagPatch,
+            7f, 0.30f, 8f, 4.3f, 60f * 3f,
+            Color.valueOf("b8340e"), Color.valueOf("ff6e1a"), Color.valueOf("ffe082"), Color.valueOf("ff661a")
+        );
+    }
+
+    private static BulletType createCinderFirePatch(
+        float patchLifetime, float unitTickDamage, float blockTickDamage,
+        float burnDuration, float meltDuration,
+        Color outerCol, Color midCol, Color coreCol, Color glowCol
+    ){
+        return new BulletType(0f, 0f){
+            {
+                lifetime = patchLifetime;
+                collides = false;
+                collidesAir = false;
+                collidesGround = false;
+                hittable = false;
+                absorbable = false;
+                reflectable = false;
+                keepVelocity = false;
+                despawnEffect = Fx.none;
+                hitEffect = Fx.none;
+                layer = Layer.debris + 1f;
+                drawSize = 48f;
+                lightRadius = 28f;
+                lightColor = glowCol;
+                lightOpacity = 0.65f;
+            }
+
+            @Override
+            public void update(Bullet b){
+                if(b.timer(0, 10f)){
+                    Units.nearbyEnemies(b.team, b.x - 16f, b.y - 16f, 32f, 32f, u -> {
+                        if(u.isGrounded() && u.within(b.x, b.y, 15f + u.hitSize * 0.5f)){
+                            u.damage(unitTickDamage);
+                            u.apply(StatusEffects.burning, burnDuration);
+                            u.apply(StatusEffects.melting, meltDuration);
+                        }
+                    });
+                    Vars.indexer.eachBlock(null, b.x, b.y, 13f, build -> build.team != b.team,
+                        build -> build.damage(b.team, blockTickDamage));
+                }
+
+                if(Mathf.chanceDelta(0.28f)){
+                    GalaxyFx.cinderFloorFlame.at(b.x + Mathf.range(9f), b.y + Mathf.range(9f));
+                }
+            }
+
+            @Override
+            public void draw(Bullet b){
+                float fade = Mathf.clamp(b.time / 10f) * Mathf.clamp(b.fout() * 3.5f);
+                if(fade <= 0.01f) return;
+
+                float rBase = 9.5f + Mathf.sin(Time.time * 0.08f + b.id) * 0.8f;
+
+                Draw.color(outerCol, 0.58f * fade);
+                Fill.circle(b.x, b.y, rBase);
+
+                for(int i = 0; i < 4; i++){
+                    float ang = Mathf.randomSeed(b.id + i * 13L, 360f) + Time.time * (0.4f + i * 0.15f);
+                    float dist = Mathf.randomSeed(b.id + i * 29L, 3.2f, 5.5f);
+                    float ox = Angles.trnsx(ang, dist);
+                    float oy = Angles.trnsy(ang, dist);
+                    float pr = 3.8f + 1.4f * Mathf.sin(Time.time * 0.18f + i * 1.9f + b.id);
+
+                    Draw.color(midCol, 0.68f * fade);
+                    Fill.circle(b.x + ox, b.y + oy, pr);
+
+                    Draw.color(coreCol, 0.72f * fade);
+                    Fill.circle(b.x + ox * 0.65f, b.y + oy * 0.65f, pr * 0.48f);
+                }
+
+                Draw.color(coreCol, 0.80f * fade);
+                Fill.circle(b.x, b.y, 3.4f + Mathf.sin(Time.time * 0.24f + b.id) * 0.7f);
+                Draw.reset();
+            }
+        };
+    }
+
+    private static BulletType createCinderLiquidBullet(
+        Liquid ammoLiquid, BulletType firePatch,
+        float directDamage, float bulletKnockback, float puddleAmt, float orbRadius, float burnTime,
+        Color haloCol, Color bodyCol, Color coreCol, Color landColor
+    ){
+        return new LiquidBulletType(ammoLiquid){
+            {
+                speed = 2.6f;
+                drag = 0.002f;
+                lifetime = 70f;
+                damage = directDamage;
+                knockback = bulletKnockback;
+                puddleSize = puddleAmt;
+                orbSize = orbRadius;
+                ammoMultiplier = 0.5f;
+                collidesAir = false;
+                collidesGround = true;
+                makeFire = true;
+                status = StatusEffects.burning;
+                statusDuration = burnTime;
+                trailEffect = GalaxyFx.cinderTrail;
+                trailInterval = 2.5f;
+                hitEffect = GalaxyFx.cinderLand;
+                despawnEffect = GalaxyFx.cinderLand;
+                hitColor = landColor;
+            }
+
+            @Override
+            public void draw(Bullet b){
+                float ang = b.rotation();
+                float fx = Angles.trnsx(ang, 1.8f);
+                float fy = Angles.trnsy(ang, 1.8f);
+
+                Draw.color(haloCol, 0.75f);
+                Fill.circle(b.x - fx * 0.8f, b.y - fy * 0.8f, orbSize * 1.15f);
+
+                Draw.color(bodyCol);
+                Fill.circle(b.x, b.y, orbSize * 0.88f);
+
+                Draw.color(coreCol);
+                Fill.circle(b.x + fx * 0.7f, b.y + fy * 0.7f, orbSize * 0.46f);
+                Draw.reset();
+            }
+
+            private void igniteFloor(Bullet b, float x, float y){
+                if(b.data == Boolean.TRUE) return;
+                b.data = Boolean.TRUE;
+
+                Tile tile = Vars.world.tileWorld(x, y);
+                if(tile != null){
+                    Puddles.deposit(tile, ammoLiquid, puddleSize);
+                    Fires.create(tile);
+                }
+
+                boolean found = Groups.bullet.intersect(x - 10f, y - 10f, 20f, 20f, (Boolf<Bullet>)(other -> {
+                    if(other.type == firePatch && other.team == b.team && other.within(x, y, 10f)){
+                        other.time = 0f;
+                        return true;
+                    }
+                    return false;
+                }));
+                if(!found){
+                    firePatch.create(b.owner, b.team, x, y, 0f);
+                }
+            }
+
+            @Override
+            public void hit(Bullet b, float hitx, float hity, boolean createFrags){
+                hitEffect.at(hitx, hity, b.rotation(), hitColor);
+                igniteFloor(b, hitx, hity);
+            }
+
+            @Override
+            public void despawned(Bullet b){
+                hitEffect.at(b.x, b.y, b.rotation(), hitColor);
+                igniteFloor(b, b.x, b.y);
+            }
+        };
     }
 
     private static BulletType createSplitCarrier(BulletType child){

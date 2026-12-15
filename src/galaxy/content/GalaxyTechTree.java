@@ -245,6 +245,7 @@ public class GalaxyTechTree{
                         });
                     });
                     node(GalaxyTurrets.tsunami, () -> {});
+                    node(GalaxyTurrets.cinder, () -> {});
                 });
             });
         });

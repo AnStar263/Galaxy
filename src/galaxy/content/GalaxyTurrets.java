@@ -34,7 +34,8 @@ public class GalaxyTurrets{
         concentratedCannon,
         thunder,
         clusterLaser,
-        prismTower;
+        prismTower,
+        cinder;
 
     public static void load(){
         // 1. 充能光束-小 (charge-beam-small)
@@ -487,6 +488,41 @@ public class GalaxyTurrets{
                 hittable = false;
                 absorbable = false;
             }};
+        }};
+
+        // 20. 焚烬 (cinder / 3x3 精炼燃油喷射炮塔)
+        cinder = new LiquidTurret("cinder"){{
+            requirements(Category.turret, with(
+                Items.metaglass, 80,
+                Items.plastanium, 65,
+                GalaxyItems.steelPlate, 90,
+                GalaxyItems.bronzePlate, 70,
+                GalaxyItems.plastic, 50
+            ));
+            size = 3;
+            health = 1650;
+            range = 172f;
+            reload = 4.5f;
+            recoil = 1.2f;
+            rotateSpeed = 4.2f;
+            inaccuracy = 6f;
+            velocityRnd = 0.14f;
+            shootCone = 40f;
+            shootY = 10f;
+            liquidCapacity = 50f;
+            extinguish = false;
+            targetAir = false;
+            targetGround = true;
+            heatColor = Color.valueOf("ff7b24");
+            shootEffect = GalaxyFx.cinderShoot;
+            loopSound = Sounds.loopSpray;
+            loopSoundVolume = 0.45f;
+            shootSound = Sounds.shootFlame;
+            shootSoundVolume = 0.55f;
+            ammo(
+                GalaxyLiquids.fuel, GalaxyBullets.cinderFuel,
+                Liquids.slag, GalaxyBullets.cinderSlag
+            );
         }};
 
         // Vanilla turret ammo additions: Iron rounds for Duo (15 dmg) & Salvo (25 dmg), 2x ammo, x0.9 target speed
