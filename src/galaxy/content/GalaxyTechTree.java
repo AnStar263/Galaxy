@@ -49,19 +49,15 @@ public class GalaxyTechTree{
                             node(GalaxyBlocks.smallBatteryCharger, () -> {});
                         });
                     });
-                    node(GalaxyBlocks.aluminumCanFactory, () -> {
-                        node(GalaxyBlocks.oxygenGenerator, () -> {});
-                    });
+                    node(GalaxyBlocks.aluminumCanFactory, () -> {});
                     node(GalaxyBlocks.alloyRecombiner, () -> {});
-                    node(GalaxyBlocks.webWeaver, () -> {
+                    node(GalaxyBlocks.biochemicalPlant, () -> {
                         node(GalaxyBlocks.steelCableFoundry, () -> {});
                     });
-                    node(GalaxyBlocks.paperMill, () -> {
-                        node(GalaxyBlocks.waferSlicer, () -> {
-                            node(GalaxyBlocks.lithographyMachine, () -> {
-                                node(GalaxyBlocks.compositeFabricWeaver, () -> {
-                                    node(GalaxyBlocks.ultimateInjector, () -> {});
-                                });
+                    node(GalaxyBlocks.waferSlicer, () -> {
+                        node(GalaxyBlocks.lithographyMachine, () -> {
+                            node(GalaxyBlocks.compositeFabricWeaver, () -> {
+                                node(GalaxyBlocks.ultimateInjector, () -> {});
                             });
                         });
                     });
@@ -125,6 +121,20 @@ public class GalaxyTechTree{
                                 });
                         });
                 });
+
+                // Psionic Ground Mech Upgrade Chain (via vanilla Ground Factory & Reconstructors)
+                node(GalaxyUnits.psionicDagger, Seq.with(
+                    new Objectives.Research(Blocks.groundFactory),
+                    new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                ), () -> {
+                    node(GalaxyUnits.psionicFortress,
+                        with(Items.silicon, 1400, Items.titanium, 900, GalaxyItems.denseSteelPlate, 450, GalaxyItems.psionicModule, 30),
+                        Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
+                            node(GalaxyUnits.psionicReign,
+                                with(Items.silicon, 4500, Items.plastanium, 3000, Items.surgeAlloy, 2250, GalaxyItems.denseSteelPlate, 900, GalaxyItems.psionicModule, 600),
+                                Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
+                        });
+                });
             });
 
             // ================================================================
@@ -182,6 +192,7 @@ public class GalaxyTechTree{
                 nodeProduce(GalaxyLiquids.fuel, () -> {
                     nodeProduce(GalaxyLiquids.ethylene, () -> {
                         nodeProduce(GalaxyItems.plastic, () -> {});
+                        nodeProduce(GalaxyItems.bioGel, () -> {});
                     });
                 });
                 nodeProduce(GalaxyLiquids.psionicFluid, () -> {});

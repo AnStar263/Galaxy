@@ -95,7 +95,14 @@ public class GalaxyFx{
         cinderShoot,
         cinderTrail,
         cinderLand,
-        cinderFloorFlame;
+        cinderFloorFlame,
+        bioCultureBubble,
+        bioCultureHarvest,
+        bioGelBoost,
+        psionicShootSmall,
+        psionicHitSmall,
+        psionicShootBig,
+        psionicBlast;
 
     public static void load(){
         plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
@@ -377,6 +384,83 @@ public class GalaxyFx{
             alpha(0.78f * e.fout());
             randLenVectors(e.id, 2, 1f + 10f * e.fin(), 90f, 24f, (x, y) ->
                 Fill.circle(e.x + x, e.y + y, 0.9f + 1.7f * e.fout()));
+            color();
+        });
+
+        bioCultureBubble = new Effect(36f, e -> {
+            color(Color.valueOf("68dc86"), Color.valueOf("d6ffc2"), e.fin());
+            alpha(0.65f * e.fout());
+            randLenVectors(e.id, 2, 1.5f + 11f * e.fin(), 90f, 28f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 0.8f + 1.4f * e.fout()));
+
+            color(Color.valueOf("8a66e4"), Color.valueOf("d6ffc2"), e.fin());
+            alpha(0.70f * e.fout());
+            randLenVectors(e.id + 7, 1, 1.5f + 9f * e.fin(), 90f, 24f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 0.65f + 0.9f * e.fout()));
+            color();
+        });
+
+        bioCultureHarvest = new Effect(28f, e -> {
+            color(Color.valueOf("68dc86"), Color.valueOf("d6ffc2"), e.fin());
+            alpha(0.75f * e.fout());
+            randLenVectors(e.id, 5, 3f + 8f * e.finpow(), (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.0f + 1.8f * e.fout()));
+
+            color(Color.valueOf("8a66e4"), Color.valueOf("d6ffc2"), e.fin());
+            alpha(0.82f * e.fout());
+            randLenVectors(e.id + 13, 3, 2f + 7f * e.finpow(), (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 0.7f + 1.2f * e.fout()));
+            color();
+        });
+
+        bioGelBoost = new Effect(26f, e -> {
+            color(Color.valueOf("68dc86"), Color.valueOf("8a66e4"), e.fin());
+            alpha(0.72f * e.fout());
+            randLenVectors(e.id, 2, 1f + 8f * e.fin(), 90f, 20f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 0.7f + 0.7f * e.fout()));
+            color();
+        });
+
+        psionicShootSmall = new Effect(10f, e -> {
+            color(Color.valueOf("e8fbff"), psionicBlue, e.fin());
+            Drawf.tri(e.x, e.y, 2.2f * e.fout(), 8f * e.fout(), e.rotation);
+            stroke(1.0f * e.fout());
+            lineAngle(e.x, e.y, e.rotation, 6f * e.fout());
+            color();
+        });
+
+        psionicHitSmall = new Effect(16f, e -> {
+            color(Color.valueOf("e8fbff"), psionicBlue, e.fin());
+            Fill.square(e.x, e.y, 2.4f * e.fout(), 45f);
+            stroke(1.1f * e.fout());
+            randLenVectors(e.id, 3, 2f + 10f * e.fin(), e.rotation, 55f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 2.5f * e.fout()));
+            color();
+        });
+
+        psionicShootBig = new Effect(18f, e -> {
+            e.scaled(9f, s -> {
+                color(Color.valueOf("e8fbff"), psionicBlue, s.fin());
+                stroke(2.2f * s.fout());
+                circle(e.x, e.y, 3f + s.fin() * 14f);
+            });
+            color(psionicBlue, Color.valueOf("5ea8d6"), e.fin());
+            Drawf.tri(e.x, e.y, 4.5f * e.fout(), 18f * e.fout(), e.rotation);
+            randLenVectors(e.id, 6, 3f + 22f * e.fin(), e.rotation, 24f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.0f + 1.8f * e.fout()));
+            color();
+        });
+
+        psionicBlast = new Effect(24f, e -> {
+            e.scaled(12f, s -> {
+                color(Color.valueOf("e8fbff"), psionicBlue, s.fin());
+                stroke(2.6f * s.fout());
+                circle(e.x, e.y, 4f + s.fin() * 26f);
+            });
+            color(psionicBlue, Color.valueOf("5ea8d6"), e.fin());
+            Fill.square(e.x, e.y, 5f * e.fout(), 45f);
+            randLenVectors(e.id, 8, 3f + 28f * e.finpow(), (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.1f + 2.2f * e.fout()));
             color();
         });
     }

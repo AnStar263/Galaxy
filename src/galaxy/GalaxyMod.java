@@ -20,7 +20,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.8";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.13 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.14 for Mindustry v160.8.");
     }
 
     @Override
@@ -52,6 +52,9 @@ public class GalaxyMod extends Mod{
 
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
         ItemRecipeInfoDialog.install();
+
+        // Install custom build menu with per-planet filter bar
+        GalaxyPlacementFragment.install();
 
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();

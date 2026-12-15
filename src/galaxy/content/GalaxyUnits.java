@@ -16,7 +16,10 @@ public class GalaxyUnits{
         striker,
         artilleryAirship,
         spreader,
-        eradicator;
+        eradicator,
+        psionicDagger,
+        psionicFortress,
+        psionicReign;
 
     public static void load(){
         // 1. 重钢机甲 (Core unit for 重钢核心)
@@ -257,6 +260,86 @@ public class GalaxyUnits{
                 shootSound = Sounds.shootLancer;
                 ejectEffect = Fx.none;
                 bullet = GalaxyBullets.eradicatorMissile;
+            }});
+        }};
+
+        // 9. 灵能尖刀 (Psionic Dagger - Moon reinforced T1 mech)
+        psionicDagger = new UnitType("psionic-dagger"){{
+            constructor = MechUnit::create;
+            outlines = false;
+            health = 300f;
+            armor = 3f;
+            speed = 0.78f;
+            hitSize = 8f;
+            stepSoundVolume = 0.4f;
+
+            weapons.add(new Weapon("galaxy-psionic-dagger-weapon"){{
+                reload = 11f;
+                x = 4f;
+                y = 2f;
+                top = false;
+                ejectEffect = Fx.casing1;
+                bullet = GalaxyBullets.psionicDaggerBullet;
+            }});
+        }};
+
+        // 10. 灵能堡垒 (Psionic Fortress - Moon reinforced T3 artillery mech)
+        psionicFortress = new UnitType("psionic-fortress"){{
+            constructor = MechUnit::create;
+            outlines = false;
+            speed = 0.66f;
+            hitSize = 13f;
+            rotateSpeed = 3.6f;
+            targetAir = false;
+            health = 1980f;
+            armor = 16f;
+            mechFrontSway = 0.55f;
+            stepSound = Sounds.mechStepSmall;
+            stepSoundPitch = 0.8f;
+            stepSoundVolume = 0.65f;
+
+            weapons.add(new Weapon("galaxy-psionic-fortress-weapon"){{
+                top = false;
+                y = 1f;
+                x = 9f;
+                reload = 50f;
+                recoil = 4f;
+                shake = 2.4f;
+                ejectEffect = Fx.casing2;
+                shootSound = Sounds.shootArtillery;
+                bullet = GalaxyBullets.psionicFortressBullet;
+            }});
+        }};
+
+        // 11. 灵能王座 (Psionic Reign - Moon reinforced T5 heavy assault mech)
+        psionicReign = new UnitType("psionic-reign"){{
+            constructor = MechUnit::create;
+            outlines = false;
+            speed = 0.62f;
+            hitSize = 30f;
+            rotateSpeed = 2.0f;
+            health = 57600f;
+            armor = 54f;
+            mechStepParticles = true;
+            stepShake = 0.85f;
+            drownTimeMultiplier = 1.6f;
+            mechFrontSway = 1.9f;
+            mechSideSway = 0.6f;
+            stepSound = Sounds.mechStepHeavy;
+            stepSoundPitch = 0.9f;
+            stepSoundVolume = 0.45f;
+
+            weapons.add(new Weapon("galaxy-psionic-reign-weapon"){{
+                top = false;
+                y = 1f;
+                x = 21.5f;
+                shootY = 11f;
+                reload = 8f;
+                recoil = 5f;
+                shake = 2.4f;
+                ejectEffect = Fx.casing4;
+                shootSound = Sounds.shootReign;
+                bullet = GalaxyBullets.psionicReignBullet;
             }});
         }};
     }

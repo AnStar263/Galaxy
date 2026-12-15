@@ -7,6 +7,31 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.14] - 2026-12-15
+
+### Added & Consolidated
+- **Added 2×2 Multi-Recipe Biochemical Plant (`biochemical-plant`) and Bio-Gel (`bio-gel`) Item**:
+  - Consumes `210/s` power on the `MultiRecipeCrafter` architecture, integrating 3 selectable recipes:
+    - **`24/s` Ethylene + `2` Spore Pod → `1` Bio-Gel (`6.0s`)**;
+    - **`3` Spore Pod → `2` Thread (`1.0s`)**;
+    - **`2` Spore Pod + `15/s` Water → `2` Paper (`1.33s`)**;
+  - Split the `64×64` sprite into a bio-chamber floor (`-bottom`) and cutout glass-glare overlay (`-top`), animating a breathing recipe-tinted diamond chamber (emerald / fibrous sage / aqua pulp), 3 orbiting violet spore nuclei, staggered peristaltic corner domes, and bioluminescent cellular bubble/harvest effects.
+- **Vanilla Cultivator (`cultivator`) Bio-Gel +240% Booster Integration**:
+  - Feeding **Bio-Gel (`bio-gel`)** into a vanilla Cultivator acts as an optional booster granting **`+240%` efficiency** (`10` seconds per Bio-Gel, with bioluminescent boost particles and live efficiency bar display) while preserving 100% vanilla save and schematic compatibility.
+- **Added 3 Taiyin Psionic-Reinforced Vanilla Mechs (Psionic Cyan-Blue Recolor + Custom Psionic Projectile FX)**:
+  - Recolored all warm amber accents/shadows on vanilla Dagger, Fortress, and Reign (body, weapons, and wrecks) to Taiyin psionic cyan-blue (`#5ea8d6`–`#b1eaff`, preserving steel plating and team `-cell` overlays), boosted stats by `+50%` to `+150%`, and integrated into the Moon tech tree and Ground Factory upgrade line:
+  - **Psionic Dagger (`psionic-dagger`)**: `300 HP` (`+100%`), `3` armor, `0.78` speed (`+56%`), `18` dmg (`+100%`) psionic bolts (`228f` range / `+52%`, `11f` reload), built in Ground Factory (`15` Silicon + `10` Steel Plate + `6/s` Psionic Fluid, `120` total);
+  - **Psionic Fortress (`psionic-fortress`)**: `1,980 HP` (`+120%`), `16` armor (`+78%`), `0.66` speed (`+53%`), `40` direct + `152` splash dmg (`+90%`, `54f` radius / `+54%`, `360f` range / `+50%`), upgraded from Psionic Dagger via Multiplicative Reconstructor (`140` Silicon + `90` Titanium + `45` Dense Steel Plate + `3` Psionic Module);
+  - **Psionic Reign (`psionic-reign`)**: `57,600 HP` (`+140%`), `54` armor (`+80%`), `0.62` speed (`+55%`), `168` main dmg (`+110%`, `15` pierce + `40` splash, `297f` range / `+52%`) splitting into `5`× `36`-dmg piercing shards (`+67%`), upgraded from Psionic Fortress via Tetrative Reconstructor (`900` Silicon + `600` Plastanium + `450` Surge Alloy + `180` Dense Steel Plate + `120` Psionic Module).
+- **Added Per-Planet Filter Bar to Build Menu (`GalaxyPlacementFragment`)**:
+  - Added a vertical planet filter column on the far left of the HUD placement menu: first button shows **All** (`@all`), followed by active planets containing unlocked blocks (automatically separating Serpulo, Taiyin/Moon, Erekir, and any third-party planet mods by their native `TechTree` and `shownPlanets`);
+  - Dynamically updates empty category indicators on the right and automatically switches back to All when picking a block from another planet.
+
+### Removed
+- **Removed Web Weaver (`web-weaver`), Paper Mill (`paper-mill`), and Oxygen Generator (`oxygen-generator`)** (preserving all `web-weaver*.png`, `paper-mill*.png`, and `oxygen-generator*.png` sprite assets); **Thread (`thread`)** and **Paper (`paper`)** production has been consolidated into the **Biochemical Plant (`biochemical-plant`)**, with the Serpulo/Moon tech tree adjusted accordingly.
+
+---
+
 ## [V2.1.13] - 2026-12-15
 
 ### 1. New Blocks & Turrets

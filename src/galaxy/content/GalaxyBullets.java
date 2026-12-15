@@ -63,7 +63,10 @@ public class GalaxyBullets{
         laserDroneMissile,
         laserDroneBeam,
         eradicatorMissile,
-        eradicatorBeam;
+        eradicatorBeam,
+        psionicDaggerBullet,
+        psionicFortressBullet,
+        psionicReignBullet;
 
     public static void load(){
         // ============================================================
@@ -1174,6 +1177,74 @@ public class GalaxyBullets{
             7f, 0.30f, 8f, 4.3f, 60f * 3f,
             Color.valueOf("b8340e"), Color.valueOf("ff6e1a"), Color.valueOf("ffe082"), Color.valueOf("ff661a")
         );
+
+        // ============================================================
+        // Psionic Ground Mech Bullets
+        // ============================================================
+        psionicDaggerBullet = new BasicBulletType(3.8f, 18f){{
+            width = 8f;
+            height = 11f;
+            lifetime = 60f;
+            backColor = Color.valueOf("5ea8d6");
+            frontColor = Color.valueOf("cef2ff");
+            trailColor = Color.valueOf("85bcea");
+            trailWidth = 1.4f;
+            trailLength = 5;
+            shootEffect = GalaxyFx.psionicShootSmall;
+            hitEffect = despawnEffect = GalaxyFx.psionicHitSmall;
+        }};
+
+        psionicFortressBullet = new ArtilleryBulletType(3.0f, 40f, "shell"){{
+            hitEffect = despawnEffect = GalaxyFx.psionicBlast;
+            knockback = 1.25f;
+            lifetime = 112f;
+            maxRange = 360f;
+            width = height = 16f;
+            collides = true;
+            collidesTiles = true;
+            splashDamageRadius = 54f;
+            splashDamage = 152f;
+            backColor = Color.valueOf("5ea8d6");
+            frontColor = Color.valueOf("cef2ff");
+            trailColor = Color.valueOf("85bcea");
+        }};
+
+        psionicReignBullet = new BasicBulletType(16.5f, 168f){{
+            pierce = true;
+            pierceCap = 15;
+            width = 16f;
+            height = 36f;
+            lifetime = 18f;
+            backColor = Color.valueOf("5ea8d6");
+            frontColor = Color.valueOf("cef2ff");
+            trailColor = Color.valueOf("85bcea");
+            trailWidth = 2.8f;
+            trailLength = 8;
+            shootEffect = GalaxyFx.psionicShootBig;
+            hitEffect = despawnEffect = GalaxyFx.psionicBlast;
+            despawnSound = Sounds.explosion;
+            fragVelocityMin = 0.45f;
+            splashDamage = 40f;
+            splashDamageRadius = 22f;
+            fragBullets = 5;
+            fragLifeMin = 0.1f;
+            fragRandomSpread = 32f;
+
+            fragBullet = new BasicBulletType(10.5f, 36f){{
+                width = 11f;
+                height = 11f;
+                pierce = true;
+                pierceBuilding = true;
+                pierceCap = 5;
+                lifetime = 22f;
+                backColor = Color.valueOf("5ea8d6");
+                frontColor = Color.valueOf("cef2ff");
+                trailColor = Color.valueOf("85bcea");
+                hitEffect = despawnEffect = GalaxyFx.psionicHitSmall;
+                splashDamage = 28f;
+                splashDamageRadius = 15f;
+            }};
+        }};
     }
 
     private static BulletType createCinderFirePatch(

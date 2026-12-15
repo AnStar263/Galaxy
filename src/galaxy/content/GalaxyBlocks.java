@@ -79,18 +79,16 @@ public class GalaxyBlocks{
         stampingPress,
         highSpeedStampingPress,
         aluminumCanFactory,
-        oxygenGenerator,
         waferSlicer,
         lithographyMachine,
         alloyRecombiner,
         batteryManufacturer,
         smallBatteryCharger,
-        webWeaver,
         steelCableFoundry,
-        paperMill,
         compositeFabricWeaver,
         catalyticRefinery,
         polymerCompressor,
+        biochemicalPlant,
         ultimateInjector,
         ilmeniteReducer;
 
@@ -467,25 +465,6 @@ public class GalaxyBlocks{
             outputItem = new ItemStack(GalaxyItems.aluminumCan, 1);
         }};
 
-        oxygenGenerator = new GenericCrafter("oxygen-generator"){{
-            requirements(Category.crafting, with(
-                Items.lead, 21,
-                GalaxyItems.steelPlate, 15,
-                GalaxyItems.aluminum, 20
-            ));
-            health = 310;
-            size = 2;
-            itemCapacity = 10;
-            hasLiquids = true;
-            craftTime = 75f;
-            updateEffect = Fx.producesmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.valueOf("96cdcd")));
-            consumePower(2.5f);
-            consumeItem(GalaxyItems.aluminumCan, 1);
-            consumeLiquid(Liquids.water, 0.25f);
-            outputItem = new ItemStack(GalaxyItems.oxygenTank, 1);
-        }};
-
         waferSlicer = new GenericCrafter("wafer-slicer"){{
             requirements(Category.crafting, with(
                 Items.silicon, 30,
@@ -609,22 +588,6 @@ public class GalaxyBlocks{
             outputItem = new ItemStack(GalaxyItems.siliconBattery, 1);
         }};
 
-        webWeaver = new GenericCrafter("web-weaver"){{
-            requirements(Category.crafting, with(
-                Items.graphite, 40,
-                Items.metaglass, 20,
-                GalaxyItems.iron, 30
-            ));
-            health = 190;
-            size = 2;
-            itemCapacity = 15;
-            craftTime = 60f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumeItem(Items.sporePod, 3);
-            outputItem = new ItemStack(GalaxyItems.thread, 2);
-        }};
-
         steelCableFoundry = new GenericCrafter("steel-cable-foundry"){{
             requirements(Category.crafting, with(
                 GalaxyItems.steel, 30,
@@ -638,26 +601,6 @@ public class GalaxyBlocks{
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
             consumeItems(with(GalaxyItems.thread, 2, GalaxyItems.steel, 1));
             outputItem = new ItemStack(GalaxyItems.steelCable, 2);
-        }};
-
-        paperMill = new GenericCrafter("paper-mill"){{
-            requirements(Category.crafting, with(
-                Items.lead, 20,
-                GalaxyItems.steelPlate, 15,
-                GalaxyItems.aluminum, 20,
-                GalaxyItems.tin, 10
-            ));
-            health = 420;
-            size = 2;
-            itemCapacity = 15;
-            hasLiquids = true;
-            craftTime = 80f;
-            updateEffect = Fx.producesmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame(Color.white));
-            consumePower(2f);
-            consumeItem(Items.sporePod, 2);
-            consumeLiquid(Liquids.water, 0.25f);
-            outputItem = new ItemStack(GalaxyItems.paper, 2);
         }};
 
         compositeFabricWeaver = new GenericCrafter("composite-fabric-weaver"){{
@@ -959,6 +902,126 @@ public class GalaxyBlocks{
             };
         }};
 
+        biochemicalPlant = new MultiRecipeCrafter("biochemical-plant"){{
+            requirements(Category.crafting, with(
+                Items.metaglass, 40,
+                Items.silicon, 50,
+                GalaxyItems.steelPlate, 40,
+                GalaxyItems.aluminum, 35,
+                GalaxyItems.tin, 25
+            ));
+            size = 2;
+            health = 480;
+            itemCapacity = 20;
+            liquidCapacity = 50f;
+            hasItems = true;
+            hasLiquids = true;
+            hasPower = true;
+            ambientSound = Sounds.loopBio;
+            ambientSoundVolume = 0.08f;
+            updateEffect = GalaxyFx.bioCultureBubble;
+            updateEffectChance = 0.14f;
+            updateEffectSpread = 1.6f;
+            craftEffect = GalaxyFx.bioCultureHarvest;
+
+            consumePower(3.5f);
+            // Recipe 0: Ethylene (24/s) + 2 Spore Pod -> 1 Bio-Gel / 6.0s
+            addRecipe(with(Items.sporePod, 2), LiquidStack.with(GalaxyLiquids.ethylene, 24f / 60f), new ItemStack(GalaxyItems.bioGel, 1), 360f);
+            // Recipe 1: 3 Spore Pod -> 2 Thread / 1.0s
+            addRecipe(with(Items.sporePod, 3), new ItemStack(GalaxyItems.thread, 2), 60f);
+            // Recipe 2: 2 Spore Pod + Water (15/s) -> 2 Paper / 1.33s
+            addRecipe(with(Items.sporePod, 2), LiquidStack.with(Liquids.water, 0.25f), new ItemStack(GalaxyItems.paper, 2), 80f);
+
+            drawer = new DrawBlock(){
+                final Color[] matrixDark = {
+                    Color.valueOf("34805a"),
+                    Color.valueOf("5a6e68"),
+                    Color.valueOf("4c7e8c")
+                };
+                final Color[] matrixBright = {
+                    Color.valueOf("68dc86"),
+                    Color.valueOf("cfe6de"),
+                    Color.valueOf("c8eef7")
+                };
+                final Color sporeDark = Color.valueOf("5a3ca8");
+                final Color sporeBright = Color.valueOf("8a66e4");
+                TextureRegion full, bottom, top;
+
+                @Override
+                public void load(Block block){
+                    full = Core.atlas.find(block.name);
+                    bottom = Core.atlas.find(block.name + "-bottom");
+                    top = Core.atlas.find(block.name + "-top");
+                }
+
+                @Override
+                public TextureRegion[] icons(Block block){
+                    return new TextureRegion[]{full};
+                }
+
+                @Override
+                public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+                    Draw.rect(full, plan.drawx(), plan.drawy());
+                }
+
+                @Override
+                public void draw(Building build){
+                    Draw.rect(bottom, build.x, build.y);
+
+                    float w = build.warmup();
+                    if(w > 0.01f){
+                        int idx = build instanceof MultiRecipeCrafterBuild mb ? Mathf.clamp(mb.recipeIndex, 0, 2) : 0;
+                        float bx = build.x;
+                        float by = build.y;
+                        float p = build.progress();
+                        float breath = 0.5f + 0.5f * Mathf.sin(Time.time * 0.08f + build.id * 0.7f);
+
+                        // Central diamond reaction matrix tinted by active biochemical recipe
+                        Draw.color(matrixDark[idx], 0.88f * w);
+                        Fill.square(bx, by, 3.0f, 45f);
+                        Draw.color(matrixBright[idx], (0.52f + 0.36f * breath) * w);
+                        Fill.square(bx, by, 2.2f + 0.45f * breath, 45f);
+
+                        // 3 orbiting purple spore nuclei inside the diamond chamber
+                        float swell = 0.78f + 0.35f * Mathf.clamp(p);
+                        for(int i = 0; i < 3; i++){
+                            float ang = Time.time * (1.25f + i * 0.35f) + i * 120f + build.id * 37f;
+                            float rad = (0.7f + 0.45f * (i % 2)) * (0.8f + 0.2f * breath);
+                            float nx = bx + Angles.trnsx(ang, rad);
+                            float ny = by + Angles.trnsy(ang, rad);
+                            float nr = (i == 0 ? 0.95f : 0.65f) * swell;
+
+                            Draw.color(sporeDark, 0.90f * w);
+                            Fill.circle(nx, ny, nr);
+                            Draw.color(sporeBright, 0.95f * w);
+                            Fill.circle(nx, ny, nr * 0.60f);
+                        }
+
+                        // 4 corner circular domes with staggered peristaltic nutrient pulses
+                        float[][] corners = {{-5.375f, 5.375f}, {5.375f, 5.375f}, {-5.375f, -5.375f}, {5.375f, -5.375f}};
+                        for(int i = 0; i < 4; i++){
+                            float pulse = 0.5f + 0.5f * Mathf.sin(Time.time * 0.14f - i * 1.57f + build.id);
+                            Draw.color(matrixBright[idx], (0.45f + 0.45f * pulse) * w);
+                            Fill.circle(bx + corners[i][0], by + corners[i][1], 1.15f);
+                            Draw.color(sporeBright, 0.50f * (1f - pulse) * w);
+                            Fill.circle(bx + corners[i][0], by + corners[i][1], 0.55f);
+                        }
+                        Draw.reset();
+                    }
+
+                    Draw.rect(top, build.x, build.y);
+                }
+
+                @Override
+                public void drawLight(Building build){
+                    float w = build.warmup();
+                    if(w <= 0.01f) return;
+                    int idx = build instanceof MultiRecipeCrafterBuild mb ? Mathf.clamp(mb.recipeIndex, 0, 2) : 0;
+                    Drawf.light(build.x, build.y, 26f * w, matrixBright[idx], 0.40f * w);
+                }
+            };
+        }};
+
         ultimateInjector = new GenericCrafter("ultimate-injector"){{
             requirements(Category.crafting, with(
                 Items.copper, 70,
@@ -1248,6 +1311,36 @@ public class GalaxyBlocks{
                 GalaxyItems.siliconBattery, 40
             ));
 
+        // Psionic reinforced vanilla ground mech line (Moon / Taiyin)
+        UnitFactory groundFactory = (UnitFactory)Blocks.groundFactory;
+        groundFactory.liquidCapacity = Math.max(groundFactory.liquidCapacity, 60f);
+        groundFactory.consume(new UnitPlanConsumeLiquid(GalaxyUnits.psionicDagger, GalaxyLiquids.psionicFluid, 0.1f));
+        groundFactory.plans.add(
+            new UnitFactory.UnitPlan(GalaxyUnits.psionicDagger, 60f * 20f, with(
+                Items.silicon, 15,
+                GalaxyItems.steelPlate, 10
+            ))
+        );
+
+        registerDynamicUpgrade((Reconstructor)Blocks.multiplicativeReconstructor,
+            GalaxyUnits.psionicDagger, GalaxyUnits.psionicFortress,
+            with(
+                Items.silicon, 140,
+                Items.titanium, 90,
+                GalaxyItems.denseSteelPlate, 45,
+                GalaxyItems.psionicModule, 3
+            ));
+
+        registerDynamicUpgrade((Reconstructor)Blocks.tetrativeReconstructor,
+            GalaxyUnits.psionicFortress, GalaxyUnits.psionicReign,
+            with(
+                Items.silicon, 900,
+                Items.plastanium, 600,
+                Items.surgeAlloy, 450,
+                GalaxyItems.denseSteelPlate, 180,
+                GalaxyItems.psionicModule, 120
+            ));
+
         taianerPad = new UnitFactory("taianer-pad"){{
             requirements(Category.units, with(
                 GalaxyItems.bronzePlate, 50,
@@ -1375,6 +1468,9 @@ public class GalaxyBlocks{
 
         // Upgrade all vanilla sand-consuming recipes into dual-recipe crafters accepting both Sand and Moon Sand
         MultiSandConsume.patchVanillaSandRecipes();
+
+        // Allow Bio-Gel to boost vanilla Cultivator efficiency by +240%
+        CultivatorBioGelPatch.patch();
 
         // ============================================================
         // Interplanetary Logistics (5x5 Launch Pad & Landing Pad)
