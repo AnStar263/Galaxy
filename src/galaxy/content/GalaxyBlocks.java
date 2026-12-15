@@ -89,7 +89,6 @@ public class GalaxyBlocks{
         steelCableFoundry,
         paperMill,
         compositeFabricWeaver,
-        oilRefinery,
         catalyticRefinery,
         polymerCompressor,
         ultimateInjector,
@@ -678,28 +677,6 @@ public class GalaxyBlocks{
             outputItem = new ItemStack(GalaxyItems.compositeFabric, 2);
         }};
 
-        oilRefinery = new GenericCrafter("oil-refinery"){{
-            requirements(Category.crafting, with(
-                Items.copper, 30,
-                Items.plastanium, 45,
-                GalaxyItems.steelPlate, 60,
-                GalaxyItems.tinPlate, 45
-            ));
-            size = 3;
-            health = 450;
-            hasLiquids = true;
-            liquidCapacity = 60f;
-            craftTime = 120f;
-            drawer = new DrawMulti(
-                new DrawRegion("-bottom"),
-                new DrawRegion("-rotator", 3f, true),
-                new DrawRegion("-top")
-            );
-            consumePower(3f);
-            consumeLiquid(Liquids.oil, 0.17f);
-            outputLiquid = new LiquidStack(GalaxyLiquids.fuel, 0.15f);
-        }};
-
         catalyticRefinery = new GenericCrafter("catalytic-refinery"){{
             requirements(Category.crafting, with(
                 Items.plastanium, 120,
@@ -733,7 +710,7 @@ public class GalaxyBlocks{
 
             outputItem = new ItemStack(Items.coal, 2);
             outputLiquids = LiquidStack.with(GalaxyLiquids.ethylene, 24f / 60f, GalaxyLiquids.fuel, 30f / 60f);
-            liquidOutputDirections = new int[]{1, 3};
+            liquidOutputDirections = new int[]{0, 1, 2, 3};
 
             drawer = new DrawMulti(
                 new DrawRegion("-bottom"),
@@ -773,14 +750,14 @@ public class GalaxyBlocks{
                             Fill.circle(bx, by, 0.55f * intensity);
                         }
 
-                        // 2. Functional cardinal sight-glass fluid indicators (side 1 = Ethylene, side 3 = Refined Fuel)
-                        int ethDir = (1 + build.rotation) % 4;
-                        int fuelDir = (3 + build.rotation) % 4;
+                        // 2. Functional cardinal sight-glass fluid indicators (adjacent sides 0/1 = Ethylene, 2/3 = Refined Fuel)
                         float ethLevel = build.liquids != null ? Mathf.clamp(build.liquids.get(GalaxyLiquids.ethylene) / build.block.liquidCapacity, 0.25f, 1f) : 0.5f;
                         float fuelLevel = build.liquids != null ? Mathf.clamp(build.liquids.get(GalaxyLiquids.fuel) / build.block.liquidCapacity, 0.25f, 1f) : 0.5f;
 
-                        drawSightGlass(build.x, build.y, ethDir, Color.valueOf("b8e868"), 0.72f * w * ethLevel);
-                        drawSightGlass(build.x, build.y, fuelDir, Color.valueOf("e5962c"), 0.78f * w * fuelLevel);
+                        drawSightGlass(build.x, build.y, (0 + build.rotation) % 4, Color.valueOf("b8e868"), 0.72f * w * ethLevel);
+                        drawSightGlass(build.x, build.y, (1 + build.rotation) % 4, Color.valueOf("b8e868"), 0.72f * w * ethLevel);
+                        drawSightGlass(build.x, build.y, (2 + build.rotation) % 4, Color.valueOf("e5962c"), 0.78f * w * fuelLevel);
+                        drawSightGlass(build.x, build.y, (3 + build.rotation) % 4, Color.valueOf("e5962c"), 0.78f * w * fuelLevel);
                         Draw.reset();
                     }
 
@@ -841,8 +818,39 @@ public class GalaxyBlocks{
                     }
                     progress %= 1f;
                 }
+
+                @Override
+                public void dumpOutputs(){
+                    if(outputItems != null && timer(timerDump, dumpTime / timeScale)){
+                        for(ItemStack output : outputItems){
+                            int amount = Math.max(1, Mathf.round(scaleOutput(output.amount)));
+                            for(int i = 0; i < amount; i++){
+                                if(!dump(output.item)) break;
+                            }
+                        }
+                    }
+
+                    dumpLiquid(GalaxyLiquids.ethylene, 2f, 0);
+                    dumpLiquid(GalaxyLiquids.ethylene, 2f, 1);
+                    dumpLiquid(GalaxyLiquids.fuel, 2f, 2);
+                    dumpLiquid(GalaxyLiquids.fuel, 2f, 3);
+                }
             };
-        }};
+        }
+
+        @Override
+        public void drawOverlay(float x, float y, int rotation){
+            for(int dir = 0; dir < 4; dir++){
+                Liquid out = dir < 2 ? GalaxyLiquids.ethylene : GalaxyLiquids.fuel;
+                Draw.rect(
+                    out.fullIcon,
+                    x + Geometry.d4x(dir + rotation) * (size * mindustry.Vars.tilesize / 2f + 4f),
+                    y + Geometry.d4y(dir + rotation) * (size * mindustry.Vars.tilesize / 2f + 4f),
+                    8f, 8f
+                );
+            }
+        }
+        };
 
         polymerCompressor = new MultiRecipeCrafter("polymer-compressor"){{
             requirements(Category.crafting, with(

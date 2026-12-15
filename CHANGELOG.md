@@ -15,8 +15,8 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
   - Supports **PowerNode-style tap-to-toggle connections**: tap the tower then tap any eligible consumer in range to toggle linking/unlinking (green vs gray square overlays), double-tap the tower to clear all or auto-link all in range (auto-links on initial placement), while excluding conduits, bridges, tanks, and other towers (`BlockGroup.liquids`) to prevent loops.
   - Features redesigned `96×96` `D4`-symmetric **Serpulo Steel & Titanium-Blue** chamfered pulse tank tower sprites (sculptural `60/20/20` volume shading, 4 interlocking cardinal emitter prongs, open octagonal liquid pool, and central wireless crystal hub matching vanilla Serpulo liquid blocks), with flow-scaled active-only transfer beams that smoothly fade in during real liquid flow and gradually dissolve when targets are full or supply runs dry.
 - **Added 5×5 Catalytic Oil Refinery (`catalytic-refinery`) and Ethylene Gas (`ethylene`)**:
-  - Consumes `480/s` power, `36/s` Oil, and `24/s` Water to produce **`2/s` Coal**, **`24/s` Ethylene** (gas, relative side `1`), and **`30/s` Refined Fuel** (relative side `3`), supporting block rotation to orient the dual fluid outputs and continuing operation while any output retains capacity.
-  - Built layered `160×160` sprites (`-bottom`, submerged spinning 4-blade impeller `-rotator`, and `-top` cutout chamber with preserved glass glare) paired with boiling oil bubbles, asynchronous flickering diagonal burner fireboxes, outlet-linked cardinal sight-glass indicators, wind-drifting smokestack exhaust, and diagonal gas-flare stack bursts.
+  - Consumes `480/s` power, `36/s` Oil, and `24/s` Water to produce **`2/s` Coal**, **`24/s` Ethylene** (gas, adjacent relative sides `0` & `1`), and **`30/s` Refined Fuel** (adjacent relative sides `2` & `3`), supporting block rotation to orient the 4-sided adjacent fluid outlets and continuing operation while any output retains capacity.
+  - Built layered `160×160` sprites (`-bottom`, submerged spinning 4-blade impeller `-rotator`, and `-top` cutout chamber with preserved glass glare) paired with boiling oil bubbles, asynchronous flickering diagonal burner fireboxes, 4-sided outlet-linked cardinal sight-glass indicators, wind-drifting smokestack exhaust, and diagonal gas-flare stack bursts.
 - **Added 3×3 Multi-Recipe Polymer Compressor (`polymer-compressor`) and Plastic (`plastic`) Item**:
   - Extended `MultiRecipeCrafter` to support per-recipe liquid/gas inputs and pure-fluid recipes, letting players switch between **`12/s` Ethylene + `2` Iron → `2` Plastanium** and **`12/s` Ethylene + `12/s` Water → `2` Plastic** (`1.0s` craft time, `270/s` power);
   - Split the `96×96` compressor sprite into a recessed steel base (`-base`) and 4 cardinal green hydraulic chevron pistons (`-piston-n/s/e/w`) driven by a hydraulic retract → snap-crush → dwell → recoil stroke cycle with diagonal pneumatic vent exhaust jets and compact central die-seal flashes;
@@ -26,8 +26,9 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
   - Fires slower-moving (`2.6f`) blazing globules that ignite the floor on hit or landing on both Serpulo and Taiyin: **Refined Fuel** creates **`8`-second** persistent floor fire patches (`14` direct dmg, `0.45f` knockback), while **Slag** deals **`7`** direct damage with **`4`-second** floor fire patches, **`3`-second** burning status, and slightly lighter knockback (`0.30f`);
   - Includes twin-tank flamethrower turret sprites with alpha-converted heat mask (`cinder-heat.png`) and custom nozzle/trail/splash/floor-flame effects.
 
-### Changed
-- **Renamed Fuel (`fuel`) to Refined Fuel with New Sprite**: Retained internal ID `fuel` for full save, `oil-refinery`, and `fuel-generator` compatibility while updating the sprite and `#e5962c` bar color.
+### Changed & Removed
+- **Removed Legacy 3×3 Oil Refinery (`oil-refinery`)**: Consolidated refined-fuel production into the 5×5 Catalytic Oil Refinery while retaining all `oil-refinery*.png` sprite assets.
+- **Renamed Fuel (`fuel`) to Refined Fuel with New Sprite**: Retained internal ID `fuel` for full save and `fuel-generator` compatibility while updating the sprite and `#e5962c` bar color.
 
 ---
 

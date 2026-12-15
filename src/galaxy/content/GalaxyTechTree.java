@@ -65,10 +65,8 @@ public class GalaxyTechTree{
                             });
                         });
                     });
-                    node(GalaxyBlocks.oilRefinery, () -> {
-                        node(GalaxyBlocks.catalyticRefinery, () -> {
-                            node(GalaxyBlocks.polymerCompressor, () -> {});
-                        });
+                    node(GalaxyBlocks.catalyticRefinery, () -> {
+                        node(GalaxyBlocks.polymerCompressor, () -> {});
                     });
                     node(GalaxyBlocks.ilmeniteReducer, () -> {});
                 });
