@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README_en.md) | [更新日志](CHANGELOG_zh_CN.md) | [Changelog](CHANGELOG.md)
 
-基于原 Mindustry v5 `星系-1.7.9` 模组完整重写的原生 Java 模组，参考 [Anuken/MindustryJavaModTemplate](https://github.com/Anuken/MindustryJavaModTemplate) 工程结构，适配 **Mindustry v160.8**。
+基于原 Mindustry v5 `星系-1.7.9` 模组完整重写的原生 Java 模组，适配 **Mindustry v160.8**。
 
 ## 重写内容概览
 
