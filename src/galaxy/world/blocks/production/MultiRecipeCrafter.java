@@ -8,6 +8,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
@@ -26,24 +27,43 @@ import mindustry.world.meta.*;
 public class MultiRecipeCrafter extends GenericCrafter{
     public Seq<Recipe> recipes = new Seq<>();
 
+    protected boolean hasDynamicLiquids = false;
+
     public static class Recipe{
         public final ItemStack[] inputs;
+        public final LiquidStack[] liquidInputs;
         public final ItemStack[] outputs;
         public final float craftTime;
 
-        public Recipe(ItemStack[] inputs, ItemStack[] outputs, float craftTime){
-            this.inputs = inputs;
-            this.outputs = outputs;
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, float craftTime){
+            this.inputs = inputs != null ? inputs : ItemStack.empty;
+            this.liquidInputs = liquidInputs != null ? liquidInputs : LiquidStack.empty;
+            this.outputs = outputs != null ? outputs : ItemStack.empty;
             this.craftTime = craftTime;
         }
 
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack output, float craftTime){
+            this(inputs, liquidInputs, new ItemStack[]{output}, craftTime);
+        }
+
+        public Recipe(ItemStack[] inputs, ItemStack[] outputs, float craftTime){
+            this(inputs, LiquidStack.empty, outputs, craftTime);
+        }
+
         public Recipe(ItemStack[] inputs, ItemStack output, float craftTime){
-            this(inputs, new ItemStack[]{output}, craftTime);
+            this(inputs, LiquidStack.empty, new ItemStack[]{output}, craftTime);
         }
 
         public boolean usesInput(Item item){
             for(ItemStack s : inputs){
                 if(s.item == item) return true;
+            }
+            return false;
+        }
+
+        public boolean usesLiquid(Liquid liquid){
+            for(LiquidStack s : liquidInputs){
+                if(s.liquid == liquid) return true;
             }
             return false;
         }
@@ -67,17 +87,29 @@ public class MultiRecipeCrafter extends GenericCrafter{
         recipes.add(new Recipe(inputs, output, craftTime));
     }
 
+    public void addRecipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack output, float craftTime){
+        recipes.add(new Recipe(inputs, liquidInputs, output, craftTime));
+    }
+
     @Override
     public void init(){
         if(recipes.isEmpty()){
             throw new IllegalStateException("MultiRecipeCrafter '" + name + "' requires at least one recipe.");
         }
 
+        hasDynamicLiquids = false;
+        for(Recipe r : recipes){
+            if(r.liquidInputs.length > 0){
+                hasDynamicLiquids = true;
+                break;
+            }
+        }
+
         // Default outputItems/craftTime fallback for vanilla tooling & stats
         outputItems = recipes.first().outputs;
         craftTime = recipes.first().craftTime;
 
-        // Register dynamic consumer driven by each building's selected recipe
+        // Register dynamic item consumer driven by each building's selected recipe
         consume(new ConsumeItemDynamic(b -> {
             if(b instanceof MultiRecipeCrafterBuild mb){
                 return mb.currentRecipe().inputs;
@@ -100,7 +132,101 @@ public class MultiRecipeCrafter extends GenericCrafter{
             }
         });
 
+        // Register dynamic liquid consumer when any recipe consumes liquids or gases
+        if(hasDynamicLiquids){
+            hasLiquids = true;
+            consume(new Consume(){
+                @Override
+                public void apply(Block block){
+                    block.hasLiquids = true;
+                    for(Recipe r : recipes){
+                        for(LiquidStack s : r.liquidInputs){
+                            if(s.liquid.id < block.liquidFilter.length){
+                                block.liquidFilter[s.liquid.id] = true;
+                            }
+                        }
+                    }
+                }
+
+                @Override
+                public void build(Building build, Table table){
+                    LiquidStack[][] current = {reqs(build)};
+                    table.table(cont -> {
+                        table.update(() -> {
+                            LiquidStack[] next = reqs(build);
+                            if(current[0] != next){
+                                rebuild(build, cont, next);
+                                current[0] = next;
+                            }
+                        });
+                        rebuild(build, cont, current[0]);
+                    });
+                }
+
+                private LiquidStack[] reqs(Building build){
+                    return build instanceof MultiRecipeCrafterBuild mb
+                        ? mb.currentRecipe().liquidInputs
+                        : recipes.first().liquidInputs;
+                }
+
+                private void rebuild(Building build, Table table, LiquidStack[] list){
+                    table.clear();
+                    int i = 0;
+                    for(LiquidStack stack : list){
+                        table.add(new ReqImage(stack.liquid.uiIcon,
+                            () -> build.liquids != null && build.liquids.get(stack.liquid) > 0f))
+                            .size(Vars.iconMed).padRight(8f);
+                        if(++i % 4 == 0) table.row();
+                    }
+                }
+
+                @Override
+                public void update(Building build){
+                    float mult = multiplier.get(build);
+                    for(LiquidStack stack : reqs(build)){
+                        build.liquids.remove(stack.liquid, stack.amount * build.edelta() * mult);
+                    }
+                }
+
+                @Override
+                public float efficiency(Building build){
+                    LiquidStack[] list = reqs(build);
+                    if(list.length == 0) return 1f;
+                    float mult = multiplier.get(build);
+                    float ed = build.edelta() * build.efficiencyScale();
+                    if(ed <= 0.00000001f) return 0f;
+                    float min = 1f;
+                    for(LiquidStack stack : list){
+                        min = Math.min(build.liquids.get(stack.liquid) / (stack.amount * ed * mult), min);
+                    }
+                    return min;
+                }
+
+                @Override
+                public void display(Stats stats){
+                    // Displayed together with outputs in MultiRecipeCrafter.setStats()
+                }
+            });
+        }
+
         super.init();
+    }
+
+    @Override
+    public void setBars(){
+        super.setBars();
+        if(hasDynamicLiquids){
+            removeBar("liquid");
+            Seq<Liquid> seen = new Seq<>();
+            for(Recipe r : recipes){
+                for(LiquidStack s : r.liquidInputs){
+                    if(s != null && s.liquid != null && !seen.contains(s.liquid)){
+                        seen.add(s.liquid);
+                        addLiquidBar(s.liquid);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -149,14 +275,40 @@ public class MultiRecipeCrafter extends GenericCrafter{
         return s;
     }
 
-    /** Renders `[Icon A] + [Icon B] -> [Icon C]` cleanly using item icons & vector arrow icon. */
+    /** Renders a crisp liquid/gas icon with a bottom-right outlined rate badge. */
+    private static Stack buildLiquidStackIcon(LiquidStack stack, float iconSize){
+        Stack s = new Stack();
+        s.add(new Table(o -> {
+            o.center();
+            o.add(new Image(stack.liquid.uiIcon)).size(iconSize).scaling(Scaling.fit);
+        }));
+        if(stack.amount > 0f){
+            s.add(new Table(t -> {
+                t.right().bottom();
+                t.add(Strings.autoFixed(stack.amount * 60f, 1) + "/s").style(Styles.outlineLabel)
+                    .color(Color.lightGray).fontScale(iconSize >= 30f ? 0.75f : 0.65f);
+                t.pack();
+            }));
+        }
+        return s;
+    }
+
+    /** Renders `[Icon A] + [Icon B] -> [Icon C]` cleanly using item & liquid icons. */
     public static void buildRecipeRowVisual(Table row, Recipe r, float iconSize){
-        for(int i = 0; i < r.inputs.length; i++){
-            if(i > 0){
+        boolean first = true;
+        for(ItemStack in : r.inputs){
+            if(!first){
                 row.add("+").color(Pal.lightishGray).padLeft(5f).padRight(5f);
             }
-            ItemStack in = r.inputs[i];
             row.add(buildItemStackIcon(in, iconSize)).size(iconSize);
+            first = false;
+        }
+        for(LiquidStack lin : r.liquidInputs){
+            if(!first){
+                row.add("+").color(Pal.lightishGray).padLeft(5f).padRight(5f);
+            }
+            row.add(buildLiquidStackIcon(lin, iconSize)).size(iconSize);
+            first = false;
         }
 
         row.image(Icon.rightSmall).color(Pal.accent).size(18f).padLeft(8f).padRight(8f);
@@ -192,6 +344,14 @@ public class MultiRecipeCrafter extends GenericCrafter{
         public boolean acceptItem(Building source, Item item){
             Recipe r = currentRecipe();
             return r.usesInput(item) && items.get(item) < getMaximumAccepted(item);
+        }
+
+        @Override
+        public boolean acceptLiquid(Building source, Liquid liquid){
+            if(hasDynamicLiquids){
+                return currentRecipe().usesLiquid(liquid) && liquids.get(liquid) < liquidCapacity;
+            }
+            return super.acceptLiquid(source, liquid);
         }
 
         @Override

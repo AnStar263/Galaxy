@@ -25,6 +25,7 @@ public class GalaxyItems{
         plantFiber,
         paper,
         compositeFabric,
+        plastic,
         siliconBatteryEmpty,
         siliconBattery,
         psionicModule,
@@ -113,6 +114,11 @@ public class GalaxyItems{
 
         compositeFabric = new Item("composite-fabric", Color.valueOf("c1c1c1")){{
             cost = 1.8f;
+        }};
+
+        plastic = new Item("plastic", Color.valueOf("dcebe6")){{
+            cost = 1.0f;
+            flammability = 0.25f;
         }};
 
         siliconBatteryEmpty = new Item("silicon-battery-empty", Color.valueOf("878787")){{

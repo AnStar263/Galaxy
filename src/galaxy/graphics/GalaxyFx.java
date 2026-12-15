@@ -87,7 +87,11 @@ public class GalaxyFx{
         indigoCircleShoot,
         cyanCircleShoot,
         iceCircleShoot,
-        orangeCircleShoot;
+        orangeCircleShoot,
+        refineryExhaust,
+        refineryFlare,
+        polymerHiss,
+        polymerCompress;
 
     public static void load(){
         plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
@@ -243,6 +247,95 @@ public class GalaxyFx{
         cyanCircleShoot = circlePop(12f, cyan, cornflower);
         iceCircleShoot = circlePop(12f, iceWhite, iceBlue);
         orangeCircleShoot = circlePop(12f, peach, orange);
+
+        refineryExhaust = new Effect(58f, e -> {
+            color(Color.valueOf("3c3a40"), Color.valueOf("66646b"), e.fin());
+            alpha(0.55f * e.fout());
+            randLenVectors(e.id, 3, 2f + 22f * e.fin(), 55f, 20f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.3f + 3.0f * e.fin()));
+
+            color(Color.valueOf("c5e87a"), Color.valueOf("e8f2d5"), e.fin());
+            alpha(0.32f * e.fout());
+            randLenVectors(e.id + 11, 2, 2f + 22f * e.fin(), 55f, 20f, (x, y) ->
+                Fill.circle(e.x + x, e.y + y, 1.0f + 2.2f * e.fin()));
+        });
+
+        refineryFlare = new Effect(36f, e -> {
+            float[][] stacks = {{-8.75f, 8.75f}, {8.75f, 8.75f}, {-8.75f, -8.75f}, {8.75f, -8.75f}};
+            int i0 = Mathf.mod(e.id, 4);
+            int i1 = (i0 + 1 + Mathf.mod(e.id / 4, 3)) % 4;
+            int[] chosen = {i0, i1};
+
+            for(int k = 0; k < chosen.length; k++){
+                int idx = chosen[k];
+                float sx = e.x + stacks[idx][0];
+                float sy = e.y + stacks[idx][1];
+
+                e.scaled(16f, s -> {
+                    float len = (4.5f + 2.5f * Mathf.sin(s.fin() * 14f + idx)) * s.fout();
+                    color(Color.valueOf("ff6e24"), 0.85f * s.fout());
+                    Drawf.tri(sx, sy, 2.4f * s.fout(), len, 60f);
+                    color(Color.valueOf("ffd059"), 0.90f * s.fout());
+                    Drawf.tri(sx, sy, 1.4f * s.fout(), len * 0.68f, 60f);
+                    color(Color.valueOf("fff4bd"), 0.92f * s.fout());
+                    Fill.circle(sx, sy, 0.85f * s.fout());
+                });
+
+                color(Color.valueOf("424046"));
+                alpha(0.58f * e.fout());
+                randLenVectors(e.id + idx * 17 + 3, 2, 1.5f + 16f * e.fin(), 55f, 18f, (x, y) ->
+                    Fill.circle(sx + x, sy + y, 1.2f + 2.4f * e.fin()));
+
+                color(Color.valueOf("e6ece8"));
+                alpha(0.45f * e.fout());
+                randLenVectors(e.id + idx * 29 + 5, 2, 2f + 20f * e.fin(), 55f, 22f, (x, y) ->
+                    Fill.circle(sx + x, sy + y, 1.0f + 2.0f * e.fin()));
+            }
+            color();
+        });
+
+        polymerHiss = new Effect(26f, e -> {
+            int dir = Mathf.mod(e.id, 4);
+            float ang = 45f + dir * 90f;
+            float r0 = 6.0f + 8.0f * e.fin();
+            color(Color.valueOf("d8f5a8"), Color.white, e.fin());
+            alpha(0.55f * e.fout());
+            randLenVectors(e.id + 3, 2, 2.2f, ang, 18f, (rx, ry) -> {
+                float px = e.x + Angles.trnsx(ang, r0) + rx;
+                float py = e.y + Angles.trnsy(ang, r0) + ry;
+                Fill.circle(px, py, 0.7f + 1.2f * e.fin());
+            });
+            color();
+        });
+
+        polymerCompress = new Effect(24f, e -> {
+            e.scaled(8f, s -> {
+                color(Color.valueOf("c8f27c"), 0.55f * s.fout());
+                Fill.circle(e.x, e.y, 3.2f * s.fout());
+                color(Color.white, 0.85f * s.fout());
+                Fill.circle(e.x, e.y, 1.8f * s.fout());
+            });
+
+            for(int i = 0; i < 4; i++){
+                float ang = 45f + i * 90f;
+                float vx = Angles.trnsx(ang, 6.0f);
+                float vy = Angles.trnsy(ang, 6.0f);
+
+                e.scaled(12f, s -> {
+                    color(Color.valueOf("e8fad0"), 0.85f * s.fout());
+                    Drawf.tri(e.x + vx, e.y + vy, 1.8f * s.fout(), 8.5f * s.finpow() + 2f, ang);
+                });
+
+                color(Color.valueOf("dcf2be"), Color.white, e.fin());
+                alpha(0.65f * e.fout());
+                randLenVectors(e.id + i * 19 + 7, 2, 10f * e.fin(), ang, 16f, (rx, ry) -> {
+                    float px = e.x + vx + rx;
+                    float py = e.y + vy + ry;
+                    Fill.circle(px, py, 0.9f + 1.4f * e.fin());
+                });
+            }
+            color();
+        });
     }
 
     public static Effect squareScatter(float lifetime, Color from, Color to){

@@ -169,7 +169,18 @@ public class ItemRecipeDatabase{
         for(MultiRecipeCrafter.Recipe rec : mrc.recipes){
             RecipeEntry e = new RecipeEntry(mrc, KIND_CRAFT);
             e.itemInputs = rec.inputs != null ? rec.inputs : ItemStack.empty;
-            e.liquidInputs = liqIn;
+            if(rec.liquidInputs != null && rec.liquidInputs.length > 0){
+                if(liqIn.length == 0){
+                    e.liquidInputs = rec.liquidInputs;
+                }else{
+                    Seq<LiquidStack> merged = new Seq<>(liqIn.length + rec.liquidInputs.length);
+                    merged.addAll(liqIn);
+                    merged.addAll(rec.liquidInputs);
+                    e.liquidInputs = merged.toArray(LiquidStack.class);
+                }
+            }else{
+                e.liquidInputs = liqIn;
+            }
             e.itemOutputs = rec.outputs != null ? rec.outputs : ItemStack.empty;
             e.craftTime = rec.craftTime;
             registerEntry(e);

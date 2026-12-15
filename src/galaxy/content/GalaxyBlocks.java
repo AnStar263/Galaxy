@@ -1,7 +1,13 @@
 package galaxy.content;
 
+import arc.*;
 import arc.graphics.*;
+import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.math.geom.*;
 import arc.struct.*;
+import arc.util.*;
+import galaxy.graphics.*;
 import galaxy.world.blocks.campaign.*;
 import galaxy.world.blocks.defense.*;
 import galaxy.world.blocks.effect.*;
@@ -11,6 +17,7 @@ import galaxy.world.blocks.production.*;
 import galaxy.world.consumers.*;
 import galaxy.world.draw.*;
 import mindustry.content.*;
+import mindustry.entities.units.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
@@ -83,6 +90,8 @@ public class GalaxyBlocks{
         paperMill,
         compositeFabricWeaver,
         oilRefinery,
+        catalyticRefinery,
+        polymerCompressor,
         ultimateInjector,
         ilmeniteReducer;
 
@@ -689,6 +698,257 @@ public class GalaxyBlocks{
             consumePower(3f);
             consumeLiquid(Liquids.oil, 0.17f);
             outputLiquid = new LiquidStack(GalaxyLiquids.fuel, 0.15f);
+        }};
+
+        catalyticRefinery = new GenericCrafter("catalytic-refinery"){{
+            requirements(Category.crafting, with(
+                Items.plastanium, 120,
+                Items.metaglass, 100,
+                Items.silicon, 110,
+                GalaxyItems.denseSteelPlate, 90,
+                GalaxyItems.bronzePlate, 80
+            ));
+            size = 5;
+            health = 1400;
+            hasItems = true;
+            hasLiquids = true;
+            hasPower = true;
+            itemCapacity = 30;
+            liquidCapacity = 120f;
+            craftTime = 60f;
+            rotate = true;
+            invertFlip = true;
+            quickRotate = true;
+            ignoreLiquidFullness = true;
+            dumpExtraLiquid = true;
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.09f;
+            updateEffect = GalaxyFx.refineryExhaust;
+            updateEffectChance = 0.22f;
+            updateEffectSpread = 2.6f;
+            craftEffect = GalaxyFx.refineryFlare;
+
+            consumePower(8f);
+            consumeLiquids(LiquidStack.with(Liquids.oil, 36f / 60f, Liquids.water, 24f / 60f));
+
+            outputItem = new ItemStack(Items.coal, 2);
+            outputLiquids = LiquidStack.with(GalaxyLiquids.ethylene, 24f / 60f, GalaxyLiquids.fuel, 30f / 60f);
+            liquidOutputDirections = new int[]{1, 3};
+
+            drawer = new DrawMulti(
+                new DrawRegion("-bottom"),
+                new DrawLiquidTile(Liquids.oil, 13.5f){{ alpha = 0.85f; }},
+                new DrawLiquidTile(GalaxyLiquids.fuel, 13.5f){{ alpha = 0.72f; }},
+                new DrawRegion("-rotator", -2.2f, true),
+                new DrawBubbles(Color.valueOf("e5962c")){{
+                    fill = true;
+                    sides = 8;
+                    recurrence = 2.6f;
+                    spread = 4.4f;
+                    radius = 1.65f;
+                    amount = 18;
+                    timeScl = 22f;
+                }},
+                new DrawBlock(){
+                    @Override
+                    public void draw(Building build){
+                        float w = build.warmup();
+                        if(w <= 0.01f) return;
+
+                        // 1. 4 diagonal furnace fireboxes with asynchronous organic flame flicker
+                        float[][] burners = {{-8.75f, 8.75f}, {8.75f, 8.75f}, {-8.75f, -8.75f}, {8.75f, -8.75f}};
+                        float[] angles = {45f, -45f, -45f, 45f};
+                        for(int i = 0; i < 4; i++){
+                            float bx = build.x + burners[i][0];
+                            float by = build.y + burners[i][1];
+                            float phase = Time.time * 0.28f + i * 2.13f + build.id * 0.71f;
+                            float flicker = 0.65f + 0.35f * Mathf.sin(phase) * Mathf.cos(phase * 0.63f + i);
+                            float intensity = w * flicker;
+
+                            Draw.color(Color.valueOf("d94e1f"), 0.78f * intensity);
+                            Fill.rect(bx, by, 3.0f, 1.8f, angles[i]);
+                            Draw.color(Color.valueOf("ffaa38"), 0.88f * intensity);
+                            Fill.rect(bx, by, 2.0f * (0.8f + 0.2f * flicker), 1.1f, angles[i]);
+                            Draw.color(Color.valueOf("fff0b0"), 0.75f * intensity);
+                            Fill.circle(bx, by, 0.55f * intensity);
+                        }
+
+                        // 2. Functional cardinal sight-glass fluid indicators (side 1 = Ethylene, side 3 = Refined Fuel)
+                        int ethDir = (1 + build.rotation) % 4;
+                        int fuelDir = (3 + build.rotation) % 4;
+                        float ethLevel = build.liquids != null ? Mathf.clamp(build.liquids.get(GalaxyLiquids.ethylene) / build.block.liquidCapacity, 0.25f, 1f) : 0.5f;
+                        float fuelLevel = build.liquids != null ? Mathf.clamp(build.liquids.get(GalaxyLiquids.fuel) / build.block.liquidCapacity, 0.25f, 1f) : 0.5f;
+
+                        drawSightGlass(build.x, build.y, ethDir, Color.valueOf("b8e868"), 0.72f * w * ethLevel);
+                        drawSightGlass(build.x, build.y, fuelDir, Color.valueOf("e5962c"), 0.78f * w * fuelLevel);
+                        Draw.reset();
+                    }
+
+                    private void drawSightGlass(float cx, float cy, int dir, Color col, float alpha){
+                        float ox = Geometry.d4x(dir) * 12.25f;
+                        float oy = Geometry.d4y(dir) * 12.25f;
+                        boolean horiz = (dir % 2 == 1);
+                        float rw = horiz ? 3.8f : 2.1f;
+                        float rh = horiz ? 2.1f : 3.8f;
+                        Draw.color(col, alpha);
+                        Fill.rect(cx + ox, cy + oy, rw, rh);
+                    }
+
+                    @Override
+                    public void drawLight(Building build){
+                        float w = build.warmup();
+                        if(w <= 0.01f) return;
+                        Drawf.light(build.x, build.y, 46f * w, Color.valueOf("ff9438"), 0.45f * w);
+                    }
+                },
+                new DrawRegion("-top")
+            );
+
+            buildType = () -> new GenericCrafterBuild(){
+                @Override
+                public boolean shouldConsume(){
+                    return enabled && (
+                        items.get(Items.coal) < itemCapacity
+                        || liquids.get(GalaxyLiquids.ethylene) < liquidCapacity - 0.001f
+                        || liquids.get(GalaxyLiquids.fuel) < liquidCapacity - 0.001f
+                    );
+                }
+
+                @Override
+                public void craft(){
+                    consume();
+
+                    if(outputItems != null){
+                        if(outputAccumulator == null || outputAccumulator.length != outputItems.length){
+                            outputAccumulator = new float[outputItems.length];
+                        }
+                        for(int i = 0; i < outputItems.length; i++){
+                            ItemStack output = outputItems[i];
+                            outputAccumulator[i] += scaleOutput(output.amount);
+                            int floored = arc.math.Mathf.floor(outputAccumulator[i]);
+                            outputAccumulator[i] -= floored;
+
+                            for(int j = 0; j < floored; j++){
+                                if(!put(output.item) && items.get(output.item) < itemCapacity){
+                                    items.add(output.item, 1);
+                                }
+                            }
+                        }
+                    }
+
+                    if(wasVisible){
+                        craftEffect.at(x, y);
+                    }
+                    progress %= 1f;
+                }
+            };
+        }};
+
+        polymerCompressor = new MultiRecipeCrafter("polymer-compressor"){{
+            requirements(Category.crafting, with(
+                Items.silicon, 80,
+                Items.titanium, 90,
+                Items.metaglass, 60,
+                GalaxyItems.steelPlate, 50,
+                GalaxyItems.bronzePlate, 40
+            ));
+            size = 3;
+            health = 720;
+            itemCapacity = 24;
+            liquidCapacity = 60f;
+            hasItems = true;
+            hasLiquids = true;
+            hasPower = true;
+            ambientSound = Sounds.loopMachine;
+            ambientSoundVolume = 0.06f;
+            updateEffect = GalaxyFx.polymerHiss;
+            updateEffectChance = 0.10f;
+            updateEffectSpread = 1.0f;
+            craftEffect = GalaxyFx.polymerCompress;
+
+            consumePower(4.5f);
+            // Recipe 0: Ethylene (12/s) + 2 Iron -> 2 Plastanium / 1.0s
+            addRecipe(with(GalaxyItems.iron, 2), LiquidStack.with(GalaxyLiquids.ethylene, 12f / 60f), new ItemStack(Items.plastanium, 2), 60f);
+            // Recipe 1: Ethylene (12/s) + Water (12/s) -> 2 Plastic / 1.0s
+            addRecipe(ItemStack.empty, LiquidStack.with(GalaxyLiquids.ethylene, 12f / 60f, Liquids.water, 12f / 60f), new ItemStack(GalaxyItems.plastic, 2), 60f);
+
+            drawer = new DrawBlock(){
+                TextureRegion full, base, pistonN, pistonS, pistonE, pistonW;
+
+                @Override
+                public void load(Block block){
+                    full = Core.atlas.find(block.name);
+                    base = Core.atlas.find(block.name + "-base");
+                    pistonN = Core.atlas.find(block.name + "-piston-n");
+                    pistonS = Core.atlas.find(block.name + "-piston-s");
+                    pistonE = Core.atlas.find(block.name + "-piston-e");
+                    pistonW = Core.atlas.find(block.name + "-piston-w");
+                }
+
+                @Override
+                public TextureRegion[] icons(Block block){
+                    return new TextureRegion[]{full};
+                }
+
+                @Override
+                public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+                    Draw.rect(full, plan.drawx(), plan.drawy());
+                }
+
+                @Override
+                public void draw(Building build){
+                    Draw.rect(base, build.x, build.y);
+
+                    float p = build.progress();
+                    float w = build.warmup();
+                    float disp;
+                    if(p < 0.65f){
+                        disp = 0.75f * Interp.sineOut.apply(p / 0.65f) * w;
+                    }else if(p < 0.86f){
+                        disp = Mathf.lerp(0.75f, -1.25f, Interp.pow3In.apply((p - 0.65f) / 0.21f)) * w;
+                    }else if(p < 0.94f){
+                        disp = -1.25f * w;
+                    }else{
+                        disp = Mathf.lerp(-1.25f, 0f, (p - 0.94f) / 0.06f) * w;
+                    }
+
+                    // Recessed hydraulic drive shafts behind displaced chevron pistons
+                    if(Math.abs(disp) > 0.02f){
+                        Draw.color(Color.valueOf("4a4b53"));
+                        Fill.rect(build.x, build.y + 8.0f + disp * 0.5f, 1.5f, 2.5f + Math.abs(disp));
+                        Fill.rect(build.x, build.y - 8.0f - disp * 0.5f, 1.5f, 2.5f + Math.abs(disp));
+                        Fill.rect(build.x + 8.0f + disp * 0.5f, build.y, 2.5f + Math.abs(disp), 1.5f);
+                        Fill.rect(build.x - 8.0f - disp * 0.5f, build.y, 2.5f + Math.abs(disp), 1.5f);
+                        Draw.color();
+                    }
+
+                    Draw.rect(pistonN, build.x, build.y + disp);
+                    Draw.rect(pistonS, build.x, build.y - disp);
+                    Draw.rect(pistonE, build.x + disp, build.y);
+                    Draw.rect(pistonW, build.x - disp, build.y);
+
+                    if(w > 0.01f){
+                        int idx = build instanceof MultiRecipeCrafterBuild mb ? mb.recipeIndex : 0;
+                        Color tint = idx == 0 ? Color.valueOf("c5f06a") : Color.valueOf("dcf5ed");
+                        float pulse = p >= 0.65f ? Mathf.clamp((p - 0.65f) / 0.25f) : (0.18f + 0.22f * (p / 0.65f));
+                        Draw.blend(Blending.additive);
+                        Draw.color(tint, (0.20f + 0.45f * pulse) * w);
+                        Fill.poly(build.x, build.y, 8, 2.2f + 0.6f * pulse, 22.5f);
+                        Draw.blend();
+                        Draw.reset();
+                    }
+                }
+
+                @Override
+                public void drawLight(Building build){
+                    float w = build.warmup();
+                    if(w <= 0.01f) return;
+                    int idx = build instanceof MultiRecipeCrafterBuild mb ? mb.recipeIndex : 0;
+                    Color tint = idx == 0 ? Color.valueOf("c5f06a") : Color.valueOf("dcf5ed");
+                    float pulse = build.progress() >= 0.65f ? 1f : 0.45f;
+                    Drawf.light(build.x, build.y, 28f * w, tint, 0.35f * w * pulse);
+                }
+            };
         }};
 
         ultimateInjector = new GenericCrafter("ultimate-injector"){{

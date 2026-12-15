@@ -65,7 +65,11 @@ public class GalaxyTechTree{
                             });
                         });
                     });
-                    node(GalaxyBlocks.oilRefinery, () -> {});
+                    node(GalaxyBlocks.oilRefinery, () -> {
+                        node(GalaxyBlocks.catalyticRefinery, () -> {
+                            node(GalaxyBlocks.polymerCompressor, () -> {});
+                        });
+                    });
                     node(GalaxyBlocks.ilmeniteReducer, () -> {});
                 });
             });
@@ -177,7 +181,11 @@ public class GalaxyTechTree{
                 nodeProduce(GalaxyItems.ilmenite, () -> {});
 
                 // Liquids
-                nodeProduce(GalaxyLiquids.fuel, () -> {});
+                nodeProduce(GalaxyLiquids.fuel, () -> {
+                    nodeProduce(GalaxyLiquids.ethylene, () -> {
+                        nodeProduce(GalaxyItems.plastic, () -> {});
+                    });
+                });
                 nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
             });
 

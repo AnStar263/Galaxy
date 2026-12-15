@@ -7,13 +7,23 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
-## [V2.1.13] - 2026-12-14
+## [V2.1.13] - 2026-12-15
 
 ### Added
 - **Added 3×3 Wireless Liquid Distribution Tower (`liquid-distribution-tower`)**:
   - Powered (`210/s`) `3×3` liquid hub with `600` internal liquid capacity that wirelessly distributes accepted liquids across up to `16` linked buildings within an **`18`-tile radius** (up to **`180/s` total** throughput, **`60/s` max** per target).
   - Supports **PowerNode-style tap-to-toggle connections**: tap the tower then tap any eligible consumer in range to toggle linking/unlinking (green vs gray square overlays), double-tap the tower to clear all or auto-link all in range (auto-links on initial placement), while excluding conduits, bridges, tanks, and other towers (`BlockGroup.liquids`) to prevent loops.
   - Features redesigned `96×96` `D4`-symmetric **Serpulo Steel & Titanium-Blue** chamfered pulse tank tower sprites (sculptural `60/20/20` volume shading, 4 interlocking cardinal emitter prongs, open octagonal liquid pool, and central wireless crystal hub matching vanilla Serpulo liquid blocks), with flow-scaled active-only transfer beams that smoothly fade in during real liquid flow and gradually dissolve when targets are full or supply runs dry.
+- **Added 5×5 Catalytic Oil Refinery (`catalytic-refinery`) and Ethylene Gas (`ethylene`)**:
+  - Consumes `480/s` power, `36/s` Oil, and `24/s` Water to produce **`2/s` Coal**, **`24/s` Ethylene** (gas, relative side `1`), and **`30/s` Refined Fuel** (relative side `3`), supporting block rotation to orient the dual fluid outputs and continuing operation while any output retains capacity.
+  - Built layered `160×160` sprites (`-bottom`, submerged spinning 4-blade impeller `-rotator`, and `-top` cutout chamber with preserved glass glare) paired with boiling oil bubbles, asynchronous flickering diagonal burner fireboxes, outlet-linked cardinal sight-glass indicators, wind-drifting smokestack exhaust, and diagonal gas-flare stack bursts.
+- **Added 3×3 Multi-Recipe Polymer Compressor (`polymer-compressor`) and Plastic (`plastic`) Item**:
+  - Extended `MultiRecipeCrafter` to support per-recipe liquid/gas inputs and pure-fluid recipes, letting players switch between **`12/s` Ethylene + `2` Iron → `2` Plastanium** and **`12/s` Ethylene + `12/s` Water → `2` Plastic** (`1.0s` craft time, `270/s` power);
+  - Split the `96×96` compressor sprite into a recessed steel base (`-base`) and 4 cardinal green hydraulic chevron pistons (`-piston-n/s/e/w`) driven by a hydraulic retract → snap-crush → dwell → recoil stroke cycle with diagonal pneumatic vent exhaust jets and compact central die-seal flashes;
+  - Created a vanilla-style `32×32` extruded molded slab sprite for `plastic`.
+
+### Changed
+- **Renamed Fuel (`fuel`) to Refined Fuel with New Sprite**: Retained internal ID `fuel` for full save, `oil-refinery`, and `fuel-generator` compatibility while updating the sprite and `#e5962c` bar color.
 
 ---
 
