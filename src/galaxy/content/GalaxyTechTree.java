@@ -74,6 +74,7 @@ public class GalaxyTechTree{
             node(GalaxyBlocks.heavySteelConveyor, () -> {
                 node(GalaxyBlocks.heavySteelBridge, () -> {
                     node(GalaxyBlocks.liquidDistributionTower, () -> {});
+                    node(GalaxyBlocks.copperHeatPipe, () -> {});
                 });
                 node(GalaxyBlocks.heavySteelVault, () -> {
                     node(GalaxyBlocks.itemSharingVault, () -> {
@@ -193,6 +194,7 @@ public class GalaxyTechTree{
                     nodeProduce(GalaxyLiquids.ethylene, () -> {
                         nodeProduce(GalaxyItems.plastic, () -> {});
                         nodeProduce(GalaxyItems.bioGel, () -> {});
+                        nodeProduce(GalaxyItems.polyethyleneInsulationPlate, () -> {});
                     });
                 });
                 nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
@@ -271,9 +273,10 @@ public class GalaxyTechTree{
             }
         });
 
-        // Interplanetary logistics pads are buildable on ALL planets (Serpulo, Taiyin, Erekir, etc.)
+        // Interplanetary logistics pads & Copper Heat Pipe are buildable on ALL planets (Serpulo, Taiyin, Erekir, etc.)
         GalaxyBlocks.interplanetaryLaunchPad.shownPlanets.add(Planets.erekir);
         GalaxyBlocks.interplanetaryLandingPad.shownPlanets.add(Planets.erekir);
+        GalaxyBlocks.copperHeatPipe.shownPlanets.add(Planets.erekir);
 
         // Keep ALL vanilla Serpulo blocks, items, liquids, and units available on Taiyin (Moon)
         // (excluding Serpulo SectorPresets so Serpulo campaign sectors never leak onto Moon)

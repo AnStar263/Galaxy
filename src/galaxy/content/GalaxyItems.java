@@ -27,6 +27,7 @@ public class GalaxyItems{
         compositeFabric,
         plastic,
         bioGel,
+        polyethyleneInsulationPlate,
         siliconBatteryEmpty,
         siliconBattery,
         psionicModule,
@@ -125,6 +126,10 @@ public class GalaxyItems{
         bioGel = new Item("bio-gel", Color.valueOf("68dc86")){{
             cost = 1.1f;
             flammability = 0.45f;
+        }};
+
+        polyethyleneInsulationPlate = new Item("polyethylene-insulation-plate", Color.valueOf("ced8e2")){{
+            cost = 1.4f;
         }};
 
         siliconBatteryEmpty = new Item("silicon-battery-empty", Color.valueOf("878787")){{

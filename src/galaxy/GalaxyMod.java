@@ -3,6 +3,7 @@ package galaxy;
 import arc.*;
 import arc.files.*;
 import arc.graphics.*;
+import arc.struct.*;
 import arc.util.*;
 import galaxy.audio.*;
 import galaxy.content.*;
@@ -10,6 +11,7 @@ import galaxy.graphics.*;
 import galaxy.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
+import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.io.*;
 import mindustry.maps.*;
@@ -50,6 +52,9 @@ public class GalaxyMod extends Mod{
         LunarDayNightSystem.init();
         InterplanetaryLogisticsSystem.init();
 
+        // Allow all planet items, liquids, blocks, and units (including Erekir & mods) on Moon
+        allowAllPlanetContentOnMoon();
+
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
         ItemRecipeInfoDialog.install();
 
@@ -58,6 +63,22 @@ public class GalaxyMod extends Mod{
 
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();
+    }
+
+    private static void allowAllPlanetContentOnMoon(){
+        if(Vars.content == null || GalaxyPlanets.moon == null) return;
+        allowCollectionOnMoon(Vars.content.items());
+        allowCollectionOnMoon(Vars.content.liquids());
+        allowCollectionOnMoon(Vars.content.blocks());
+        allowCollectionOnMoon(Vars.content.units());
+    }
+
+    private static void allowCollectionOnMoon(Seq<? extends UnlockableContent> list){
+        for(UnlockableContent c : list){
+            if(c != null && !c.shownPlanets.isEmpty()){
+                c.shownPlanets.add(GalaxyPlanets.moon);
+            }
+        }
     }
 
     private static void refreshStaleMapPreviews(){

@@ -26,6 +26,13 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 - **Added Per-Planet Filter Bar to Build Menu (`GalaxyPlacementFragment`)**:
   - Added a vertical planet filter column on the far left of the HUD placement menu: first button shows **All** (`@all`), followed by active planets containing unlocked blocks (automatically separating Serpulo, Taiyin/Moon, Erekir, and any third-party planet mods by their native `TechTree` and `shownPlanets`);
   - Dynamically updates empty category indicators on the right and automatically switches back to All when picking a block from another planet.
+- **Full Cross-Planet Content Support on Taiyin / Moon (Including Erekir)**:
+  - Enabled all planet items, liquids, blocks, and units (Serpulo, Erekir, and third-party planet mods) on Taiyin maps during `Mod.init()` and added `Env.spores | Env.groundOil` to Moon's `defaultEnv`, allowing full cross-planet tech usage on all 3 Taiyin maps while keeping Moon's database tab clean and universal sandbox sources untouched.
+- **Added 1×1 Undirected Copper Heat Pipe (`copper-heat-pipe`) under Distribution**:
+  - Fully **undirected** (no rotation or directional arrows), auto-tiling across 6 undirected shapes (isolated, dead-end cap, straight, corner, T-junction, cross); **tapping any node opens a compact direction toggle popup showing only currently connected sides**, allowing instant disconnect/reconnect saved in worlds and schematics;
+  - The network solver aggregates all connected heat producers and **distributes heat proportionally with zero loss exclusively to enabled heat consumers** (wasting zero heat on empty or dead-end branches); usable on Moon, Serpulo, and Erekir.
+- **Added Polyethylene Insulation Plate (`polyethylene-insulation-plate`) Item**:
+  - Added a 3rd recipe to the 3×3 **Polymer Compressor (`polymer-compressor`)**: **`12/s` Ethylene + `2` Coal + `2` Aluminum → `2` Polyethylene Insulation Plate (`1.5s`)**, integrated into the Ethylene tech tree branch.
 
 ### Removed
 - **Removed Web Weaver (`web-weaver`), Paper Mill (`paper-mill`), and Oxygen Generator (`oxygen-generator`)** (preserving all `web-weaver*.png`, `paper-mill*.png`, and `oxygen-generator*.png` sprite assets); **Thread (`thread`)** and **Paper (`paper`)** production has been consolidated into the **Biochemical Plant (`biochemical-plant`)**, with the Serpulo/Moon tech tree adjusted accordingly.

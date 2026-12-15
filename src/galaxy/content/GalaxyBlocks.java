@@ -10,6 +10,7 @@ import arc.util.*;
 import galaxy.graphics.*;
 import galaxy.world.blocks.campaign.*;
 import galaxy.world.blocks.defense.*;
+import galaxy.world.blocks.distribution.*;
 import galaxy.world.blocks.effect.*;
 import galaxy.world.blocks.liquid.*;
 import galaxy.world.blocks.power.*;
@@ -63,7 +64,8 @@ public class GalaxyBlocks{
     public static Block
         heavySteelConveyor,
         heavySteelBridge,
-        liquidDistributionTower;
+        liquidDistributionTower,
+        copperHeatPipe;
 
     // Power
     public static Block
@@ -305,6 +307,15 @@ public class GalaxyBlocks{
             transferPerTick = 3f;
             maxPerTargetPerTick = 1f;
             consumePower(3.5f);
+        }};
+
+        copperHeatPipe = new CopperHeatPipe("copper-heat-pipe"){{
+            requirements(Category.distribution, with(
+                Items.copper, 4,
+                Items.graphite, 2
+            ));
+            health = 75;
+            visualMaxHeat = 15f;
         }};
 
         // ============================================================
@@ -822,6 +833,8 @@ public class GalaxyBlocks{
             addRecipe(with(GalaxyItems.iron, 2), LiquidStack.with(GalaxyLiquids.ethylene, 12f / 60f), new ItemStack(Items.plastanium, 2), 60f);
             // Recipe 1: Ethylene (12/s) + Water (12/s) -> 2 Plastic / 1.0s
             addRecipe(ItemStack.empty, LiquidStack.with(GalaxyLiquids.ethylene, 12f / 60f, Liquids.water, 12f / 60f), new ItemStack(GalaxyItems.plastic, 2), 60f);
+            // Recipe 2: Ethylene (12/s) + 2 Coal + 2 Aluminum -> 2 Polyethylene Insulation Plate / 1.5s
+            addRecipe(with(Items.coal, 2, GalaxyItems.aluminum, 2), LiquidStack.with(GalaxyLiquids.ethylene, 12f / 60f), new ItemStack(GalaxyItems.polyethyleneInsulationPlate, 2), 90f);
 
             drawer = new DrawBlock(){
                 TextureRegion full, base, pistonN, pistonS, pistonE, pistonW;
@@ -880,7 +893,7 @@ public class GalaxyBlocks{
 
                     if(w > 0.01f){
                         int idx = build instanceof MultiRecipeCrafterBuild mb ? mb.recipeIndex : 0;
-                        Color tint = idx == 0 ? Color.valueOf("c5f06a") : Color.valueOf("dcf5ed");
+                        Color tint = idx == 0 ? Color.valueOf("c5f06a") : idx == 1 ? Color.valueOf("dcf5ed") : Color.valueOf("ced8e2");
                         float pulse = p >= 0.65f ? Mathf.clamp((p - 0.65f) / 0.25f) : (0.18f + 0.22f * (p / 0.65f));
                         Draw.blend(Blending.additive);
                         Draw.color(tint, (0.20f + 0.45f * pulse) * w);
@@ -895,7 +908,7 @@ public class GalaxyBlocks{
                     float w = build.warmup();
                     if(w <= 0.01f) return;
                     int idx = build instanceof MultiRecipeCrafterBuild mb ? mb.recipeIndex : 0;
-                    Color tint = idx == 0 ? Color.valueOf("c5f06a") : Color.valueOf("dcf5ed");
+                    Color tint = idx == 0 ? Color.valueOf("c5f06a") : idx == 1 ? Color.valueOf("dcf5ed") : Color.valueOf("ced8e2");
                     float pulse = build.progress() >= 0.65f ? 1f : 0.45f;
                     Drawf.light(build.x, build.y, 28f * w, tint, 0.35f * w * pulse);
                 }

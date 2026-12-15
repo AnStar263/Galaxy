@@ -36,7 +36,7 @@ public class GalaxyPlanets{
             visible = true;
             startSector = 10;
             defaultCore = Blocks.coreShard;
-            defaultEnv = Env.terrestrial | Env.space | Env.groundWater;
+            defaultEnv = Env.terrestrial | Env.space | Env.groundWater | Env.spores | Env.groundOil;
             allowWaves = true;
             allowLaunchToNumbered = true;
             allowLaunchSchematics = true;
