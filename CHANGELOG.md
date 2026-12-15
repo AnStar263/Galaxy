@@ -9,26 +9,34 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ## [V2.1.13] - 2026-12-15
 
-### Added
-- **Added 3×3 Wireless Liquid Distribution Tower (`liquid-distribution-tower`)**:
-  - Powered (`210/s`) `3×3` liquid hub with `600` internal liquid capacity that wirelessly distributes accepted liquids across up to `16` linked buildings within an **`18`-tile radius** (up to **`180/s` total** throughput, **`60/s` max** per target).
-  - Supports **PowerNode-style tap-to-toggle connections**: tap the tower then tap any eligible consumer in range to toggle linking/unlinking (green vs gray square overlays), double-tap the tower to clear all or auto-link all in range (auto-links on initial placement), while excluding conduits, bridges, tanks, and other towers (`BlockGroup.liquids`) to prevent loops.
-  - Features redesigned `96×96` `D4`-symmetric **Serpulo Steel & Titanium-Blue** chamfered pulse tank tower sprites (sculptural `60/20/20` volume shading, 4 interlocking cardinal emitter prongs, open octagonal liquid pool, and central wireless crystal hub matching vanilla Serpulo liquid blocks), with flow-scaled active-only transfer beams that smoothly fade in during real liquid flow and gradually dissolve when targets are full or supply runs dry.
-- **Added 5×5 Catalytic Oil Refinery (`catalytic-refinery`) and Ethylene Gas (`ethylene`)**:
-  - Consumes `480/s` power, `36/s` Oil, and `24/s` Water to produce **`2/s` Coal**, **`24/s` Ethylene** (gas, adjacent relative sides `0` & `1`), and **`30/s` Refined Fuel** (adjacent relative sides `2` & `3`), supporting block rotation to orient the 4-sided adjacent fluid outlets and continuing operation while any output retains capacity.
-  - Built layered `160×160` sprites (`-bottom`, submerged spinning 4-blade impeller `-rotator`, and `-top` cutout chamber with preserved glass glare) paired with boiling oil bubbles, asynchronous flickering diagonal burner fireboxes, 4-sided outlet-linked cardinal sight-glass indicators, wind-drifting smokestack exhaust, and diagonal gas-flare stack bursts.
-- **Added 3×3 Multi-Recipe Polymer Compressor (`polymer-compressor`) and Plastic (`plastic`) Item**:
-  - Extended `MultiRecipeCrafter` to support per-recipe liquid/gas inputs and pure-fluid recipes, letting players switch between **`12/s` Ethylene + `2` Iron → `2` Plastanium** and **`12/s` Ethylene + `12/s` Water → `2` Plastic** (`1.0s` craft time, `270/s` power);
-  - Split the `96×96` compressor sprite into a recessed steel base (`-base`) and 4 cardinal green hydraulic chevron pistons (`-piston-n/s/e/w`) driven by a hydraulic retract → snap-crush → dwell → recoil stroke cycle with diagonal pneumatic vent exhaust jets and compact central die-seal flashes;
-  - Created a vanilla-style `32×32` extruded molded slab sprite for `plastic`.
-- **Added 3×3 Liquid Flamethrower Turret Cinder (`cinder`)**:
-  - Accepts both **Refined Fuel (`fuel`)** and **vanilla Slag (`slag`)** as liquid ammo (`extinguish = false`) with a `21.5`-tile range (`172f`, slightly shorter than vanilla Tsunami's `190f`);
-  - Fires slower-moving (`2.6f`) blazing globules that ignite the floor on hit or landing on both Serpulo and Taiyin: **Refined Fuel** creates **`8`-second** persistent floor fire patches (`14` direct dmg, `0.45f` knockback), while **Slag** deals **`7`** direct damage with **`4`-second** floor fire patches, **`3`-second** burning status, and slightly lighter knockback (`0.30f`);
-  - Includes twin-tank flamethrower turret sprites with alpha-converted heat mask (`cinder-heat.png`) and custom nozzle/trail/splash/floor-flame effects.
+### 1. New Blocks & Turrets
+- **3×3 Wireless Liquid Distribution Tower (`liquid-distribution-tower`)**
+  - Power `210/s`, capacity `600`, wirelessly balances liquid across up to `16` targets within an `18`-tile radius (`180/s` total output, `60/s` per target);
+  - Tap-to-toggle connections (auto-links all on first placement, double-tap to link/clear all; automatically filters out conduits, bridges, and tanks).
+- **5×5 Catalytic Oil Refinery (`catalytic-refinery`)**
+  - Power `480/s`, inputs `36/s` Oil + `24/s` Water, outputs `2/s` Coal + `24/s` Ethylene (gas) + `30/s` Refined Fuel;
+  - 4-sided adjacent fluid outlets (rotatable: relative sides `0/1` output Ethylene, `2/3` output Refined Fuel), continuing operation while any output has space.
+- **3×3 Multi-Recipe Polymer Compressor (`polymer-compressor`)**
+  - Power `270/s`, tap to switch recipes:
+    - `12/s` Ethylene + `2` Iron → `2` Plastanium (`1.0s`);
+    - `12/s` Ethylene + `12/s` Water → `2` Plastic (`1.0s`).
+- **3×3 Liquid Flamethrower Turret Cinder (`cinder`)**
+  - Range `21.5` tiles (`172f`, slightly shorter than vanilla Tsunami `190f`), ground-only, `extinguish = false`;
+  - Dual liquid ammo whose slow projectiles ignite the floor on hit or landing:
+    - **Refined Fuel**: `14` direct damage, `0.45f` knockback, `8`-second floor fire patch (`12` enemy unit dmg / `8` enemy block dmg per `10 ticks` + burning/melting);
+    - **Vanilla Slag**: `7` direct damage, `0.30f` knockback (slightly lighter), `4`-second floor fire patch, `3`-second burning status.
 
-### Changed & Removed
-- **Removed Legacy 3×3 Oil Refinery (`oil-refinery`)**: Consolidated refined-fuel production into the 5×5 Catalytic Oil Refinery while retaining all `oil-refinery*.png` sprite assets.
-- **Renamed Fuel (`fuel`) to Refined Fuel with New Sprite**: Retained internal ID `fuel` for full save and `fuel-generator` compatibility while updating the sprite and `#e5962c` bar color.
+### 2. New & Updated Resources / Fluids
+- **New Gas Ethylene (`ethylene`)**: pale-green gas (`gas = true`), flammable and mildly explosive.
+- **New Item Plastic (`plastic`)**.
+- **Renamed Fuel (`fuel`) to Refined Fuel with new `32×32` amber-orange sprite** (retains internal ID `fuel` for full save and Fuel Generator compatibility).
+
+### 3. Core Systems & Tech Tree
+- **Upgraded `MultiRecipeCrafter`**: supports per-recipe liquid/gas inputs and zero-item pure-fluid recipes, integrated with `ItemRecipeDatabase.java`.
+- **Reorganized Taiyin Tech Tree (`GalaxyTechTree.java`)**: reordered the 6 main trunks, moved `adaptiveArmorWall` under `largeHeavySteelWall`, and linked `liquidDistributionTower`, `catalyticRefinery`, `polymerCompressor`, `cinder`, `ethylene`, and `plastic`.
+
+### 4. Removed
+- **Removed legacy 3×3 Oil Refinery (`oil-refinery`)** (retained original `oil-refinery*.png` sprite assets; Refined Fuel production is now handled by the 5×5 Catalytic Oil Refinery).
 
 ---
 
