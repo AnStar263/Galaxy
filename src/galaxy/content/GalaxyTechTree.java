@@ -13,13 +13,14 @@ import static mindustry.type.ItemStack.*;
 
 /**
  * Dedicated Galaxy Mod technology tree hosted on Taiyin (Moon).
- * Organized into 6 clean vanilla-style main trunks radiating from root:
+ * Organized into 7 clean vanilla-style main trunks radiating from root:
  *   1. Mining, Industry & Power
  *   2. Logistics, Storage & Cores
  *   3. Units & Factories
  *   4. Resources (Items & Liquids)
  *   5. Campaign Sectors
  *   6. Defense Walls & Turrets
+ *   7. Recipe Research (Campaign-only MultiRecipeCrafter unlocks)
  */
 public class GalaxyTechTree{
     public static void load(){
@@ -257,6 +258,50 @@ public class GalaxyTechTree{
                     });
                     node(GalaxyTurrets.tsunami, () -> {});
                     node(GalaxyTurrets.cinder, () -> {});
+                });
+            });
+
+            // ================================================================
+            // 7. Recipe Research Branch (Multi-Recipe Crafter Unlocks, Campaign Only)
+            // ================================================================
+            node(GalaxyRecipes.recipeBranchRoot, () -> {
+                // Smelting & Bronze chain
+                node(GalaxyRecipes.smelterCoalSteel, Seq.with(
+                    new Objectives.Research(GalaxyBlocks.steelSmelter)
+                ), () -> {
+                    node(GalaxyRecipes.smelterBronze, Seq.with(
+                        new Objectives.Research(GalaxyBlocks.steelSmelter),
+                        new Objectives.Produce(GalaxyItems.tin)
+                    ), () -> {
+                        node(GalaxyRecipes.pressBronzePlate, Seq.with(
+                            new Objectives.Research(GalaxyBlocks.stampingPress)
+                        ), () -> {});
+                    });
+                });
+
+                // Stamping Press chain
+                node(GalaxyRecipes.pressTinPlate, Seq.with(
+                    new Objectives.Research(GalaxyBlocks.stampingPress),
+                    new Objectives.Produce(GalaxyItems.tin)
+                ), () -> {});
+
+                // Biochemical Plant chain
+                node(GalaxyRecipes.bioPaper, Seq.with(
+                    new Objectives.Research(GalaxyBlocks.biochemicalPlant)
+                ), () -> {
+                    node(GalaxyRecipes.bioGel, Seq.with(
+                        new Objectives.Research(GalaxyBlocks.biochemicalPlant),
+                        new Objectives.Produce(GalaxyLiquids.ethylene)
+                    ), () -> {});
+                });
+
+                // Polymer Compressor chain
+                node(GalaxyRecipes.polymerPlastic, Seq.with(
+                    new Objectives.Research(GalaxyBlocks.polymerCompressor)
+                ), () -> {
+                    node(GalaxyRecipes.polymerInsulation, Seq.with(
+                        new Objectives.Research(GalaxyBlocks.polymerCompressor)
+                    ), () -> {});
                 });
             });
         });

@@ -8,6 +8,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import galaxy.type.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -34,6 +35,8 @@ public class MultiRecipeCrafter extends GenericCrafter{
         public final LiquidStack[] liquidInputs;
         public final ItemStack[] outputs;
         public final float craftTime;
+        /** Optional campaign-only tech-tree unlock; null means always unlocked by default. */
+        public @Nullable RecipeUnlock unlock;
 
         public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, float craftTime){
             this.inputs = inputs != null ? inputs : ItemStack.empty;
@@ -67,6 +70,11 @@ public class MultiRecipeCrafter extends GenericCrafter{
             }
             return false;
         }
+
+        /** True in custom/sandbox modes, or when no unlock is required, or once researched in campaign. */
+        public boolean isUnlocked(){
+            return unlock == null || unlock.isAvailable();
+        }
     }
 
     public MultiRecipeCrafter(String name){
@@ -79,7 +87,7 @@ public class MultiRecipeCrafter extends GenericCrafter{
             build.setRecipe(index);
         });
         configClear((MultiRecipeCrafterBuild build) -> {
-            build.setRecipe(0);
+            build.setRecipe(firstUnlockedRecipeIndex());
         });
     }
 
@@ -89,6 +97,24 @@ public class MultiRecipeCrafter extends GenericCrafter{
 
     public void addRecipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack output, float craftTime){
         recipes.add(new Recipe(inputs, liquidInputs, output, craftTime));
+    }
+
+    public void bindRecipeUnlock(int index, RecipeUnlock unlock){
+        if(index >= 0 && index < recipes.size && unlock != null){
+            recipes.get(index).unlock = unlock;
+            unlock.bind(this, index);
+        }
+    }
+
+    public boolean isRecipeUnlocked(int index){
+        return index >= 0 && index < recipes.size && recipes.get(index).isUnlocked();
+    }
+
+    public int firstUnlockedRecipeIndex(){
+        for(int i = 0; i < recipes.size; i++){
+            if(recipes.get(i).isUnlocked()) return i;
+        }
+        return 0;
     }
 
     @Override
@@ -242,11 +268,22 @@ public class MultiRecipeCrafter extends GenericCrafter{
             table.table(list -> {
                 list.left().defaults().left().padBottom(4f);
                 for(Recipe r : recipes){
+                    boolean unlocked = r.isUnlocked();
                     list.table(Styles.grayPanel, row -> {
                         row.left().margin(5f, 8f, 5f, 8f);
-                        buildRecipeRowVisual(row, r, 28f);
+                        if(!unlocked){
+                            row.image(Icon.lock).color(Pal.remove).size(18f).padRight(6f);
+                        }
+                        row.table(flow -> {
+                            flow.left();
+                            buildRecipeRowVisual(flow, r, 28f);
+                        }).color(unlocked ? Color.white : Color.gray);
                         row.add("  " + Strings.autoFixed(r.craftTime / 60f, 1) + "s")
-                            .color(Color.lightGray).padLeft(4f);
+                            .color(unlocked ? Color.lightGray : Pal.gray).padLeft(4f);
+                        if(!unlocked){
+                            row.add(" [" + Core.bundle.get("galaxy.recipe.locked") + "]")
+                                .color(Pal.remove).fontScale(0.82f).padLeft(6f);
+                        }
                     }).left().growX().row();
                 }
             }).left().padLeft(4f);
@@ -325,15 +362,30 @@ public class MultiRecipeCrafter extends GenericCrafter{
     public class MultiRecipeCrafterBuild extends GenericCrafterBuild{
         public int recipeIndex = 0;
 
+        @Override
+        public void placed(){
+            super.placed();
+            if(!isRecipeUnlocked(recipeIndex)){
+                recipeIndex = firstUnlockedRecipeIndex();
+            }
+        }
+
         public Recipe currentRecipe(){
-            if(recipeIndex < 0 || recipeIndex >= recipes.size){
-                recipeIndex = 0;
+            if(recipeIndex < 0 || recipeIndex >= recipes.size || !recipes.get(recipeIndex).isUnlocked()){
+                recipeIndex = firstUnlockedRecipeIndex();
             }
             return recipes.get(recipeIndex);
         }
 
         public void setRecipe(int index){
             int clamped = Mathf.clamp(index, 0, recipes.size - 1);
+            if(!recipes.get(clamped).isUnlocked()){
+                if(!isRecipeUnlocked(recipeIndex)){
+                    recipeIndex = firstUnlockedRecipeIndex();
+                    progress = 0f;
+                }
+                return;
+            }
             if(clamped != recipeIndex){
                 recipeIndex = clamped;
                 progress = 0f;
@@ -446,13 +498,31 @@ public class MultiRecipeCrafter extends GenericCrafter{
                 for(int i = 0; i < recipes.size; i++){
                     final int idx = i;
                     Recipe r = recipes.get(i);
-                    panel.button(btn -> {
-                        btn.left().margin(4f, 8f, 4f, 8f);
-                        buildRecipeRowVisual(btn, r, 32f);
-                    }, Styles.flatTogglet, () -> {
-                        configure(idx);
-                        deselect();
-                    }).checked(b -> recipeIndex == idx).height(44f).row();
+                    boolean unlocked = r.isUnlocked();
+                    if(unlocked){
+                        panel.button(btn -> {
+                            btn.left().margin(4f, 8f, 4f, 8f);
+                            buildRecipeRowVisual(btn, r, 32f);
+                        }, Styles.flatTogglet, () -> {
+                            configure(idx);
+                            deselect();
+                        }).checked(b -> recipeIndex == idx).height(44f).row();
+                    }else{
+                        panel.button(btn -> {
+                            btn.left().margin(4f, 8f, 4f, 8f);
+                            btn.image(Icon.lock).color(Pal.remove).size(20f).padRight(8f);
+                            btn.table(flow -> {
+                                flow.left();
+                                buildRecipeRowVisual(flow, r, 28f);
+                            }).color(new Color(0.55f, 0.55f, 0.55f, 0.72f));
+                            btn.add(Core.bundle.get("galaxy.recipe.locked"))
+                                .color(Pal.gray).fontScale(0.78f).padLeft(10f);
+                        }, Styles.flatt, () -> {
+                            if(Vars.ui != null && r.unlock != null){
+                                Vars.ui.showInfoFade(Core.bundle.format("galaxy.recipe.locked-tip", r.unlock.localizedName));
+                            }
+                        }).height(44f).row();
+                    }
                 }
             });
         }

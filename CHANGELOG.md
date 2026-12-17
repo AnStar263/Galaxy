@@ -33,6 +33,12 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
   - The network solver aggregates all connected heat producers and **distributes heat proportionally with zero loss exclusively to enabled heat consumers** (wasting zero heat on empty or dead-end branches); usable on Moon, Serpulo, and Erekir.
 - **Added Polyethylene Insulation Plate (`polyethylene-insulation-plate`) Item**:
   - Added a 3rd recipe to the 3×3 **Polymer Compressor (`polymer-compressor`)**: **`12/s` Ethylene + `2` Coal + `2` Aluminum → `2` Polyethylene Insulation Plate (`1.5s`)**, integrated into the Ethylene tech tree branch.
+- **Added Tech Tree Recipe Research Branch (`Recipe Research`, Campaign-Only Multi-Recipe Unlocks)**:
+  - Added a dedicated 7th tech-tree trunk (`Recipe Research`) governing additional recipes on `MultiRecipeCrafter` facilities (**Smelter**, **Stamping Press**, **Biochemical Plant**, and **Polymer Compressor**);
+  - In **campaign mode**, each multi-recipe factory starts with only its starter recipe unlocked (`2 Iron → 1 Steel`, `2 Steel → 1 Steel Plate`, `3 Spore Pod → 2 Thread`, `2 Iron + Ethylene → 2 Plastanium`, and `Dense Steel Plate`), while the remaining 8 advanced recipes appear locked with lock icons and research prompts until unlocked via the tech tree (and blueprints/configs cannot bypass locks);
+  - In **custom, sandbox, and non-campaign modes**, all recipes remain unlocked by default.
+- **Redrew 3×3 Ilmenite Reducer (`ilmenite-reducer`) Sprites**:
+  - Reworked the 96×96 hull, 4-blade reduction impeller (`-rotator`), and crisp pixel-art thermal/titanium additive glow (`-glow`) using official Mindustry Wiki palettes and 60/20/20 vanilla factory shading with 4 diagonal water sight-windows.
 
 ### Removed
 - **Removed Web Weaver (`web-weaver`), Paper Mill (`paper-mill`), and Oxygen Generator (`oxygen-generator`)** (preserving all `web-weaver*.png`, `paper-mill*.png`, and `oxygen-generator*.png` sprite assets); **Thread (`thread`)** and **Paper (`paper`)** production has been consolidated into the **Biochemical Plant (`biochemical-plant`)**, with the Serpulo/Moon tech tree adjusted accordingly.

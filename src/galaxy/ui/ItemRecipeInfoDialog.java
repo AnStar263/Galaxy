@@ -181,7 +181,10 @@ public class ItemRecipeInfoDialog extends ContentInfoDialog{
             }
         }).left().growX();
 
-        // 4. Right side metadata (craft time or chance label)
+        // 4. Right side metadata (locked badge in campaign + craft time or chance label)
+        if(e.recipeUnlock != null && !e.recipeUnlock.isAvailable()){
+            row.image(Icon.lock).color(Pal.remove).size(16f).padLeft(6f).right();
+        }
         if(e.chanceOutput){
             row.add(Core.bundle.get("galaxy.recipe.chance"))
                 .color(Color.lightGray).fontScale(0.80f).padLeft(6f).right();

@@ -124,6 +124,7 @@ public class GalaxyMod extends Mod{
         GalaxyBullets.load();
         GalaxyUnits.load();
         GalaxyBlocks.load();
+        GalaxyRecipes.load();
         GalaxyTurrets.load();
 
         // 开发模式：注册调试工具（物品源 / 液体源 / 电力源 / 销毁器 / 测试墙）。

@@ -1,6 +1,8 @@
 package galaxy.ui;
 
 import arc.struct.*;
+import arc.util.*;
+import galaxy.type.*;
 import galaxy.world.blocks.production.*;
 import galaxy.world.consumers.*;
 import mindustry.*;
@@ -43,6 +45,7 @@ public class ItemRecipeDatabase{
         public float powerOutput;
         public float craftTime;
         public boolean chanceOutput;
+        public @Nullable RecipeUnlock recipeUnlock;
 
         public RecipeEntry(Block block, int kind){
             this.block = block;
@@ -183,6 +186,7 @@ public class ItemRecipeDatabase{
             }
             e.itemOutputs = rec.outputs != null ? rec.outputs : ItemStack.empty;
             e.craftTime = rec.craftTime;
+            e.recipeUnlock = rec.unlock;
             registerEntry(e);
         }
     }
