@@ -8,6 +8,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import galaxy.world.blocks.production.*;
 import mindustry.*;
 import mindustry.entities.*;
 import mindustry.entities.units.*;
@@ -125,19 +126,64 @@ public abstract class UndirectedHeatBlock extends HeatConductor{
         return 15f;
     }
 
+    // Cached heat-role classification for any modded or vanilla Block:
+    // 0 = non-thermal, 1 = omnidirectional consumer/conductor, 2 = directional producer
+    private static final ObjectMap<Block, Byte> heatBlockRoleCache = new ObjectMap<>();
+
+    private static byte classifyHeatBlock(Block block){
+        if(block == null) return 0;
+        Byte cached = heatBlockRoleCache.get(block);
+        if(cached != null) return cached;
+
+        byte role = 0;
+        if(block instanceof UndirectedHeatBlock
+            || block instanceof HeatCrafter
+            || block instanceof HeatMultiRecipeCrafter
+            || block instanceof VariableReactor
+            || block instanceof HeatConductor
+            || (block instanceof Turret t && t.heatRequirement > 0f)){
+            role = 1;
+        }else if(block instanceof HeatProducer
+            || block instanceof HeaterGenerator
+            || block instanceof NuclearReactor){
+            role = 2;
+        }else if(block.buildType != null){
+            // Generic fallback for any custom mod block implementing HeatConsumer or HeatBlock
+            try{
+                Building proto = block.buildType.get();
+                if(proto instanceof HeatConsumer){
+                    role = 1;
+                }else if(proto instanceof HeatBlock){
+                    role = 2;
+                }
+            }catch(Throwable ignored){
+                role = 0;
+            }
+        }
+        heatBlockRoleCache.put(block, role);
+        return role;
+    }
+
     public static boolean canVisuallyConnect(Tile tile, int otherx, int othery, int otherrot, Block otherblock){
         if(tile == null || otherblock == null) return false;
-        if(otherblock instanceof UndirectedHeatBlock) return true;
-        if(otherblock instanceof HeatCrafter || otherblock instanceof VariableReactor) return true;
-        if(otherblock instanceof Turret t && t.heatRequirement > 0f) return true;
-        if(otherblock instanceof HeatConductor) return true;
-
-        if(otherblock instanceof HeatProducer
-            || otherblock instanceof HeaterGenerator
-            || otherblock instanceof NuclearReactor){
+        byte role = classifyHeatBlock(otherblock);
+        if(role == 1) return true;
+        if(role == 2){
             if(!otherblock.rotate) return true;
             Tile edge = Edges.getFacingEdge(otherblock, otherx, othery, tile);
             return edge != null && edge.relativeTo(tile) == otherrot;
+        }
+        return false;
+    }
+
+    public static boolean canVisuallyConnectBuild(Tile tile, Building other){
+        if(tile == null || other == null || other.block == null) return false;
+        if(other instanceof HeatConsumer) return true;
+        if(canVisuallyConnect(tile, other.tileX(), other.tileY(), other.rotation, other.block)) return true;
+        if(other instanceof HeatBlock){
+            if(!other.block.rotate) return true;
+            Tile edge = Edges.getFacingEdge(other.block, other.tileX(), other.tileY(), tile);
+            return edge != null && edge.relativeTo(tile) == other.rotation;
         }
         return false;
     }
@@ -147,8 +193,7 @@ public abstract class UndirectedHeatBlock extends HeatConductor{
         int mask = 0;
         for(int d = 0; d < 4; d++){
             Building other = tile.nearbyBuild(d);
-            if(other != null && other.team == tile.team()
-                && canVisuallyConnect(tile, other.tileX(), other.tileY(), other.rotation, other.block)){
+            if(other != null && other.team == tile.team() && canVisuallyConnectBuild(tile, other)){
                 mask |= (1 << d);
             }
         }
@@ -238,7 +283,7 @@ public abstract class UndirectedHeatBlock extends HeatConductor{
             for(int d = 0; d < 4; d++){
                 Building other = tile.nearbyBuild(d);
                 if(other != null && other.team == team
-                    && canVisuallyConnect(tile, other.tileX(), other.tileY(), other.rotation, other.block)
+                    && canVisuallyConnectBuild(tile, other)
                     && isConnectedTo(other)){
                     mask |= (1 << d);
                 }

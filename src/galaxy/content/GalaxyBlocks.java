@@ -845,6 +845,7 @@ public class GalaxyBlocks{
                     glowScale = 7f;
                     glowIntensity = 0.45f;
                 }},
+                new DrawHeatInput("-heat-input"),
                 new DrawHeatRegion("-heat"){{
                     color = Color.valueOf("ff6e30");
                     pulse = 0.25f;
@@ -893,7 +894,7 @@ public class GalaxyBlocks{
                 60f
             );
 
-            drawer = new DrawBlock(){
+            drawer = new DrawMulti(new DrawBlock(){
                 TextureRegion bottom, rotator, main, heat;
                 final Color brightTint = Color.valueOf("fff0c2");
 
@@ -985,7 +986,7 @@ public class GalaxyBlocks{
                         Draw.z(Layer.block);
                     }
                 }
-            };
+            }, new DrawHeatInput("-heat-input"));
         }};
 
         polymerCompressor = new MultiRecipeCrafter("polymer-compressor"){{

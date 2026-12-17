@@ -11,9 +11,17 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ### 1. New Buildings & Thermal Chemistry
 - **2×2 Multi-Recipe Biochemical Plant (`biochemical-plant`)**: `210/s` power, switches between Bio-Gel (`24/s` Ethylene + `2` Spore Pod → `1` / `6.0s`), Thread (`3` Spore Pod → `2` / `1.0s`), and Paper (`2` Spore Pod + `15/s` Water → `2` / `1.33s`), with recipe-tinted diamond chamber and bioluminescent effects.
-- **1×1 Undirected Copper Heat Pipe (`copper-heat-pipe`, Distribution)**: no rotation required, auto-tiling across 6 undirected shapes, tap any node to toggle only its connected sides (saved in worlds/schematics), lossless demand-based heat distribution across Moon, Serpulo, and Erekir.
-- **3×3 Coal Liquefaction Crucible (`coal-liquefaction-crucible`, `HeatCrafter`)**: `12` heat (up to `200%` overheat) + `180/s` power, `4/s` Coal + `6/s` Hydrogen → `9/s` Oil under strict mass & energy conservation (usable on Moon, Serpulo, and Erekir).
-- **3×3 Heated Multi-Recipe Energetic Fuel Blender (`energetic-fuel-blender`, `HeatMultiRecipeCrafter`)**: `8` heat (up to `200%` overheat) + `240/s` power, `2/s` Aluminum + `18/s` Refined Fuel → `18/s` Thermite Fuel, featuring a submerged dark-steel impeller and synchronized center & 4-corner glass working-state visuals.
+
+  ![2×2 Multi-Recipe Biochemical Plant showcasing all 3 production lines](docs/releases/v2.1.14/01-biochemical-plant.jpg)
+
+- **1×1 Undirected Copper Heat Pipe (`copper-heat-pipe`, Distribution)**: no rotation required, auto-tiling across 6 undirected shapes, tap any node to toggle only its connected sides (saved in worlds/schematics), universally connects to vanilla and modded heat consumers/producers with lossless demand-based distribution across Moon, Serpulo, and Erekir.
+- **3×3 Coal Liquefaction Crucible (`coal-liquefaction-crucible`, `HeatCrafter`)**: `12` heat (up to `200%` overheat) + `180/s` power, `4/s` Coal + `6/s` Hydrogen → `9/s` Oil, with vanilla-style directional side heat-input glow.
+
+  ![Copper Heat Pipe feeding 3×3 Coal Liquefaction Crucible producing synthetic Oil](docs/releases/v2.1.14/02-coal-liquefaction-crucible.jpg)
+
+- **3×3 Heated Multi-Recipe Energetic Fuel Blender (`energetic-fuel-blender`, `HeatMultiRecipeCrafter`)**: `8` heat (up to `200%` overheat) + `240/s` power, `2/s` Aluminum + `18/s` Refined Fuel → `18/s` Thermite Fuel, featuring a submerged dark-steel impeller, synchronized center & 4-corner glass working-state visuals, and directional side heat-input glow.
+
+  ![Copper Heat Pipe feeding 3×3 Energetic Fuel Blender producing Thermite Fuel](docs/releases/v2.1.14/03-energetic-fuel-blender.jpg)
 
 ### 2. New Resources, Fluids & Units
 - **Bio-Gel (`bio-gel`)**: boosts vanilla Cultivator (`cultivator`) efficiency by `+240%` for `10s` per unit while keeping full save/schematic compatibility.
@@ -23,6 +31,8 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
   - **Psionic Dagger (`psionic-dagger`)**: `300 HP`, `3` armor, `0.78` speed, `18` dmg (`228f` range), built in Ground Factory with `6/s` Psionic Fluid;
   - **Psionic Fortress (`psionic-fortress`)**: `1,980 HP`, `16` armor, `0.66` speed, `40+152` splash (`360f` range), upgraded via Multiplicative Reconstructor (`3` Psionic Modules);
   - **Psionic Reign (`psionic-reign`)**: `57,600 HP`, `54` armor, `0.62` speed, `168` main dmg splitting into `5×36` frags (`297f` range), upgraded via Tetrative Reconstructor (`120` Psionic Modules).
+
+  ![Psionic Reign firing piercing cyan-blue bolts and splitting fragments in combat](docs/releases/v2.1.14/04-psionic-reign-combat.jpg)
 
 ### 3. Tech Tree, UI & Planetary Integration
 - **Tech Tree Recipe Branch (`Recipe Research`)**: added as the 7th trunk governing multi-recipe factories — campaign mode starts with basic starter recipes only while 8 advanced recipes unlock via tech research; custom & sandbox modes unlock all recipes by default.
