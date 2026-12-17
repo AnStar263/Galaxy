@@ -521,6 +521,7 @@ public class GalaxyTurrets{
             shootSoundVolume = 0.55f;
             ammo(
                 GalaxyLiquids.fuel, GalaxyBullets.cinderFuel,
+                GalaxyLiquids.thermiteFuel, GalaxyBullets.cinderThermiteFuel,
                 Liquids.slag, GalaxyBullets.cinderSlag
             );
         }};

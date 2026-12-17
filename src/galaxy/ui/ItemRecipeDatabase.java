@@ -185,6 +185,7 @@ public class ItemRecipeDatabase{
                 e.liquidInputs = liqIn;
             }
             e.itemOutputs = rec.outputs != null ? rec.outputs : ItemStack.empty;
+            e.liquidOutputs = rec.liquidOutputs != null ? rec.liquidOutputs : LiquidStack.empty;
             e.craftTime = rec.craftTime;
             e.recipeUnlock = rec.unlock;
             registerEntry(e);

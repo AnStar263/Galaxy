@@ -7,6 +7,7 @@ import mindustry.type.*;
 public class GalaxyLiquids{
     public static Liquid
         fuel,
+        thermiteFuel,
         ethylene,
         psionicFluid;
 
@@ -18,6 +19,17 @@ public class GalaxyLiquids{
             flammability = 2f;
             heatCapacity = 0.5f;
             effect = StatusEffects.melting;
+        }};
+
+        thermiteFuel = new Liquid("thermite-fuel", Color.valueOf("ff6438")){{
+            barColor = Color.valueOf("ff795e");
+            temperature = 0.85f;
+            viscosity = 0.72f;
+            flammability = 3.2f;
+            explosiveness = 0.45f;
+            heatCapacity = 0.4f;
+            effect = StatusEffects.melting;
+            lightColor = Color.valueOf("ff8c42").a(0.55f);
         }};
 
         ethylene = new Liquid("ethylene", Color.valueOf("c5e87a")){{

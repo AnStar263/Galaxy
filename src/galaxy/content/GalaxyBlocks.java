@@ -80,7 +80,6 @@ public class GalaxyBlocks{
         steelSmelter,
         stampingPress,
         highSpeedStampingPress,
-        aluminumCanFactory,
         waferSlicer,
         lithographyMachine,
         alloyRecombiner,
@@ -89,6 +88,8 @@ public class GalaxyBlocks{
         steelCableFoundry,
         compositeFabricWeaver,
         catalyticRefinery,
+        coalLiquefactionCrucible,
+        energeticFuelBlender,
         polymerCompressor,
         biochemicalPlant,
         ultimateInjector,
@@ -458,23 +459,7 @@ public class GalaxyBlocks{
             addRecipe(with(GalaxyItems.steelPlate, 2, Items.surgeAlloy, 1), new ItemStack(GalaxyItems.denseSteelPlate, 2), 90f);
         }};
 
-        aluminumCanFactory = new GenericCrafter("aluminum-can-factory"){{
-            requirements(Category.crafting, with(
-                Items.copper, 25,
-                GalaxyItems.aluminum, 25,
-                GalaxyItems.steel, 25,
-                Items.graphite, 25
-            ));
-            health = 310;
-            size = 2;
-            itemCapacity = 12;
-            craftTime = 60f;
-            updateEffect = Fx.smeltsmoke;
-            drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(3f);
-            consumeItem(GalaxyItems.aluminum, 2);
-            outputItem = new ItemStack(GalaxyItems.aluminumCan, 1);
-        }};
+        // Temporarily removed: aluminumCanFactory (sprite assets preserved)
 
         waferSlicer = new GenericCrafter("wafer-slicer"){{
             requirements(Category.crafting, with(
@@ -805,6 +790,203 @@ public class GalaxyBlocks{
             }
         }
         };
+
+        // ============================================================
+        // Coal Liquefaction Crucible (3x3 HeatCrafter)
+        // Mass & energy conservation verified against ALL vanilla & mod recipes:
+        //   Input:  4/s Coal (2 per 0.5s) + 6/s Hydrogen (1x vanilla Electrolyzer)
+        //           + 12 Heat (via Copper Heat Pipe / heaters) + 180/s Power
+        //   Output: 9/s Oil (4x crucibles = 36/s Oil = 1x Catalytic Refinery)
+        //   Conservation checks:
+        //     - vs Coal Centrifuge (3 Oil -> 1 Coal): 9/s Oil -> 3/s Coal < 4/s input (-25% net loss)
+        //     - vs Catalytic Refinery (36/s Oil -> 2/s Coal): 16/s Coal in -> 2/s Coal back (-14/s net)
+        //     - vs Electrolyzer + Electric Heater + Refinery + Fuel Gen:
+        //         3040/s total power consumed > 2812.5/s fuel power generated (no power loop)
+        // ============================================================
+        coalLiquefactionCrucible = new HeatCrafter("coal-liquefaction-crucible"){{
+            requirements(Category.crafting, with(
+                Items.graphite, 65,
+                Items.silicon, 70,
+                Items.metaglass, 60,
+                GalaxyItems.steelPlate, 55,
+                GalaxyItems.bronzePlate, 40
+            ));
+            size = 3;
+            health = 720;
+            craftTime = 30f;
+            itemCapacity = 24;
+            liquidCapacity = 60f;
+            hasItems = true;
+            hasLiquids = true;
+            hasPower = true;
+            heatRequirement = 12f;
+            overheatScale = 0.5f;
+            maxEfficiency = 2f;
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.08f;
+            craftEffect = Fx.coalSmeltsmoke;
+            updateEffect = Fx.smeltsmoke;
+            updateEffectChance = 0.08f;
+
+            consumePower(3f);
+            consumeItem(Items.coal, 2);
+            consumeLiquid(Liquids.hydrogen, 6f / 60f);
+
+            outputLiquid = new LiquidStack(Liquids.oil, 9f / 60f);
+
+            drawer = new DrawMulti(
+                new DrawRegion("-bottom"),
+                new DrawLiquidTile(Liquids.hydrogen, 5.2f){{ alpha = 0.85f; }},
+                new DrawLiquidRegion(Liquids.oil),
+                new DrawDefault(),
+                new DrawGlowRegion("-top"){{
+                    color = Color.white;
+                    alpha = 0.85f;
+                    glowScale = 7f;
+                    glowIntensity = 0.45f;
+                }},
+                new DrawHeatRegion("-heat"){{
+                    color = Color.valueOf("ff6e30");
+                    pulse = 0.25f;
+                    pulseScl = 10f;
+                }}
+            );
+        }};
+
+        // ============================================================
+        // Energetic Fuel Blender (3x3 HeatMultiRecipeCrafter)
+        // Currently holds 1 starter recipe (reserved for future energetic fuels):
+        //   2 Aluminum / 1.0s + 18/s Refined Fuel + 8 Heat -> 18/s Thermite Fuel
+        // Center chamber & all 4 corner angled glass windows share the same
+        // live working-state liquid & pulse layer underneath the main shell.
+        // ============================================================
+        energeticFuelBlender = new HeatMultiRecipeCrafter("energetic-fuel-blender"){{
+            requirements(Category.crafting, with(
+                Items.metaglass, 65,
+                Items.silicon, 60,
+                Items.titanium, 70,
+                GalaxyItems.steelPlate, 55,
+                GalaxyItems.bronzePlate, 45
+            ));
+            size = 3;
+            health = 700;
+            itemCapacity = 24;
+            liquidCapacity = 80f;
+            hasPower = true;
+            hasItems = true;
+            hasLiquids = true;
+            heatRequirement = 8f;
+            overheatScale = 0.5f;
+            maxEfficiency = 2f;
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.08f;
+            craftEffect = Fx.none;
+            updateEffect = Fx.smeltsmoke;
+            updateEffectChance = 0.06f;
+
+            consumePower(4f);
+            // Recipe 0: 2 Aluminum (2/s) + 18/s Refined Fuel -> 18/s Thermite Fuel (1.0s)
+            addRecipe(
+                with(GalaxyItems.aluminum, 2),
+                LiquidStack.with(GalaxyLiquids.fuel, 18f / 60f),
+                new LiquidStack(GalaxyLiquids.thermiteFuel, 18f / 60f),
+                60f
+            );
+
+            drawer = new DrawBlock(){
+                TextureRegion bottom, rotator, main, heat;
+                final Color brightTint = Color.valueOf("fff0c2");
+
+                @Override
+                public void load(Block block){
+                    bottom = Core.atlas.find(block.name + "-bottom");
+                    rotator = Core.atlas.find(block.name + "-rotator");
+                    main = Core.atlas.find(block.name);
+                    heat = Core.atlas.find(block.name + "-heat");
+                }
+
+                @Override
+                public TextureRegion[] icons(Block block){
+                    return new TextureRegion[]{bottom, rotator, main};
+                }
+
+                @Override
+                public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
+                    float px = plan.drawx(), py = plan.drawy();
+                    if(bottom != null && bottom.found()) Draw.rect(bottom, px, py);
+                    if(rotator != null && rotator.found()) Draw.rect(rotator, px, py);
+                    if(main != null && main.found()) Draw.rect(main, px, py);
+                }
+
+                @Override
+                public void draw(Building build){
+                    float bx = build.x, by = build.y;
+                    if(bottom != null && bottom.found()) Draw.rect(bottom, bx, by);
+
+                    // 1. Submerged dark-steel impeller rotates ON the chamber floor, underneath the liquid & glass dome
+                    if(rotator != null && rotator.found()){
+                        Draw.rect(rotator, bx, by, build.totalProgress() * 3.8f);
+                    }
+
+                    // Resolve active recipe output liquid (defaults to Thermite Fuel)
+                    Liquid outLiq = GalaxyLiquids.thermiteFuel;
+                    if(build instanceof MultiRecipeCrafter.MultiRecipeCrafterBuild mb){
+                        MultiRecipeCrafter.Recipe r = mb.currentRecipe();
+                        if(r.liquidOutputs.length > 0 && r.liquidOutputs[0].liquid != null){
+                            outLiq = r.liquidOutputs[0].liquid;
+                        }
+                    }
+
+                    float w = Mathf.clamp(build.warmup(), 0f, 1f);
+                    float fill = build.liquids != null ? Mathf.clamp(build.liquids.get(outLiq) / build.block.liquidCapacity, 0f, 1f) : 0f;
+                    float inFill = build.liquids != null ? Mathf.clamp(build.liquids.get(GalaxyLiquids.fuel) / build.block.liquidCapacity, 0f, 1f) : 0f;
+                    float visualFill = Math.max(fill, Math.max(inFill * 0.45f, w * 0.85f));
+                    float pulse = 0.5f + 0.5f * Mathf.sin(Time.time * 0.14f + build.id * 1.7f);
+
+                    // 2. Semi-transparent liquid & working-state pulse layer drawn OVER the rotator (submerging it)
+                    //    while spanning BOTH center circle and all 4 corner glass windows simultaneously
+                    if(visualFill > 0.01f){
+                        mindustry.world.blocks.liquid.LiquidBlock.drawTiledFrames(
+                            size, bx, by, 2.0f, outLiq, visualFill * (0.24f + 0.38f * w)
+                        );
+                    }
+                    if(w > 0.01f){
+                        float span = size * mindustry.Vars.tilesize - 4.0f;
+                        Tmp.c1.set(outLiq.color).lerp(brightTint, 0.22f + 0.14f * pulse);
+                        Draw.color(Tmp.c1, w * (0.20f + 0.10f * pulse));
+                        Fill.rect(bx, by, span, span);
+
+                        // Subtle additive energetic glow inside center and all 4 corner glass windows simultaneously
+                        Draw.blend(Blending.additive);
+                        Draw.color(Tmp.c1, w * (0.16f + 0.09f * pulse));
+                        Fill.rect(bx, by, span, span);
+                        Draw.blend();
+                        Draw.color();
+                    }
+
+                    // 3. Main 96x96 hull with 2px inner window shadow + translucent glass glaze & specular glare on top
+                    if(main != null && main.found()){
+                        Draw.rect(main, bx, by);
+                    }
+
+                    // 4. Top additive energetic halo across center ring, manifolds, and all 4 corner glass frames
+                    float heatFrac = (build instanceof HeatMultiRecipeCrafter.HeatMultiRecipeCrafterBuild hb && hb.heatRequirement() > 0f)
+                        ? Mathf.clamp(hb.heat / hb.heatRequirement(), 0f, 1f) : 0f;
+                    float glowStrength = Math.max(w, heatFrac * 0.65f);
+                    if(glowStrength > 0.01f && heat != null && heat.found()){
+                        Draw.z(Layer.blockAdditive);
+                        Draw.blend(Blending.additive);
+                        Tmp.c1.set(outLiq.color).lerp(brightTint, 0.25f * pulse);
+                        Draw.color(Tmp.c1, glowStrength * (0.68f + 0.18f * pulse));
+                        Draw.rect(heat, bx, by);
+                        Draw.blend();
+                        Draw.color();
+                        Drawf.light(bx, by, 28f * glowStrength, outLiq.color, 0.55f * glowStrength);
+                        Draw.z(Layer.block);
+                    }
+                }
+            };
+        }};
 
         polymerCompressor = new MultiRecipeCrafter("polymer-compressor"){{
             requirements(Category.crafting, with(

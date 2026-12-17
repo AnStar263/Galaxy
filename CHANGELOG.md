@@ -7,41 +7,31 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
-## [V2.1.14] - 2026-12-15
+## [V2.1.14] - 2026-12-17
 
-### Added & Consolidated
-- **Added 2×2 Multi-Recipe Biochemical Plant (`biochemical-plant`) and Bio-Gel (`bio-gel`) Item**:
-  - Consumes `210/s` power on the `MultiRecipeCrafter` architecture, integrating 3 selectable recipes:
-    - **`24/s` Ethylene + `2` Spore Pod → `1` Bio-Gel (`6.0s`)**;
-    - **`3` Spore Pod → `2` Thread (`1.0s`)**;
-    - **`2` Spore Pod + `15/s` Water → `2` Paper (`1.33s`)**;
-  - Split the `64×64` sprite into a bio-chamber floor (`-bottom`) and cutout glass-glare overlay (`-top`), animating a breathing recipe-tinted diamond chamber (emerald / fibrous sage / aqua pulp), 3 orbiting violet spore nuclei, staggered peristaltic corner domes, and bioluminescent cellular bubble/harvest effects.
-- **Vanilla Cultivator (`cultivator`) Bio-Gel +240% Booster Integration**:
-  - Feeding **Bio-Gel (`bio-gel`)** into a vanilla Cultivator acts as an optional booster granting **`+240%` efficiency** (`10` seconds per Bio-Gel, with bioluminescent boost particles and live efficiency bar display) while preserving 100% vanilla save and schematic compatibility.
-- **Added 3 Taiyin Psionic-Reinforced Vanilla Mechs (Psionic Cyan-Blue Recolor + Custom Psionic Projectile FX)**:
-  - Recolored all warm amber accents/shadows on vanilla Dagger, Fortress, and Reign (body, weapons, and wrecks) to Taiyin psionic cyan-blue (`#5ea8d6`–`#b1eaff`, preserving steel plating and team `-cell` overlays), boosted stats by `+50%` to `+150%`, and integrated into the Moon tech tree and Ground Factory upgrade line:
-  - **Psionic Dagger (`psionic-dagger`)**: `300 HP` (`+100%`), `3` armor, `0.78` speed (`+56%`), `18` dmg (`+100%`) psionic bolts (`228f` range / `+52%`, `11f` reload), built in Ground Factory (`15` Silicon + `10` Steel Plate + `6/s` Psionic Fluid, `120` total);
-  - **Psionic Fortress (`psionic-fortress`)**: `1,980 HP` (`+120%`), `16` armor (`+78%`), `0.66` speed (`+53%`), `40` direct + `152` splash dmg (`+90%`, `54f` radius / `+54%`, `360f` range / `+50%`), upgraded from Psionic Dagger via Multiplicative Reconstructor (`140` Silicon + `90` Titanium + `45` Dense Steel Plate + `3` Psionic Module);
-  - **Psionic Reign (`psionic-reign`)**: `57,600 HP` (`+140%`), `54` armor (`+80%`), `0.62` speed (`+55%`), `168` main dmg (`+110%`, `15` pierce + `40` splash, `297f` range / `+52%`) splitting into `5`× `36`-dmg piercing shards (`+67%`), upgraded from Psionic Fortress via Tetrative Reconstructor (`900` Silicon + `600` Plastanium + `450` Surge Alloy + `180` Dense Steel Plate + `120` Psionic Module).
-- **Added Per-Planet Filter Bar to Build Menu (`GalaxyPlacementFragment`)**:
-  - Added a vertical planet filter column on the far left of the HUD placement menu: first button shows **All** (`@all`), followed by active planets containing unlocked blocks (automatically separating Serpulo, Taiyin/Moon, Erekir, and any third-party planet mods by their native `TechTree` and `shownPlanets`);
-  - Dynamically updates empty category indicators on the right and automatically switches back to All when picking a block from another planet.
-- **Full Cross-Planet Content Support on Taiyin / Moon (Including Erekir)**:
-  - Enabled all planet items, liquids, blocks, and units (Serpulo, Erekir, and third-party planet mods) on Taiyin maps during `Mod.init()` and added `Env.spores | Env.groundOil` to Moon's `defaultEnv`, allowing full cross-planet tech usage on all 3 Taiyin maps while keeping Moon's database tab clean and universal sandbox sources untouched.
-- **Added 1×1 Undirected Copper Heat Pipe (`copper-heat-pipe`) under Distribution**:
-  - Fully **undirected** (no rotation or directional arrows), auto-tiling across 6 undirected shapes (isolated, dead-end cap, straight, corner, T-junction, cross); **tapping any node opens a compact direction toggle popup showing only currently connected sides**, allowing instant disconnect/reconnect saved in worlds and schematics;
-  - The network solver aggregates all connected heat producers and **distributes heat proportionally with zero loss exclusively to enabled heat consumers** (wasting zero heat on empty or dead-end branches); usable on Moon, Serpulo, and Erekir.
-- **Added Polyethylene Insulation Plate (`polyethylene-insulation-plate`) Item**:
-  - Added a 3rd recipe to the 3×3 **Polymer Compressor (`polymer-compressor`)**: **`12/s` Ethylene + `2` Coal + `2` Aluminum → `2` Polyethylene Insulation Plate (`1.5s`)**, integrated into the Ethylene tech tree branch.
-- **Added Tech Tree Recipe Research Branch (`Recipe Research`, Campaign-Only Multi-Recipe Unlocks)**:
-  - Added a dedicated 7th tech-tree trunk (`Recipe Research`) governing additional recipes on `MultiRecipeCrafter` facilities (**Smelter**, **Stamping Press**, **Biochemical Plant**, and **Polymer Compressor**);
-  - In **campaign mode**, each multi-recipe factory starts with only its starter recipe unlocked (`2 Iron → 1 Steel`, `2 Steel → 1 Steel Plate`, `3 Spore Pod → 2 Thread`, `2 Iron + Ethylene → 2 Plastanium`, and `Dense Steel Plate`), while the remaining 8 advanced recipes appear locked with lock icons and research prompts until unlocked via the tech tree (and blueprints/configs cannot bypass locks);
-  - In **custom, sandbox, and non-campaign modes**, all recipes remain unlocked by default.
-- **Redrew 3×3 Ilmenite Reducer (`ilmenite-reducer`) Sprites**:
-  - Reworked the 96×96 hull, 4-blade reduction impeller (`-rotator`), and crisp pixel-art thermal/titanium additive glow (`-glow`) using official Mindustry Wiki palettes and 60/20/20 vanilla factory shading with 4 diagonal water sight-windows.
+### 1. New Buildings & Thermal Chemistry
+- **2×2 Multi-Recipe Biochemical Plant (`biochemical-plant`)**: `210/s` power, switches between Bio-Gel (`24/s` Ethylene + `2` Spore Pod → `1` / `6.0s`), Thread (`3` Spore Pod → `2` / `1.0s`), and Paper (`2` Spore Pod + `15/s` Water → `2` / `1.33s`), with recipe-tinted diamond chamber and bioluminescent effects.
+- **1×1 Undirected Copper Heat Pipe (`copper-heat-pipe`, Distribution)**: no rotation required, auto-tiling across 6 undirected shapes, tap any node to toggle only its connected sides (saved in worlds/schematics), lossless demand-based heat distribution across Moon, Serpulo, and Erekir.
+- **3×3 Coal Liquefaction Crucible (`coal-liquefaction-crucible`, `HeatCrafter`)**: `12` heat (up to `200%` overheat) + `180/s` power, `4/s` Coal + `6/s` Hydrogen → `9/s` Oil under strict mass & energy conservation (usable on Moon, Serpulo, and Erekir).
+- **3×3 Heated Multi-Recipe Energetic Fuel Blender (`energetic-fuel-blender`, `HeatMultiRecipeCrafter`)**: `8` heat (up to `200%` overheat) + `240/s` power, `2/s` Aluminum + `18/s` Refined Fuel → `18/s` Thermite Fuel, featuring a submerged dark-steel impeller and synchronized center & 4-corner glass working-state visuals.
 
-### Removed
-- **Removed Web Weaver (`web-weaver`), Paper Mill (`paper-mill`), and Oxygen Generator (`oxygen-generator`)** (preserving all `web-weaver*.png`, `paper-mill*.png`, and `oxygen-generator*.png` sprite assets); **Thread (`thread`)** and **Paper (`paper`)** production has been consolidated into the **Biochemical Plant (`biochemical-plant`)**, with the Serpulo/Moon tech tree adjusted accordingly.
+### 2. New Resources, Fluids & Units
+- **Bio-Gel (`bio-gel`)**: boosts vanilla Cultivator (`cultivator`) efficiency by `+240%` for `10s` per unit while keeping full save/schematic compatibility.
+- **Polyethylene Insulation Plate (`polyethylene-insulation-plate`)**: added as the 3rd recipe on Polymer Compressor (`12/s` Ethylene + `2` Coal + `2` Aluminum → `2` / `1.5s`).
+- **Thermite Fuel (`thermite-fuel`)**: added as Cinder turret's upgraded ammo (~`+60%` over Refined Fuel: `22.5` direct dmg, `0.72` knockback, `12.8s` white-hot fire patch dealing `19.5`/`13` tick dmg + `9.6s` burning / `2.4s` melting).
+- **3 Taiyin Psionic-Reinforced Mechs** (psionic cyan-blue recolor + custom projectile FX):
+  - **Psionic Dagger (`psionic-dagger`)**: `300 HP`, `3` armor, `0.78` speed, `18` dmg (`228f` range), built in Ground Factory with `6/s` Psionic Fluid;
+  - **Psionic Fortress (`psionic-fortress`)**: `1,980 HP`, `16` armor, `0.66` speed, `40+152` splash (`360f` range), upgraded via Multiplicative Reconstructor (`3` Psionic Modules);
+  - **Psionic Reign (`psionic-reign`)**: `57,600 HP`, `54` armor, `0.62` speed, `168` main dmg splitting into `5×36` frags (`297f` range), upgraded via Tetrative Reconstructor (`120` Psionic Modules).
+
+### 3. Tech Tree, UI & Planetary Integration
+- **Tech Tree Recipe Branch (`Recipe Research`)**: added as the 7th trunk governing multi-recipe factories — campaign mode starts with basic starter recipes only while 8 advanced recipes unlock via tech research; custom & sandbox modes unlock all recipes by default.
+- **Build Menu Per-Planet Filter Bar & Cross-Planet Moon Support**: added a left vertical planet filter bar (`GalaxyPlacementFragment`) and enabled all planet items, liquids, blocks, and units (including Erekir) on Taiyin maps.
+- **In-Game Changelog Mobile Wrap Fix**: disabled horizontal overflow in `ChangelogBlock` and bound text column widths dynamically so mobile screens wrap cleanly without clipping text or icons.
+
+### 4. Visuals & Removed
+- **Redrew 3×3 Ilmenite Reducer (`ilmenite-reducer`)**: reworked hull, 4-blade impeller (`-rotator`), and pixel-art dual-tone glow (`-glow`) to official Mindustry Wiki & vanilla 96×96 factory standards.
+- **Removed**: removed Web Weaver (`web-weaver`), Paper Mill (`paper-mill`), and Oxygen Generator (`oxygen-generator`), and temporarily removed Aluminum Can Factory (`aluminum-can-factory`), Aluminum Can (`aluminum-can`), and Oxygen Tank (`oxygen-tank`) (all sprite assets preserved).
 
 ---
 

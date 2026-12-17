@@ -2,6 +2,7 @@ package galaxy.world.blocks.effect;
 
 import arc.*;
 import arc.graphics.*;
+import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import galaxy.graphics.*;
 import mindustry.*;
@@ -32,48 +33,58 @@ public class ChangelogBlock extends Block{
             BaseDialog dialog = new BaseDialog(Core.bundle.get("galaxy.changelog.title"));
             dialog.addCloseButton();
 
+            float availW = Core.graphics.getWidth() / Scl.scl() - 48f;
+            float paneW = Math.max(280f, Math.min(availW, Vars.mobile ? 520f : 660f));
+            float iconSize = Vars.mobile ? 52f : 68f;
+            float dividerW = Math.max(220f, paneW - 36f);
+            float textW = Math.max(160f, dividerW - iconSize - 14f);
+
             Color c = GalaxyFx.goldLight;
-            dialog.cont.pane(table -> {
-                table.margin(12f).top();
-                addEntry(table, c, "v2114", "galaxy-biochemical-plant");
-                addEntry(table, c, "v2113", "galaxy-liquid-distribution-tower");
-                addEntry(table, c, "v2112", "galaxy-adaptive-armor-wall");
-                addEntry(table, c, "v2111", "item-source");
-                addEntry(table, c, "v2110", "galaxy-lithography-machine");
-                addEntry(table, c, "v219", "galaxy-changelog-database");
-                addEntry(table, c, "v218", "galaxy-steel-smelter");
-                addEntry(table, c, "v217", "galaxy-moon-crater1");
-                addEntry(table, c, "v216", "galaxy-ilmenite");
-                addEntry(table, c, "v215", "water-extractor");
-                addEntry(table, c, "v214", "galaxy-steel-drill");
-                addEntry(table, c, "v213", "galaxy-ilmenite-reducer");
-                addEntry(table, c, "v212", "galaxy-ultimate-solar-panel");
-                addEntry(table, c, "v211", "galaxy-changelog-database");
-                addEntry(table, c, "v210", "galaxy-psionic-pool1");
-                addEntry(table, c, "v20x", "galaxy-ultimate-injector");
-                addEntry(table, c, "v200", "galaxy-heavy-steel-core");
-                addEntry(table, c, "legacy1", "galaxy-polaris");
-                addEntry(table, c, "legacy2", "galaxy-bronze-plate");
-                addEntry(table, c, "legacy3", "galaxy-changelog-database");
-                addEntry(table, c, "legacy4", "galaxy-lightning-counter-wall");
-                addEntry(table, c, "legacy5", "galaxy-u5c-beam");
-                addEntry(table, c, "legacy6", "galaxy-eradicator");
-            }).width(Vars.mobile ? 440f : 560f);
+            ScrollPane pane = dialog.cont.pane(table -> {
+                table.margin(10f, 12f, 10f, 18f).top().left();
+                addEntry(table, c, "v2114", "galaxy-biochemical-plant", textW, iconSize, dividerW);
+                addEntry(table, c, "v2113", "galaxy-liquid-distribution-tower", textW, iconSize, dividerW);
+                addEntry(table, c, "v2112", "galaxy-adaptive-armor-wall", textW, iconSize, dividerW);
+                addEntry(table, c, "v2111", "item-source", textW, iconSize, dividerW);
+                addEntry(table, c, "v2110", "galaxy-lithography-machine", textW, iconSize, dividerW);
+                addEntry(table, c, "v219", "galaxy-changelog-database", textW, iconSize, dividerW);
+                addEntry(table, c, "v218", "galaxy-steel-smelter", textW, iconSize, dividerW);
+                addEntry(table, c, "v217", "galaxy-moon-crater1", textW, iconSize, dividerW);
+                addEntry(table, c, "v216", "galaxy-ilmenite", textW, iconSize, dividerW);
+                addEntry(table, c, "v215", "water-extractor", textW, iconSize, dividerW);
+                addEntry(table, c, "v214", "galaxy-steel-drill", textW, iconSize, dividerW);
+                addEntry(table, c, "v213", "galaxy-ilmenite-reducer", textW, iconSize, dividerW);
+                addEntry(table, c, "v212", "galaxy-ultimate-solar-panel", textW, iconSize, dividerW);
+                addEntry(table, c, "v211", "galaxy-changelog-database", textW, iconSize, dividerW);
+                addEntry(table, c, "v210", "galaxy-psionic-pool1", textW, iconSize, dividerW);
+                addEntry(table, c, "v20x", "galaxy-ultimate-injector", textW, iconSize, dividerW);
+                addEntry(table, c, "v200", "galaxy-heavy-steel-core", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy1", "galaxy-polaris", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy2", "galaxy-bronze-plate", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy3", "galaxy-changelog-database", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy4", "galaxy-lightning-counter-wall", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy5", "galaxy-u5c-beam", textW, iconSize, dividerW);
+                addEntry(table, c, "legacy6", "galaxy-eradicator", textW, iconSize, dividerW);
+            }).width(paneW).growY().get();
+            pane.setScrollingDisabled(true, false);
 
             dialog.show();
         }
 
-        private void addEntry(Table table, Color color, String key, String spriteName){
+        private void addEntry(Table table, Color color, String key, String spriteName, float textW, float iconSize, float dividerW){
             String title = Core.bundle.get("galaxy.changelog." + key + ".title");
             String desc = Core.bundle.get("galaxy.changelog." + key + ".desc");
+            boolean hasIcon = Core.atlas.has(spriteName);
+            float colW = hasIcon ? textW : dividerW;
+
             table.table(row -> {
-                row.left();
-                row.add(title + "\n" + desc).color(color).wrap().growX().left();
-                if(Core.atlas.has(spriteName)){
-                    row.image(Core.atlas.find(spriteName)).size(72f).padLeft(10f);
+                row.left().top();
+                row.add(title + "\n" + desc).color(color).width(colW).wrap().left().top();
+                if(hasIcon){
+                    row.image(Core.atlas.find(spriteName)).size(iconSize).padLeft(10f).top();
                 }
-            }).growX().padBottom(8f).row();
-            table.image().growX().height(2f).color(color).padBottom(10f).row();
+            }).width(dividerW).left().padBottom(8f).row();
+            table.image().width(dividerW).height(2f).color(color).left().padBottom(10f).row();
         }
     }
 }

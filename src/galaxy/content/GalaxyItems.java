@@ -10,8 +10,6 @@ public class GalaxyItems{
         steelPlate,
         denseSteelPlate,
         aluminum,
-        aluminumCan,
-        oxygenTank,
         tin,
         tinPlate,
         bronze,
@@ -57,13 +55,7 @@ public class GalaxyItems{
             cost = 0.9f;
         }};
 
-        aluminumCan = new Item("aluminum-can", Color.valueOf("ffffff")){{
-            cost = 1.0f;
-        }};
-
-        oxygenTank = new Item("oxygen-tank", Color.valueOf("b8f0ff")){{
-            cost = 1.2f;
-        }};
+        // Temporarily removed: aluminumCan & oxygenTank (sprite assets preserved)
 
         tin = new Item("tin", Color.valueOf("e0e0e0")){{
             hardness = 2;

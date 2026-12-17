@@ -44,6 +44,8 @@ public class GalaxyBullets{
         salvoIron,
         cinderFirePatch,
         cinderFuel,
+        cinderThermitePatch,
+        cinderThermiteFuel,
         cinderSlagPatch,
         cinderSlag;
 
@@ -1166,6 +1168,16 @@ public class GalaxyBullets{
             GalaxyLiquids.fuel, cinderFirePatch,
             14f, 0.45f, 9f, 4.6f, 60f * 6f,
             Color.valueOf("d94e14"), Color.valueOf("f09a28"), Color.valueOf("fff0a0"), Color.valueOf("ff8c28")
+        );
+        // 铝热燃油：在精炼燃油基础上全面提升约 +60%（直伤 22.5、击退 0.72、12.8s 火海、19.5/13 跳伤、9.6s 燃烧 + 2.4s 熔融）
+        cinderThermitePatch = createCinderFirePatch(
+            768f, 19.5f, 13f, 288f, 144f,
+            Color.valueOf("b52212"), Color.valueOf("ff5e2e"), Color.valueOf("fff7d6"), Color.valueOf("ff6e38")
+        );
+        cinderThermiteFuel = createCinderLiquidBullet(
+            GalaxyLiquids.thermiteFuel, cinderThermitePatch,
+            22.5f, 0.72f, 11f, 5.2f, 60f * 9.6f,
+            Color.valueOf("c92d14"), Color.valueOf("ff6f3c"), Color.valueOf("fffbe6"), Color.valueOf("ff7842")
         );
 
         cinderSlagPatch = createCinderFirePatch(

@@ -50,7 +50,6 @@ public class GalaxyTechTree{
                             node(GalaxyBlocks.smallBatteryCharger, () -> {});
                         });
                     });
-                    node(GalaxyBlocks.aluminumCanFactory, () -> {});
                     node(GalaxyBlocks.alloyRecombiner, () -> {});
                     node(GalaxyBlocks.biochemicalPlant, () -> {
                         node(GalaxyBlocks.steelCableFoundry, () -> {});
@@ -63,6 +62,8 @@ public class GalaxyTechTree{
                         });
                     });
                     node(GalaxyBlocks.catalyticRefinery, () -> {
+                        node(GalaxyBlocks.coalLiquefactionCrucible, () -> {});
+                        node(GalaxyBlocks.energeticFuelBlender, () -> {});
                         node(GalaxyBlocks.polymerCompressor, () -> {});
                     });
                     node(GalaxyBlocks.ilmeniteReducer, () -> {});
@@ -151,11 +152,7 @@ public class GalaxyTechTree{
                 });
 
                 // Non-Ferrous Metals & Lunar Minerals
-                nodeProduce(GalaxyItems.aluminum, () -> {
-                    nodeProduce(GalaxyItems.aluminumCan, () -> {
-                        nodeProduce(GalaxyItems.oxygenTank, () -> {});
-                    });
-                });
+                nodeProduce(GalaxyItems.aluminum, () -> {});
                 nodeProduce(GalaxyItems.tin, () -> {
                     nodeProduce(GalaxyItems.tinPlate, () -> {});
                     nodeProduce(GalaxyItems.bronze, () -> {
@@ -192,6 +189,7 @@ public class GalaxyTechTree{
 
                 // Liquids
                 nodeProduce(GalaxyLiquids.fuel, () -> {
+                    nodeProduce(GalaxyLiquids.thermiteFuel, () -> {});
                     nodeProduce(GalaxyLiquids.ethylene, () -> {
                         nodeProduce(GalaxyItems.plastic, () -> {});
                         nodeProduce(GalaxyItems.bioGel, () -> {});
@@ -318,10 +316,11 @@ public class GalaxyTechTree{
             }
         });
 
-        // Interplanetary logistics pads & Copper Heat Pipe are buildable on ALL planets (Serpulo, Taiyin, Erekir, etc.)
+        // Interplanetary logistics pads, Copper Heat Pipe & Coal Liquefaction Crucible are buildable on ALL planets
         GalaxyBlocks.interplanetaryLaunchPad.shownPlanets.add(Planets.erekir);
         GalaxyBlocks.interplanetaryLandingPad.shownPlanets.add(Planets.erekir);
         GalaxyBlocks.copperHeatPipe.shownPlanets.add(Planets.erekir);
+        GalaxyBlocks.coalLiquefactionCrucible.shownPlanets.add(Planets.erekir);
 
         // Keep ALL vanilla Serpulo blocks, items, liquids, and units available on Taiyin (Moon)
         // (excluding Serpulo SectorPresets so Serpulo campaign sectors never leak onto Moon)

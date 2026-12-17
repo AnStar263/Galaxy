@@ -29,32 +29,40 @@ public class MultiRecipeCrafter extends GenericCrafter{
     public Seq<Recipe> recipes = new Seq<>();
 
     protected boolean hasDynamicLiquids = false;
+    protected boolean hasDynamicLiquidOutputs = false;
+    protected boolean hasAnyItemOutputs = false;
 
     public static class Recipe{
         public final ItemStack[] inputs;
         public final LiquidStack[] liquidInputs;
         public final ItemStack[] outputs;
+        public final LiquidStack[] liquidOutputs;
         public final float craftTime;
         /** Optional campaign-only tech-tree unlock; null means always unlocked by default. */
         public @Nullable RecipeUnlock unlock;
 
-        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, float craftTime){
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, LiquidStack[] liquidOutputs, float craftTime){
             this.inputs = inputs != null ? inputs : ItemStack.empty;
             this.liquidInputs = liquidInputs != null ? liquidInputs : LiquidStack.empty;
             this.outputs = outputs != null ? outputs : ItemStack.empty;
+            this.liquidOutputs = liquidOutputs != null ? liquidOutputs : LiquidStack.empty;
             this.craftTime = craftTime;
         }
 
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, float craftTime){
+            this(inputs, liquidInputs, outputs, LiquidStack.empty, craftTime);
+        }
+
         public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack output, float craftTime){
-            this(inputs, liquidInputs, new ItemStack[]{output}, craftTime);
+            this(inputs, liquidInputs, new ItemStack[]{output}, LiquidStack.empty, craftTime);
         }
 
         public Recipe(ItemStack[] inputs, ItemStack[] outputs, float craftTime){
-            this(inputs, LiquidStack.empty, outputs, craftTime);
+            this(inputs, LiquidStack.empty, outputs, LiquidStack.empty, craftTime);
         }
 
         public Recipe(ItemStack[] inputs, ItemStack output, float craftTime){
-            this(inputs, LiquidStack.empty, new ItemStack[]{output}, craftTime);
+            this(inputs, LiquidStack.empty, new ItemStack[]{output}, LiquidStack.empty, craftTime);
         }
 
         public boolean usesInput(Item item){
@@ -66,6 +74,13 @@ public class MultiRecipeCrafter extends GenericCrafter{
 
         public boolean usesLiquid(Liquid liquid){
             for(LiquidStack s : liquidInputs){
+                if(s.liquid == liquid) return true;
+            }
+            return false;
+        }
+
+        public boolean outputsLiquid(Liquid liquid){
+            for(LiquidStack s : liquidOutputs){
                 if(s.liquid == liquid) return true;
             }
             return false;
@@ -99,6 +114,14 @@ public class MultiRecipeCrafter extends GenericCrafter{
         recipes.add(new Recipe(inputs, liquidInputs, output, craftTime));
     }
 
+    public void addRecipe(ItemStack[] inputs, LiquidStack[] liquidInputs, LiquidStack liquidOutput, float craftTime){
+        recipes.add(new Recipe(inputs, liquidInputs, ItemStack.empty, new LiquidStack[]{liquidOutput}, craftTime));
+    }
+
+    public void addRecipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, LiquidStack[] liquidOutputs, float craftTime){
+        recipes.add(new Recipe(inputs, liquidInputs, outputs, liquidOutputs, craftTime));
+    }
+
     public void bindRecipeUnlock(int index, RecipeUnlock unlock){
         if(index >= 0 && index < recipes.size && unlock != null){
             recipes.get(index).unlock = unlock;
@@ -124,15 +147,33 @@ public class MultiRecipeCrafter extends GenericCrafter{
         }
 
         hasDynamicLiquids = false;
+        hasDynamicLiquidOutputs = false;
+        hasAnyItemOutputs = false;
         for(Recipe r : recipes){
             if(r.liquidInputs.length > 0){
                 hasDynamicLiquids = true;
-                break;
+            }
+            if(r.liquidOutputs.length > 0){
+                hasDynamicLiquidOutputs = true;
+            }
+            if(r.outputs.length > 0){
+                hasAnyItemOutputs = true;
             }
         }
+        if(hasDynamicLiquids || hasDynamicLiquidOutputs){
+            hasLiquids = true;
+        }
+        if(hasDynamicLiquidOutputs){
+            outputsLiquid = true;
+        }
 
-        // Default outputItems/craftTime fallback for vanilla tooling & stats
-        outputItems = recipes.first().outputs;
+        // Default outputItems/outputLiquids/craftTime fallback for vanilla tooling & stats
+        if(recipes.first().outputs.length > 0){
+            outputItems = recipes.first().outputs;
+        }
+        if(recipes.first().liquidOutputs.length > 0){
+            outputLiquids = recipes.first().liquidOutputs;
+        }
         craftTime = recipes.first().craftTime;
 
         // Register dynamic item consumer driven by each building's selected recipe
@@ -241,11 +282,17 @@ public class MultiRecipeCrafter extends GenericCrafter{
     @Override
     public void setBars(){
         super.setBars();
-        if(hasDynamicLiquids){
+        if(hasDynamicLiquids || hasDynamicLiquidOutputs){
             removeBar("liquid");
             Seq<Liquid> seen = new Seq<>();
             for(Recipe r : recipes){
                 for(LiquidStack s : r.liquidInputs){
+                    if(s != null && s.liquid != null && !seen.contains(s.liquid)){
+                        seen.add(s.liquid);
+                        addLiquidBar(s.liquid);
+                    }
+                }
+                for(LiquidStack s : r.liquidOutputs){
                     if(s != null && s.liquid != null && !seen.contains(s.liquid)){
                         seen.add(s.liquid);
                         addLiquidBar(s.liquid);
@@ -292,7 +339,7 @@ public class MultiRecipeCrafter extends GenericCrafter{
 
     @Override
     public boolean outputsItems(){
-        return true;
+        return hasAnyItemOutputs;
     }
 
     /** Renders a crisp item icon with a bottom-right outlined quantity badge. */
@@ -350,12 +397,22 @@ public class MultiRecipeCrafter extends GenericCrafter{
 
         row.image(Icon.rightSmall).color(Pal.accent).size(18f).padLeft(8f).padRight(8f);
 
+        boolean firstOut = true;
         for(int i = 0; i < r.outputs.length; i++){
-            if(i > 0){
+            if(!firstOut){
                 row.add("+").color(Pal.lightishGray).padLeft(5f).padRight(5f);
             }
             ItemStack out = r.outputs[i];
             row.add(buildItemStackIcon(out, iconSize)).size(iconSize);
+            firstOut = false;
+        }
+        for(int i = 0; i < r.liquidOutputs.length; i++){
+            if(!firstOut){
+                row.add("+").color(Pal.lightishGray).padLeft(5f).padRight(5f);
+            }
+            LiquidStack lout = r.liquidOutputs[i];
+            row.add(buildLiquidStackIcon(lout, iconSize)).size(iconSize);
+            firstOut = false;
         }
     }
 
@@ -414,7 +471,36 @@ public class MultiRecipeCrafter extends GenericCrafter{
                     return false;
                 }
             }
+            if(!ignoreLiquidFullness && r.liquidOutputs.length > 0){
+                boolean allFull = true;
+                for(LiquidStack lout : r.liquidOutputs){
+                    if(liquids.get(lout.liquid) < liquidCapacity - 0.001f){
+                        allFull = false;
+                        break;
+                    }
+                }
+                if(allFull){
+                    return false;
+                }
+            }
             return enabled;
+        }
+
+        @Override
+        public float getProgressIncrease(float baseTime){
+            float ed = edelta();
+            if(ed <= 0.000001f) return 0f;
+            Recipe r = currentRecipe();
+            if(ignoreLiquidFullness || r.liquidOutputs.length == 0){
+                return 1f / baseTime * ed;
+            }
+            float scaling = 1f, max = 1f;
+            for(LiquidStack output : r.liquidOutputs){
+                float value = (liquidCapacity - liquids.get(output.liquid)) / (output.amount * ed);
+                scaling = Math.min(scaling, value);
+                max = Math.max(max, value);
+            }
+            return (1f / baseTime * ed) * (dumpExtraLiquid ? Math.min(max, 1f) : Math.max(0f, scaling));
         }
 
         @Override
@@ -424,6 +510,13 @@ public class MultiRecipeCrafter extends GenericCrafter{
             if(efficiency > 0f){
                 progress += getProgressIncrease(r.craftTime);
                 warmup = Mathf.approachDelta(warmup, warmupTarget(), warmupSpeed);
+
+                if(r.liquidOutputs.length > 0){
+                    float inc = getProgressIncrease(1f);
+                    for(LiquidStack lout : r.liquidOutputs){
+                        handleLiquid(this, lout.liquid, Math.min(lout.amount * inc, liquidCapacity - liquids.get(lout.liquid)));
+                    }
+                }
 
                 if(wasVisible && Mathf.chanceDelta(updateEffectChance)){
                     updateEffect.at(x + Mathf.range(size * updateEffectSpread), y + Mathf.range(size * updateEffectSpread));
@@ -460,10 +553,26 @@ public class MultiRecipeCrafter extends GenericCrafter{
 
         @Override
         public void dumpOutputs(){
+            Recipe r = currentRecipe();
+
+            // Continuously output active recipe liquids every frame
+            if(hasDynamicLiquidOutputs && liquids != null){
+                for(LiquidStack lout : r.liquidOutputs){
+                    dumpLiquid(lout.liquid, 2f);
+                }
+                for(int i = 0; i < recipes.size; i++){
+                    Recipe other = recipes.get(i);
+                    for(LiquidStack lout : other.liquidOutputs){
+                        if(!r.outputsLiquid(lout.liquid) && !r.usesLiquid(lout.liquid) && liquids.get(lout.liquid) > 0.001f){
+                            dumpLiquid(lout.liquid, 2f);
+                        }
+                    }
+                }
+            }
+
             if(!timer(timerDump, dumpTime / timeScale)) return;
 
-            Recipe r = currentRecipe();
-            // First dump outputs of the active recipe
+            // First dump item outputs of the active recipe
             for(ItemStack out : r.outputs){
                 int count = Math.max(1, out.amount);
                 for(int i = 0; i < count; i++){
