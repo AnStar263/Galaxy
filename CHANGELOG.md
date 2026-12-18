@@ -9,7 +9,7 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ## [V2.1.15] - 2026-12-19
 
-### 1. DIY Spacecraft, Space View & In-Transit Ambushes
+### 1. DIY Spacecraft, Space View & In-Transit Ambushes (Early WIP - Only Partially Implemented, Do Not Use)
 - **Dockyard Assembly & Campaign-Only Mode**: added 12 modular spacecraft blocks (`spacecraft-dockyard`, `spacecraft-landing-beacon`, `spacecraft-command-t1/t2/t3`, `spacecraft-hull`, `spacecraft-heat-shield`, `spacecraft-fuel-tank`, `spacecraft-cargo-bay`, `spacecraft-chem-thruster`, `spacecraft-rcs-thruster`, `spacecraft-psionic-thruster`) under a scrollable **Rocketry** category tab on the build bar; ships launch vertically, land intact, and can be reused across Campaign missions.
 - **Extended Flights & Live Space View**: increased flight durations (`120s` local / `240s` lunar / `480s` solar / `720s` deep-space, `150s` rescue); players can switch into a dedicated deep-space map view anytime to inspect active ships, drifting starfields, Meltdown-style plasma exhaust plumes, and forward braking jets.
 - **Aerospace Physics & Rescue**: live dry/wet mass, TWR (`>= 1.15`), Tsiolkovsky delta-v, torque balance, and nozzle clearance across Oil, Hydrogen, Refined Fuel, Thermite Fuel, and Psionic Thrusters (`1420s` vac / `360s` atm); unshielded reentry ablates outer modules, low-fuel flights strand at `60%` progress awaiting rescue ships, and Tier-1 modules unlock under `advanced-launch-pad` to gate Taiyin landing.
