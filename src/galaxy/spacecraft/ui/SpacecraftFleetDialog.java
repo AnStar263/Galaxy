@@ -2,6 +2,7 @@ package galaxy.spacecraft.ui;
 
 import arc.*;
 import arc.graphics.*;
+import arc.math.*;
 import arc.math.geom.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
@@ -36,10 +37,12 @@ public class SpacecraftFleetDialog{
             pill.button("", Icon.upOpen, Styles.clearTogglet, SpacecraftFleetDialog::show)
                 .update(b -> {
                     int total = SpacecraftFleetSystem.getFleet().size;
+                    int ambush = SpacecraftFleetSystem.getFleet().count(s -> s.status == SpacecraftInstance.Status.UNDER_ATTACK);
                     int ready = SpacecraftFleetSystem.getFleet().count(s -> s.status == SpacecraftInstance.Status.ORBITING);
                     int sos = SpacecraftFleetSystem.getFleet().count(s -> s.status == SpacecraftInstance.Status.STRANDED);
                     String lbl = tr("galaxy.space.hud.fleet", "Fleet") + ": " + total;
-                    if(sos > 0) lbl += " [scarlet](SOS:" + sos + ")";
+                    if(ambush > 0) lbl += " [scarlet](" + tr("galaxy.space.hud.ambush", "AMBUSH") + ":" + ambush + ")";
+                    else if(sos > 0) lbl += " [scarlet](SOS:" + sos + ")";
                     else if(ready > 0) lbl += " [accent](" + ready + " OK)";
                     b.setText(lbl);
                 }).height(34f).growX().left();
@@ -97,6 +100,15 @@ public class SpacecraftFleetDialog{
                                 () -> ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT ? Pal.heal : Pal.accent,
                                 ship::progress
                             )).height(16f).growX().padTop(6f).row();
+                        }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                            card.add(new Bar(
+                                () -> tr("galaxy.space.status.ambush", "UNDER ATTACK") + " · "
+                                    + SpacecraftSpaceViewDialog.formatDuration(ship.ambushRemainingSec)
+                                    + (ship.ambushEvaded ? " (EVADE)" : ""),
+                                () -> Pal.remove,
+                                () -> Mathf.clamp(ship.ambushRemainingSec / Math.max(1f, ship.ambushTotalSec))
+                            )).height(16f).growX().padTop(6f).row();
+                            card.add("[scarlet]" + tr("galaxy.space.fleet.ambush-hint", "Enemy raiders intercepted this vessel! Enter Space View to defend or trigger Evasive Burn.")).wrap().left().padTop(4f).row();
                         }else if(ship.status == SpacecraftInstance.Status.STRANDED){
                             card.add("[scarlet]" + tr("galaxy.space.fleet.stranded-hint", "Out of fuel in deep space! Launch a rescue spacecraft targeting this ship.")).wrap().left().padTop(4f).row();
                         }
@@ -107,6 +119,12 @@ public class SpacecraftFleetDialog{
                                 dialog.hide();
                                 SpacecraftSpaceSceneSystem.enterSpaceScene(ship);
                             }).width(145f);
+                            if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK && !ship.ambushEvaded){
+                                btns.button(tr("galaxy.space.btn.evade", "Evasive Burn"), Icon.upOpen, () -> {
+                                    SpacecraftFleetSystem.triggerEvasiveBurn(ship);
+                                    rebuildRef[0].run();
+                                }).width(155f);
+                            }
                             if(ship.status == SpacecraftInstance.Status.ORBITING){
                                 Planet curPlanet = Vars.state != null ? Vars.state.getPlanet() : null;
                                 Planet destPlanet = Vars.content.planet(ship.destPlanetName);
@@ -171,6 +189,7 @@ public class SpacecraftFleetDialog{
     private static String statusBadge(SpacecraftInstance ship){
         return switch(ship.status){
             case IN_TRANSIT -> "[accent]" + tr("galaxy.space.status.transit", "IN TRANSIT");
+            case UNDER_ATTACK -> "[scarlet]" + tr("galaxy.space.status.ambush", "UNDER ATTACK");
             case ORBITING -> "[green]" + tr("galaxy.space.status.orbiting", "ORBITING");
             case STRANDED -> "[scarlet]" + tr("galaxy.space.status.stranded", "STRANDED SOS");
             case RESCUE_IN_TRANSIT -> "[sky]" + tr("galaxy.space.status.rescue", "RESCUE EN ROUTE");

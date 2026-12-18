@@ -7,28 +7,30 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
-## [V2.1.15] - 2026-12-18 (Unreleased)
+## [V2.1.15] - 2026-12-19
 
-### 1. DIY Spacecraft System (Phase 1 Core Loop & Hardcore Orbital Mechanics)
-- **Dockyard Physical Assembly & Interactive Deep-Space Map Scene (`SpacecraftSpaceSceneSystem`)**: added 12 modular spacecraft blocks (`spacecraft-dockyard`, `spacecraft-landing-beacon`, `spacecraft-command-t1/t2/t3`, `spacecraft-hull`, `spacecraft-heat-shield`, `spacecraft-fuel-tank`, `spacecraft-cargo-bay`, `spacecraft-chem-thruster`, `spacecraft-rcs-thruster`, `spacecraft-psionic-thruster`) organized under a new vertically scrollable **Rocketry** category tab (`GalaxyPlacementFragment` + `category-rocket`) on the right-hand build category bar. Paced interplanetary flights (`45s` local / `90s` lunar / `180s` solar / `300s` deep-space, `4.8s–5.0s` launch & touchdown), and added a real playable 120×120 Deep-Space observer map (no player core or unit) where players can pan, zoom, click live ship modules to inspect cargo/fuel, watch parallax star streaks and thruster plumes, and safely return to base anytime.
-- **Hardcore Aerospace Physics (`SpacecraftAssembler` + `OrbitalMechanics`)**: live dry/wet mass, TWR (`>= 1.15`), Tsiolkovsky delta-v across planetary gravity & atmospheric drag, Center-of-Mass / Center-of-Thrust torque balance (mitigated by RCS thrusters; severe imbalance blocked), and thruster nozzle clearance; supports Oil, Hydrogen, Refined Fuel, Thermite Fuel, and high-Isp vacuum Psionic Thrusters (`1420s` vac / `360s` atm).
-- **Atmospheric Reentry Ablation, Deep-Space Rescue & Progression Gate (`SpacecraftFleetSystem`)**: atmospheric landings without >= 75% leading heat-shield coverage ablate exposed upper modules; emergency flights lacking delta-v strand mid-transit (`STRANDED`) until refueled by a rescue vessel; Tier-1 DIY spacecraft mount under Serpulo's `advanced-launch-pad` node and gate Taiyin campaign entry via `SpacecraftLandedObjective`.
+### 1. DIY Spacecraft, Space View & In-Transit Ambushes
+- **Dockyard Assembly & Campaign-Only Mode**: added 12 modular spacecraft blocks (`spacecraft-dockyard`, `spacecraft-landing-beacon`, `spacecraft-command-t1/t2/t3`, `spacecraft-hull`, `spacecraft-heat-shield`, `spacecraft-fuel-tank`, `spacecraft-cargo-bay`, `spacecraft-chem-thruster`, `spacecraft-rcs-thruster`, `spacecraft-psionic-thruster`) under a scrollable **Rocketry** category tab on the build bar; ships launch vertically, land intact, and can be reused across Campaign missions.
+- **Extended Flights & Live Space View**: increased flight durations (`120s` local / `240s` lunar / `480s` solar / `720s` deep-space, `150s` rescue); players can switch into a dedicated deep-space map view anytime to inspect active ships, drifting starfields, Meltdown-style plasma exhaust plumes, and forward braking jets.
+- **Aerospace Physics & Rescue**: live dry/wet mass, TWR (`>= 1.15`), Tsiolkovsky delta-v, torque balance, and nozzle clearance across Oil, Hydrogen, Refined Fuel, Thermite Fuel, and Psionic Thrusters (`1420s` vac / `360s` atm); unshielded reentry ablates outer modules, low-fuel flights strand at `60%` progress awaiting rescue ships, and Tier-1 modules unlock under `advanced-launch-pad` to gate Taiyin landing.
+- **In-Transit Enemy Ambushes**: normal flights (`22%–76%` progress) can trigger enemy interception raids, with risk decreasing as origin and destination planets are conquered (`55%` at `0%` control down to `0%` at `100%` capture); defend in Space View with auto and click-fired Command PDC lasers, monitor background raid defense, or spend `12%` fuel for an Emergency Evasive Burn to cut raid duration by `60%`.
 
 ### 2. New Units
-- **Land Mech Magneto Howl (`magneto-howl`)**: `2,400 HP`, `12` armor, `0.50` speed, `18f` hitSize, targets air & ground; equipped with single-leg-template alternating cold-steel stride legs, hip base, and team-colored cell overlay.
-- **Rotating Arm-Mounted Arc Railguns (`galaxy-magneto-howl-weapon`)**: mounted symmetrically on shoulder octagon pads, firing alternating 2-shot bursts (`26f` reload, `168f` range) of high-voltage icy-blue electric arcs from the rail muzzle (`55` direct arc dmg, `24` splash on impact + `2× 18`-dmg forked secondary sparks, applying `2s` `shocked` status).
+- **Land Mech Magneto Howl (`magneto-howl`)**: `2,400 HP`, `12` armor, `0.50` speed, `18f` hitSize, targets air & ground; equipped with alternating cold-steel stride legs, hip base, and team-colored cell overlay.
+- **Rotating Arm-Mounted Arc Railguns (`galaxy-magneto-howl-weapon`)**: mounted symmetrically on shoulder pads, firing alternating 2-shot bursts (`26f` reload, `168f` range) of icy-blue electric arcs (`55` direct arc dmg, `24` splash + `2× 18`-dmg forked sparks, applying `2s` `shocked` status).
 
-### 3. Production, Buildings & Tech Tree
-- **Vanilla Ground Factory (`ground-factory`) Plan**: `35s` build time costing `60` Silicon + `45` Steel Plate + `30` Bronze Plate + `20` Wafer (leaving vanilla units and Psionic Dagger's conditional Psionic Fluid consumption completely untouched).
-- **Ilmenite Reduction Furnace (`ilmenite-reducer`) Build Cost**: removed `60` Titanium and `30` Bronze Plate from build requirements (now `60` Silicon + `40` Metaglass + `45` Steel Plate).
-- **Taiyin Tech Tree**: linked under the unit trunk with `Blocks.groundFactory` research prerequisite (available on Moon & Serpulo).
-- **In-Game "Galaxy Mod" Developer Settings Tab (`GalaxyDev` + `GalaxyDevTools`)**: added a dedicated Galaxy Mod category to Mindustry Settings with a `galaxy-dev-mode` toggle, a live Campaign Sandbox Mode (`galaxy-dev-campaign-sandbox`) switch (infinite resources, instant build, sandbox source blocks, and rule editing in campaign), and one-click actions to unlock all Galaxy Mod content/recipes and capture all Galaxy Mod planet sectors while keeping vanilla Serpulo and Erekir progression strictly untouched.
+  ![Magneto Howl mech firing high-voltage blue arc railgun bolts in combat](docs/releases/v2.1.15/01-magneto-howl-combat.jpg)
+
+### 3. Production, Tech Tree & Developer Settings
+- **Ground Factory & Ilmenite Reducer**: added `magneto-howl` plan to vanilla `ground-factory` (`35s`: `60` Silicon, `45` Steel Plate, `30` Bronze Plate, `20` Wafer); removed `60` Titanium and `30` Bronze Plate from `ilmenite-reducer` build cost (now `60` Silicon + `40` Metaglass + `45` Steel Plate).
+- **Tech Tree Reorganization & Item Cleanup**: reorganized Taiyin's tech tree into **8 main trunks** (splitting Smelting & Fabrication from Mining & Power) and restructured Resources under `iron` into 4 authentic crafting chains; removed unused `plant-fiber` item and tech node.
+- **In-Game "Galaxy Mod" Developer Settings**: added `galaxy-dev-mode`, live Campaign Sandbox Mode (`galaxy-dev-campaign-sandbox`), one-click unlock for all `150` Galaxy Mod entries, one-click capture for all `92` Taiyin sectors, and one-click Taiyin progress reset without affecting Serpulo or Erekir.
 
 ### 4. Taiyin Campaign Wave Rework (Full Serpulo + Erekir Endgame Tech Baseline)
-- **Preserved all existing terrain, ore veins, and buildings**, and bumped `MAP_PREVIEW_REV` to `2.1.15`; integrated Serpulo & Erekir T2–T5 units alongside Magneto Howl, Spreader, Psionic Reign, Striker, and Eradicator:
-  - **Crash Landing (`crash-landing.msav`)**: `captureWave = 40`, `difficulty = 5`, dynamic wave spacing (`2` min for Waves `1–20`, `1` min from Wave `21+`); Waves `1–10` send only light starter units (Dagger, Psionic Dagger, Crawler, Flare, Nova), escalating through T2/T3 and Magneto Howl from Wave `11+`, culminating on Wave `40` with Reign + Eclipse + Conquer + Oct + Overclocked Magneto Howls.
-  - **Lunar Rift (`lunar-rift.msav`)**: `captureWave = 35`, `difficulty = 8`, `70s` wave spacing; opens with T3 + Magneto Howl, shifts into full T4 swarms on Wave `6`, throws escalating T5 bosses on Waves `10/15/20/25/30`, and climaxes on Wave `35` led by `psionic-reign`.
-  - **Far Side Citadel (`far-side-citadel.msav`)**: dual-spawn two-front survival with `captureWave = 40`, `difficulty = 10`, `65s` wave spacing; major T5 & Galaxy flagship bosses are pinned cleanly across the North and East spawns to avoid doubled boss counts, culminating in a Wave `40` pincer led by `eradicator`, `striker`, and `psionic-reign`.
+- **Preserved all existing terrain, ore veins, and buildings**:
+  - **Crash Landing (`crash-landing.msav`)**: `captureWave = 40`, `difficulty = 5`, dynamic pacing (`2` min W1–20, `1` min W21+), starter-only W1–10 escalating to Wave `40` multi-domain T5 finale.
+  - **Lunar Rift (`lunar-rift.msav`)**: `captureWave = 35`, `difficulty = 8`, `70s` spacing; opens T3 + Magneto Howl, shifting into T5 bosses every 5 waves from W10 and culminating in `psionic-reign`.
+  - **Far Side Citadel (`far-side-citadel.msav`)**: dual-spawn two-front survival (`captureWave = 40`, `difficulty = 10`, `65s` spacing) splitting flagship bosses across North/East spawns cleanly up to the Wave `40` `eradicator` + `striker` + `psionic-reign` finale.
 
 ---
 

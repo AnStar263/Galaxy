@@ -164,6 +164,20 @@ public final class GalaxyDevTools{
                             Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.unlock-all.done", techCount, sectorCount));
                         });
                     }).width(320f).height(50f).padTop(6f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.reset-taiyin"), Icon.trash, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.reset-taiyin.confirm"), () -> {
+                            int count = resetTaiyinProgress();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.reset-taiyin.done", count));
+                        });
+                    }).width(320f).height(50f).padTop(6f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.reset-taiyin-tech"), Icon.refresh, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.reset-taiyin-tech.confirm"), () -> {
+                            int count = resetTaiyinTechTree();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.reset-taiyin-tech.done", count));
+                        });
+                    }).width(320f).height(50f).padTop(6f).row();
                 }).left().padTop(4f).row();
             }
         });
@@ -296,6 +310,67 @@ public final class GalaxyDevTools{
             Core.settings.forceSave();
         }
         return count;
+    }
+
+    /** Resets all sector saves and capture progress on Taiyin (Moon) without touching Serpulo or Erekir. */
+    public static int resetTaiyinProgress(){
+        Planet moon = GalaxyPlanets.moon;
+        if(moon == null || moon.sectors == null) return 0;
+
+        int count = 0;
+        for(Sector s : moon.sectors){
+            if(s == null) continue;
+            Fi file = resolveSectorFile(s);
+            if(file != null){
+                if(file.exists()) file.delete();
+                Fi bak = file.sibling(file.name() + ".bak");
+                if(bak.exists()) bak.delete();
+            }
+            if(Vars.control != null && Vars.control.saves != null){
+                if(s.save != null){
+                    Vars.control.saves.getSaveSlots().remove(s.save);
+                }
+                if(file != null){
+                    Saves.SaveSlot byFile = Vars.control.saves.getSaveSlots().find(slot -> slot != null && file.equals(slot.file));
+                    if(byFile != null) Vars.control.saves.getSaveSlots().remove(byFile);
+                }
+            }
+            s.save = null;
+            s.info = new SectorInfo();
+            s.saveInfo();
+            clearDevCapMarker(s);
+            count++;
+        }
+
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        return count;
+    }
+
+    /**
+     * Resets all research/unlock progress on Taiyin's tech tree without removing any TechNode
+     * or altering the tree structure. Vanilla Serpulo/Erekir and other mods remain untouched.
+     */
+    public static int resetTaiyinTechTree(){
+        Planet moon = GalaxyPlanets.moon;
+        if(moon == null || moon.techTree == null) return 0;
+
+        ObjectSet<UnlockableContent> resetSet = new ObjectSet<>();
+        moon.techTree.each(node -> {
+            if(node == null || node.content == null || !isGalaxyContent(node.content)) return;
+            node.reset();
+            node.content.clearUnlock();
+            resetSet.add(node.content);
+        });
+
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        if(!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null){
+            Vars.ui.hudfrag.blockfrag.rebuild();
+        }
+        return resetSet.size;
     }
 
     private static void applyCapturedInfo(Sector s, Planet p){

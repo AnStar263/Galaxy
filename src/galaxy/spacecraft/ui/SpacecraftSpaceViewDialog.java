@@ -129,6 +129,10 @@ public class SpacecraftSpaceViewDialog{
                             return tr("galaxy.space.status.stranded", "STRANDED SOS") + " · "
                                 + Math.round(s.progress() * 100f) + "%";
                         }
+                        if(s.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                            return tr("galaxy.space.status.ambush", "UNDER ATTACK") + " · "
+                                + formatDuration(s.ambushRemainingSec);
+                        }
                         return Math.round(s.progress() * 100f) + "% · "
                             + formatDuration(s.remainingSec()) + " · "
                             + Strings.autoFixed(computeFlightSpeedKms(s), 1) + " km/s";
@@ -138,7 +142,7 @@ public class SpacecraftSpaceViewDialog{
                         if(s == null) return Pal.accent;
                         return switch(s.status){
                             case ORBITING -> Pal.heal;
-                            case STRANDED -> Pal.remove;
+                            case STRANDED, UNDER_ATTACK -> Pal.remove;
                             case RESCUE_IN_TRANSIT -> Color.sky;
                             case IN_TRANSIT -> Pal.accent;
                         };
@@ -251,6 +255,7 @@ public class SpacecraftSpaceViewDialog{
         if(ship == null) return 0f;
         if(ship.status == SpacecraftInstance.Status.STRANDED) return 0.4f;
         if(ship.status == SpacecraftInstance.Status.ORBITING) return 7.8f;
+        if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK) return ship.ambushEvaded ? 22.0f : 14.5f;
 
         int tier = ship.design != null ? ship.design.commandTier : 1;
         float peak = ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT
@@ -269,6 +274,7 @@ public class SpacecraftSpaceViewDialog{
     private static String phaseLabel(@Nullable SpacecraftInstance ship){
         if(ship == null) return "";
         return switch(ship.status){
+            case UNDER_ATTACK -> "[scarlet]" + tr("galaxy.space.phase.ambush", "Deep-Space Ambush!");
             case ORBITING -> "[green]" + tr("galaxy.space.phase.orbiting", "Orbital Standby");
             case STRANDED -> "[scarlet]" + tr("galaxy.space.phase.stranded", "Deep Space Adrift (SOS)");
             case RESCUE_IN_TRANSIT -> "[sky]" + tr("galaxy.space.phase.rescue", "Rescue Intercept Burn");

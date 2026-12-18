@@ -14,20 +14,21 @@ import static mindustry.type.ItemStack.*;
 
 /**
  * Dedicated Galaxy Mod technology tree hosted on Taiyin (Moon).
- * Organized into 7 clean vanilla-style main trunks radiating from root:
- *   1. Mining, Industry & Power
- *   2. Logistics, Storage & Cores
- *   3. Units & Factories
- *   4. Resources (Items & Liquids)
- *   5. Campaign Sectors
- *   6. Defense Walls & Turrets
- *   7. Recipe Research (Campaign-only MultiRecipeCrafter unlocks)
+ * Organized into 8 clean vanilla-style main trunks radiating from root:
+ *   1. Mining & Power
+ *   2. Smelting, Industry, ISRU & Advanced Fabrication
+ *   3. Logistics, Storage & Cores
+ *   4. Units & Factories
+ *   5. Resources (Items & Liquids)
+ *   6. Campaign Sectors
+ *   7. Defense Walls & Turrets
+ *   8. Recipe Research (Campaign-only MultiRecipeCrafter unlocks)
  */
 public class GalaxyTechTree{
     public static void load(){
         TechNode root = nodeRoot("moon", GalaxyBlocks.changelogDatabase, true, () -> {
             // ================================================================
-            // 1. Mining, Industry & Power Branch
+            // 1. Mining & Power Branch
             // ================================================================
             node(GalaxyBlocks.steelDrill, () -> {
                 // Drills & Extraction
@@ -42,33 +43,35 @@ public class GalaxyTechTree{
                     node(GalaxyBlocks.psionicReactor, () -> {});
                     node(GalaxyBlocks.heavySteelBattery, () -> {});
                 });
+            });
 
-                // Smelting, Metal Processing, ISRU & Advanced Fabrication
-                node(GalaxyBlocks.steelSmelter, () -> {
-                    node(GalaxyBlocks.stampingPress, () -> {
-                        node(GalaxyBlocks.highSpeedStampingPress, () -> {});
-                        node(GalaxyBlocks.batteryManufacturer, () -> {
-                            node(GalaxyBlocks.smallBatteryCharger, () -> {});
-                        });
+            // ================================================================
+            // 2. Smelting, Metal Processing, ISRU & Advanced Fabrication Branch
+            // ================================================================
+            node(GalaxyBlocks.steelSmelter, () -> {
+                node(GalaxyBlocks.stampingPress, () -> {
+                    node(GalaxyBlocks.highSpeedStampingPress, () -> {});
+                    node(GalaxyBlocks.batteryManufacturer, () -> {
+                        node(GalaxyBlocks.smallBatteryCharger, () -> {});
                     });
-                    node(GalaxyBlocks.alloyRecombiner, () -> {});
-                    node(GalaxyBlocks.biochemicalPlant, () -> {
-                        node(GalaxyBlocks.steelCableFoundry, () -> {});
-                    });
-                    node(GalaxyBlocks.waferSlicer, () -> {
-                        node(GalaxyBlocks.lithographyMachine, () -> {
-                            node(GalaxyBlocks.compositeFabricWeaver, () -> {
-                                node(GalaxyBlocks.ultimateInjector, () -> {});
-                            });
-                        });
-                    });
-                    node(GalaxyBlocks.catalyticRefinery, () -> {
-                        node(GalaxyBlocks.coalLiquefactionCrucible, () -> {});
-                        node(GalaxyBlocks.energeticFuelBlender, () -> {});
-                        node(GalaxyBlocks.polymerCompressor, () -> {});
-                    });
-                    node(GalaxyBlocks.ilmeniteReducer, () -> {});
                 });
+                node(GalaxyBlocks.alloyRecombiner, () -> {});
+                node(GalaxyBlocks.biochemicalPlant, () -> {
+                    node(GalaxyBlocks.steelCableFoundry, () -> {});
+                });
+                node(GalaxyBlocks.waferSlicer, () -> {
+                    node(GalaxyBlocks.lithographyMachine, () -> {
+                        node(GalaxyBlocks.compositeFabricWeaver, () -> {
+                            node(GalaxyBlocks.ultimateInjector, () -> {});
+                        });
+                    });
+                });
+                node(GalaxyBlocks.catalyticRefinery, () -> {
+                    node(GalaxyBlocks.coalLiquefactionCrucible, () -> {});
+                    node(GalaxyBlocks.energeticFuelBlender, () -> {});
+                    node(GalaxyBlocks.polymerCompressor, () -> {});
+                });
+                node(GalaxyBlocks.ilmeniteReducer, () -> {});
             });
 
             // ================================================================
@@ -152,18 +155,52 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // 4. Resources Branch (All Galaxy Items & Liquids under single root)
+            // 5. Resources Branch (4 clean trunks under Iron, matching real craft chains)
             // ================================================================
             nodeProduce(GalaxyItems.iron, () -> {
-                // Steel
+                // 1) Steel -> Processing, Electronics, Bio & Late-Game Fluids
                 nodeProduce(GalaxyItems.steel, () -> {
                     nodeProduce(GalaxyItems.steelPlate, () -> {
-                        nodeProduce(GalaxyItems.denseSteelPlate, () -> {});
+                        nodeProduce(GalaxyItems.denseSteelPlate, () -> {
+                            // Petrochemical & Energetic Fuels (Catalytic Refinery requires Dense Steel Plate)
+                            nodeProduce(GalaxyLiquids.fuel, () -> {
+                                nodeProduce(GalaxyLiquids.thermiteFuel, () -> {});
+                                nodeProduce(GalaxyLiquids.ethylene, () -> {
+                                    nodeProduce(GalaxyItems.plastic, () -> {
+                                        nodeProduce(GalaxyItems.polyethyleneInsulationPlate, () -> {});
+                                    });
+                                    nodeProduce(GalaxyItems.bioGel, () -> {});
+                                });
+                            });
+                            // Psionic Fluid (Psionic Extractor requires Dense Steel Plate)
+                            nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
+                        });
+
+                        // Biochemical Fibers, Paper & Psionics (Biochemical Plant requires Steel Plate)
+                        nodeProduce(GalaxyItems.thread, () -> {
+                            nodeProduce(GalaxyItems.steelCable, () -> {});
+                            nodeProduce(GalaxyItems.paper, () -> {
+                                nodeProduce(GalaxyItems.compositeFabric, () -> {
+                                    nodeProduce(GalaxyItems.psionicModule, () -> {});
+                                });
+                            });
+                        });
+                    });
+
+                    // Wafers, Lithography & Batteries (Wafer Slicer requires Steel)
+                    nodeProduce(GalaxyItems.wafer, () -> {
+                        nodeProduce(GalaxyItems.circuitBoard, () -> {
+                            nodeProduce(GalaxyItems.microchip, () -> {
+                                nodeProduce(GalaxyItems.highEndProcessor, () -> {});
+                            });
+                        });
+                        nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
+                            nodeProduce(GalaxyItems.siliconBattery, () -> {});
+                        });
                     });
                 });
 
-                // Non-Ferrous Metals & Lunar Minerals
-                nodeProduce(GalaxyItems.aluminum, () -> {});
+                // 2) Tin & Bronze Metallurgy
                 nodeProduce(GalaxyItems.tin, () -> {
                     nodeProduce(GalaxyItems.tinPlate, () -> {});
                     nodeProduce(GalaxyItems.bronze, () -> {
@@ -171,43 +208,13 @@ public class GalaxyTechTree{
                     });
                 });
 
-                // Wafers, Lithography & Batteries
-                nodeProduce(GalaxyItems.wafer, () -> {
-                    nodeProduce(GalaxyItems.circuitBoard, () -> {
-                        nodeProduce(GalaxyItems.microchip, () -> {
-                            nodeProduce(GalaxyItems.highEndProcessor, () -> {});
-                        });
-                    });
-                    nodeProduce(GalaxyItems.siliconBatteryEmpty, () -> {
-                        nodeProduce(GalaxyItems.siliconBattery, () -> {});
-                    });
+                // 3) Aluminum & High-Tier Lunar Ores
+                nodeProduce(GalaxyItems.aluminum, () -> {
+                    nodeProduce(GalaxyItems.ilmenite, () -> {});
                 });
 
-                // Fibers, Paper & Psionics
-                nodeProduce(GalaxyItems.thread, () -> {
-                    nodeProduce(GalaxyItems.steelCable, () -> {});
-                });
-                nodeProduce(GalaxyItems.plantFiber, () -> {
-                    nodeProduce(GalaxyItems.paper, () -> {
-                        nodeProduce(GalaxyItems.compositeFabric, () -> {
-                            nodeProduce(GalaxyItems.psionicModule, () -> {});
-                        });
-                    });
-                });
-
+                // 4) Lunar Surface Mineral
                 nodeProduce(GalaxyItems.moonSand, () -> {});
-                nodeProduce(GalaxyItems.ilmenite, () -> {});
-
-                // Liquids
-                nodeProduce(GalaxyLiquids.fuel, () -> {
-                    nodeProduce(GalaxyLiquids.thermiteFuel, () -> {});
-                    nodeProduce(GalaxyLiquids.ethylene, () -> {
-                        nodeProduce(GalaxyItems.plastic, () -> {});
-                        nodeProduce(GalaxyItems.bioGel, () -> {});
-                        nodeProduce(GalaxyItems.polyethyleneInsulationPlate, () -> {});
-                    });
-                });
-                nodeProduce(GalaxyLiquids.psionicFluid, () -> {});
             });
 
             // ================================================================

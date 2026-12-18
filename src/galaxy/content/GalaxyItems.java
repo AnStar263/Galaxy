@@ -20,7 +20,6 @@ public class GalaxyItems{
         highEndProcessor,
         thread,
         steelCable,
-        plantFiber,
         paper,
         compositeFabric,
         plastic,
@@ -96,10 +95,6 @@ public class GalaxyItems{
 
         steelCable = new Item("steel-cable", Color.valueOf("828282")){{
             cost = 1.2f;
-        }};
-
-        plantFiber = new Item("plant-fiber", Color.valueOf("d3d3d3")){{
-            cost = 0.6f;
         }};
 
         paper = new Item("paper", Color.valueOf("d9d9d9")){{

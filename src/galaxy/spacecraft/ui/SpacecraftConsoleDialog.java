@@ -2,6 +2,7 @@ package galaxy.spacecraft.ui;
 
 import arc.*;
 import arc.graphics.*;
+import arc.math.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
@@ -78,6 +79,12 @@ public class SpacecraftConsoleDialog{
                     + " / " + Math.round(route.totalDv) + " m/s[]"
                     + "  (" + Math.round(route.ascentDv) + "+" + Math.round(route.transferDv) + "+" + Math.round(route.landingDv) + ")"
                     + "  | " + tr("galaxy.space.ui.heat", "Heat Shield") + ": " + heatCol + Math.round(bp.leadingShieldCoverage * 100f) + "%[]").wrap().left().padTop(4f).row();
+
+                int capPct = Math.round(route.routeCaptureRatio * 100f);
+                int riskPct = Math.round(route.ambushRisk * 100f);
+                String riskCol = riskPct <= 10 ? "[green]" : (riskPct <= 30 ? "[accent]" : "[scarlet]");
+                top.add(tr("galaxy.space.ui.route-control", "Sector Control") + ": [white]" + capPct + "%[]"
+                    + "  | " + tr("galaxy.space.ui.ambush-risk", "Ambush Risk") + ": " + riskCol + riskPct + "%[]").left().padTop(4f).row();
 
                 // Errors & Warnings
                 for(String err : bp.errors){

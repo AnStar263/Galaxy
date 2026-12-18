@@ -106,19 +106,25 @@ public class SpacecraftFleetSystem{
         }
     }
 
-    /** Advances all active flights & rescue missions cleanly in real time. */
+    /** Advances all active flights, ambushes & rescue missions cleanly in real time. */
     public static void updateFlights(float dtSec){
         if(dtSec <= 0f) return;
         boolean changed = false;
         for(int i = fleet.size - 1; i >= 0; i--){
             SpacecraftInstance ship = fleet.get(i);
-            if(ship.status != SpacecraftInstance.Status.IN_TRANSIT && ship.status != SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
+            if(ship.status != SpacecraftInstance.Status.IN_TRANSIT
+                && ship.status != SpacecraftInstance.Status.UNDER_ATTACK
+                && ship.status != SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
                 continue;
             }
-            ship.flightElapsedSec += dtSec;
             changed = true;
 
             if(ship.status == SpacecraftInstance.Status.IN_TRANSIT){
+                ship.flightElapsedSec += dtSec;
+                if(ship.ambushPlanned && !ship.ambushTriggered && ship.progress() >= ship.ambushTriggerFrac){
+                    triggerAmbush(ship);
+                    continue;
+                }
                 if(ship.fuelDeficitUnits > 0.1f && ship.progress() >= ship.strandFraction){
                     ship.status = SpacecraftInstance.Status.STRANDED;
                     ship.flightElapsedSec = ship.flightDurationSec * ship.strandFraction;
@@ -136,7 +142,28 @@ public class SpacecraftFleetSystem{
                         ship.name, InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)));
                     save();
                 }
+            }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                ship.flightElapsedSec = Math.min(ship.flightDurationSec * 0.96f,
+                    ship.flightElapsedSec + dtSec * (ship.ambushEvaded ? 0.65f : 0.25f));
+                ship.ambushRemainingSec -= dtSec;
+
+                boolean liveCombat = !Vars.headless
+                    && SpacecraftSpaceSceneSystem.isInSpaceScene()
+                    && SpacecraftSpaceSceneSystem.getActiveShip() == ship;
+                if(!liveCombat){
+                    ship.ambushSimTickAccum += dtSec;
+                    while(ship.ambushSimTickAccum >= 2.5f && ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                        ship.ambushSimTickAccum -= 2.5f;
+                        if(applyBackgroundAmbushHit(ship)){
+                            break;
+                        }
+                    }
+                }
+                if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK && ship.ambushRemainingSec <= 0f){
+                    resolveAmbushSurvived(ship);
+                }
             }else if(ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
+                ship.flightElapsedSec += dtSec;
                 if(ship.flightElapsedSec >= ship.flightDurationSec){
                     ship.flightElapsedSec = ship.flightDurationSec;
                     SpacecraftInstance stranded = getById(ship.rescueTargetId);
@@ -161,6 +188,144 @@ public class SpacecraftFleetSystem{
             dirty = true;
             saveCooldown = 120f;
         }
+    }
+
+    /** Triggers an enemy interception ambush on an in-transit spacecraft. */
+    public static void triggerAmbush(SpacecraftInstance ship){
+        if(ship == null) return;
+        ship.ambushPlanned = false;
+        ship.ambushTriggered = true;
+        ship.status = SpacecraftInstance.Status.UNDER_ATTACK;
+        ship.ambushTotalSec = 25f;
+        ship.ambushRemainingSec = 25f;
+        ship.ambushEvaded = false;
+        ship.ambushModulesLost = 0;
+        ship.ambushSimTickAccum = 0f;
+        notifyPlayer(trFmt("galaxy.space.msg.ambush-start",
+            "ALERT: Spacecraft {0} is under enemy ambush in deep space! Enter Space View to defend or burn fuel to evade!",
+            ship.name));
+        save();
+    }
+
+    /** Consumes 12% stored fuel for an emergency evasive burn, sharply reducing raid duration & background damage. */
+    public static boolean triggerEvasiveBurn(SpacecraftInstance ship){
+        if(ship == null || ship.status != SpacecraftInstance.Status.UNDER_ATTACK || ship.ambushEvaded) return false;
+        if(ship.design != null){
+            ObjectFloatMap<String> next = new ObjectFloatMap<>();
+            for(SpacecraftTileData td : ship.design.tiles){
+                next.clear();
+                for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                    float rem = Math.max(0f, e.value * 0.88f);
+                    if(rem > 0.01f) next.put(e.key, rem);
+                }
+                td.liquids.clear();
+                td.liquids.putAll(next);
+            }
+            recalcFuelUnits(ship.design);
+        }
+        ship.ambushEvaded = true;
+        ship.ambushRemainingSec = Math.max(3f, ship.ambushRemainingSec * 0.40f);
+        notifyPlayer(trFmt("galaxy.space.msg.ambush-evade",
+            "{0} executed emergency evasive burn! Raiders are losing lock.",
+            ship.name));
+        save();
+        return true;
+    }
+
+    /** Resolves ambush victory / escape and resumes interplanetary cruise. */
+    public static void resolveAmbushSurvived(SpacecraftInstance ship){
+        if(ship == null || ship.status != SpacecraftInstance.Status.UNDER_ATTACK) return;
+        ship.status = SpacecraftInstance.Status.IN_TRANSIT;
+        ship.ambushRemainingSec = 0f;
+        recalcFuelUnits(ship.design);
+        if(ship.ambushModulesLost <= 0){
+            notifyPlayer(trFmt("galaxy.space.msg.ambush-survived",
+                "Spacecraft {0} repelled the ambush intact and resumed transit!",
+                ship.name));
+        }else{
+            notifyPlayer(trFmt("galaxy.space.msg.ambush-survived-damaged",
+                "Spacecraft {0} broke free from the ambush ({1} modules lost) and resumed transit.",
+                ship.name, ship.ambushModulesLost));
+        }
+        save();
+    }
+
+    /** Permanently removes a spacecraft whose command module was destroyed during an ambush. */
+    public static void destroyShipInAmbush(SpacecraftInstance ship){
+        if(ship == null) return;
+        fleet.remove(ship, true);
+        notifyPlayer(trFmt("galaxy.space.msg.ambush-destroyed",
+            "MAYDAY LOST: Spacecraft {0} was destroyed in deep-space ambush!",
+            ship.name));
+        save();
+    }
+
+    /** Simulates one raid salvo against an unattended ship; returns true if the ship was destroyed. */
+    private static boolean applyBackgroundAmbushHit(SpacecraftInstance ship){
+        if(ship.design == null || ship.design.tiles.isEmpty()){
+            destroyShipInAmbush(ship);
+            return true;
+        }
+        Seq<SpacecraftTileData> armorTargets = new Seq<>();
+        Seq<SpacecraftTileData> utilityTargets = new Seq<>();
+        Seq<SpacecraftTileData> cmdTargets = new Seq<>();
+
+        for(SpacecraftTileData td : ship.design.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(blk instanceof SpacecraftCommandBlock){
+                cmdTargets.add(td);
+            }else if(blk instanceof SpacecraftModuleBlock mb
+                && (mb.moduleCategory == SpacecraftModuleBlock.ModuleCategory.HULL
+                    || mb.moduleCategory == SpacecraftModuleBlock.ModuleCategory.HEAT_SHIELD)){
+                armorTargets.add(td);
+            }else{
+                utilityTargets.add(td);
+            }
+        }
+
+        Seq<SpacecraftTileData> pool = !armorTargets.isEmpty() ? armorTargets
+            : (!utilityTargets.isEmpty() ? utilityTargets : cmdTargets);
+        if(pool.isEmpty()){
+            destroyShipInAmbush(ship);
+            return true;
+        }
+
+        SpacecraftTileData target = pool.random();
+        float tierDefense = ship.design.commandTier >= 3 ? 2.0f : (ship.design.commandTier == 2 ? 1.45f : 1.0f);
+        float evadeMul = ship.ambushEvaded ? 0.45f : 1.0f;
+        float sev = Math.max(0.4f, ship.ambushSeverity);
+        float dmgFrac = Mathf.random(0.16f, 0.34f) * sev * evadeMul / tierDefense;
+        target.healthFrac -= dmgFrac;
+        if(target.healthFrac <= 0.05f){
+            ship.design.tiles.remove(target, true);
+            ship.ambushModulesLost++;
+            recalcFuelUnits(ship.design);
+        }
+
+        boolean hasCmd = false;
+        for(SpacecraftTileData td : ship.design.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(blk instanceof SpacecraftCommandBlock){
+                hasCmd = true;
+                break;
+            }
+        }
+        if(!hasCmd){
+            destroyShipInAmbush(ship);
+            return true;
+        }
+        return false;
+    }
+
+    private static void recalcFuelUnits(@Nullable SpacecraftBlueprint bp){
+        if(bp == null) return;
+        float sum = 0f;
+        for(SpacecraftTileData td : bp.tiles){
+            for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                sum += Math.max(0f, e.value);
+            }
+        }
+        bp.totalFuelUnits = sum;
     }
 
     private static void refuelStrandedShip(SpacecraftInstance rescuer, SpacecraftInstance stranded){
@@ -228,6 +393,8 @@ public class SpacecraftFleetSystem{
         inst.fuelDeficitUnits = deficit;
         inst.strandFraction = deficit > 0.1f ? 0.60f : 1f;
         inst.colonizedLaunch = !destSector.hasBase();
+        inst.ambushRisk = route.ambushRisk;
+        inst.ambushSeverity = Mathf.lerp(1.45f, 0.65f, route.routeCaptureRatio);
         inst.design = snap;
 
         if(rescueTarget != null && rescueTarget.status == SpacecraftInstance.Status.STRANDED){
@@ -239,6 +406,15 @@ public class SpacecraftFleetSystem{
             inst.fuelDeficitUnits = 0f;
         }else{
             inst.status = SpacecraftInstance.Status.IN_TRANSIT;
+            inst.ambushPlanned = inst.ambushRisk > 0.001f && Mathf.chance(inst.ambushRisk);
+            if(inst.ambushPlanned){
+                float maxFrac = inst.fuelDeficitUnits > 0.1f ? Math.min(0.52f, inst.strandFraction - 0.08f) : 0.76f;
+                if(maxFrac <= 0.24f){
+                    inst.ambushPlanned = false;
+                }else{
+                    inst.ambushTriggerFrac = Mathf.random(0.22f, maxFrac);
+                }
+            }
         }
 
         // 2. Atomically add to persistent ledger and clear physical blocks from map

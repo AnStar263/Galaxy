@@ -2,6 +2,7 @@ package galaxy.spacecraft.physics;
 
 import arc.math.*;
 import arc.struct.*;
+import arc.util.*;
 import galaxy.content.*;
 import galaxy.spacecraft.blocks.*;
 import galaxy.spacecraft.model.*;
@@ -48,6 +49,8 @@ public class OrbitalMechanics{
         public float thermalLoad;
         public int requiredNavTier = 1;
         public float expectedAblationSeverity;
+        public float routeCaptureRatio;
+        public float ambushRisk;
 
         public boolean navRangeOk;
         public boolean twrOk;
@@ -253,6 +256,8 @@ public class OrbitalMechanics{
         r.twrOk = bp.twr >= MIN_LAUNCH_TWR;
         r.torqueOk = bp.torqueRatio <= MAX_TORQUE_RATIO;
         r.dvOk = bp.availableDeltaV >= r.totalDv;
+        r.routeCaptureRatio = computeRouteCaptureRatio(fromPlanet, toPlanet);
+        r.ambushRisk = computeAmbushChance(fromPlanet, toPlanet);
 
         if(!bp.isValidDesign()){
             r.blockReason = bp.errors.size > 0 ? bp.errors.first() : "Invalid design";
@@ -264,6 +269,34 @@ public class OrbitalMechanics{
             r.blockReason = "CoM/CoT torque imbalance";
         }
         return r;
+    }
+
+    /** Computes fraction of sectors captured on a planet in [0, 1]. */
+    public static float getPlanetCaptureRatio(@Nullable Planet planet){
+        if(planet == null || planet.sectors == null || planet.sectors.isEmpty()) return 0f;
+        int captured = 0;
+        for(Sector s : planet.sectors){
+            if(s != null && (s.isCaptured() || (s.info != null && s.info.wasCaptured && !s.isAttacked()))){
+                captured++;
+            }
+        }
+        return Mathf.clamp((float)captured / planet.sectors.size, 0f, 1f);
+    }
+
+    /** Weighted route security based on origin (35%) and destination (65%) planet capture coverage. */
+    public static float computeRouteCaptureRatio(@Nullable Planet fromPlanet, @Nullable Planet toPlanet){
+        if(fromPlanet == toPlanet) return getPlanetCaptureRatio(toPlanet);
+        return Mathf.clamp(0.35f * getPlanetCaptureRatio(fromPlanet) + 0.65f * getPlanetCaptureRatio(toPlanet), 0f, 1f);
+    }
+
+    /**
+     * Computes probability [0, 0.55] of an enemy deep-space raid during transit.
+     * Higher sector conquest along the route lowers raid frequency, reaching 0% once 100% captured.
+     */
+    public static float computeAmbushChance(@Nullable Planet fromPlanet, @Nullable Planet toPlanet){
+        float cap = computeRouteCaptureRatio(fromPlanet, toPlanet);
+        if(cap >= 0.999f) return 0f;
+        return Mathf.lerp(0.55f, 0.03f, Mathf.pow(cap, 0.85f));
     }
 
     /** Burns the proportional fuel fraction required for dvBurned out of all stored liquids on the ship. */

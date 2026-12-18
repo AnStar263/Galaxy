@@ -8,6 +8,7 @@ import arc.util.serialization.*;
 public class SpacecraftInstance{
     public enum Status{
         IN_TRANSIT,
+        UNDER_ATTACK,
         ORBITING,
         STRANDED,
         RESCUE_IN_TRANSIT
@@ -28,6 +29,16 @@ public class SpacecraftInstance{
     public float fuelDeficitUnits = 0f;
     public float strandFraction = 1f;
     public boolean colonizedLaunch = false;
+    public float ambushRisk = 0f;
+    public boolean ambushPlanned = false;
+    public boolean ambushTriggered = false;
+    public float ambushTriggerFrac = -1f;
+    public float ambushRemainingSec = 0f;
+    public float ambushTotalSec = 25f;
+    public float ambushSeverity = 1f;
+    public boolean ambushEvaded = false;
+    public int ambushModulesLost = 0;
+    public float ambushSimTickAccum = 0f;
     public SpacecraftBlueprint design = new SpacecraftBlueprint();
 
     public float progress(){
@@ -55,6 +66,15 @@ public class SpacecraftInstance{
         json.writeValue("fdef", fuelDeficitUnits);
         json.writeValue("sf", strandFraction);
         json.writeValue("col", colonizedLaunch);
+        json.writeValue("ar", ambushRisk);
+        json.writeValue("ap", ambushPlanned);
+        json.writeValue("at", ambushTriggered);
+        json.writeValue("atf", ambushTriggerFrac);
+        json.writeValue("arem", ambushRemainingSec);
+        json.writeValue("atot", ambushTotalSec);
+        json.writeValue("asev", ambushSeverity);
+        json.writeValue("aev", ambushEvaded);
+        json.writeValue("alost", ambushModulesLost);
         design.writeJson(json, "bp");
         json.writeObjectEnd();
     }
@@ -80,6 +100,15 @@ public class SpacecraftInstance{
         s.fuelDeficitUnits = val.getFloat("fdef", 0f);
         s.strandFraction = val.getFloat("sf", 1f);
         s.colonizedLaunch = val.getBoolean("col", false);
+        s.ambushRisk = val.getFloat("ar", 0f);
+        s.ambushPlanned = val.getBoolean("ap", false);
+        s.ambushTriggered = val.getBoolean("at", false);
+        s.ambushTriggerFrac = val.getFloat("atf", -1f);
+        s.ambushRemainingSec = val.getFloat("arem", 0f);
+        s.ambushTotalSec = Math.max(1f, val.getFloat("atot", 25f));
+        s.ambushSeverity = Math.max(0.25f, val.getFloat("asev", 1f));
+        s.ambushEvaded = val.getBoolean("aev", false);
+        s.ambushModulesLost = Math.max(0, val.getInt("alost", 0));
         s.design = SpacecraftBlueprint.readJson(val.get("bp"));
         return s;
     }

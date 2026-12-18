@@ -50,6 +50,7 @@ public class GalaxyMod extends Mod{
         }
 
         // Start planetary environment & interplanetary logistics systems
+        preloadSpacecraftClasses();
         PlanetaryGravitySystem.init();
         PlanetaryAtmosphereSystem.init();
         LunarDayNightSystem.init();
@@ -77,6 +78,22 @@ public class GalaxyMod extends Mod{
 
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();
+    }
+
+    private static void preloadSpacecraftClasses(){
+        // Eagerly link core spacecraft classes on mod load to prevent lazy ClassLoader misses
+        // if files on disk are replaced later while the client is running.
+        Class<?>[] preload = {
+            galaxy.spacecraft.physics.SpacecraftAssembler.class,
+            galaxy.spacecraft.physics.OrbitalMechanics.class,
+            SpacecraftFleetSystem.class,
+            SpacecraftSpaceSceneSystem.class,
+            SpacecraftConsoleDialog.class,
+            SpacecraftFleetDialog.class,
+            SpacecraftLandingController.class,
+            SpacecraftTransitEffect.class
+        };
+        if(preload.length == 0) Log.debug("No spacecraft classes preloaded");
     }
 
     private static void initCrashLandingWavePacing(){
