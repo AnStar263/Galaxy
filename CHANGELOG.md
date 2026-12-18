@@ -7,6 +7,25 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.15] - 2026-12-18 (Unreleased)
+
+### 1. New Units
+- **Land Mech Magneto Howl (`magneto-howl`)**: `2,400 HP`, `12` armor, `0.50` speed, `18f` hitSize, targets air & ground; equipped with single-leg-template alternating cold-steel stride legs, hip base, and team-colored cell overlay.
+- **Rotating Arm-Mounted Arc Railguns (`galaxy-magneto-howl-weapon`)**: mounted symmetrically on shoulder octagon pads, firing alternating 2-shot bursts (`26f` reload, `168f` range) of high-voltage icy-blue electric arcs from the rail muzzle (`55` direct arc dmg, `24` splash on impact + `2× 18`-dmg forked secondary sparks, applying `2s` `shocked` status).
+
+### 2. Production, Buildings & Tech Tree
+- **Vanilla Ground Factory (`ground-factory`) Plan**: `35s` build time costing `60` Silicon + `45` Steel Plate + `30` Bronze Plate + `20` Wafer (leaving vanilla units and Psionic Dagger's conditional Psionic Fluid consumption completely untouched).
+- **Ilmenite Reduction Furnace (`ilmenite-reducer`) Build Cost**: removed `60` Titanium and `30` Bronze Plate from build requirements (now `60` Silicon + `40` Metaglass + `45` Steel Plate).
+- **Taiyin Tech Tree**: linked under the unit trunk with `Blocks.groundFactory` research prerequisite (available on Moon & Serpulo).
+
+### 3. Taiyin Campaign Wave Rework (Full Serpulo + Erekir Endgame Tech Baseline)
+- **Preserved all existing terrain, ore veins, and buildings**, and bumped `MAP_PREVIEW_REV` to `2.1.15`; integrated Serpulo & Erekir T2–T5 units alongside Magneto Howl, Spreader, Psionic Reign, Striker, and Eradicator:
+  - **Crash Landing (`crash-landing.msav`)**: `captureWave = 40`, `difficulty = 5`, dynamic wave spacing (`2` min for Waves `1–20`, `1` min from Wave `21+`); Waves `1–10` send only light starter units (Dagger, Psionic Dagger, Crawler, Flare, Nova), escalating through T2/T3 and Magneto Howl from Wave `11+`, culminating on Wave `40` with Reign + Eclipse + Conquer + Oct + Overclocked Magneto Howls.
+  - **Lunar Rift (`lunar-rift.msav`)**: `captureWave = 35`, `difficulty = 8`, `70s` wave spacing; opens with T3 + Magneto Howl, shifts into full T4 swarms on Wave `6`, throws escalating T5 bosses on Waves `10/15/20/25/30`, and climaxes on Wave `35` led by `psionic-reign`.
+  - **Far Side Citadel (`far-side-citadel.msav`)**: dual-spawn two-front survival with `captureWave = 40`, `difficulty = 10`, `65s` wave spacing; major T5 & Galaxy flagship bosses are pinned cleanly across the North and East spawns to avoid doubled boss counts, culminating in a Wave `40` pincer led by `eradicator`, `striker`, and `psionic-reign`.
+
+---
+
 ## [V2.1.14] - 2026-12-17
 
 ### 1. New Buildings & Thermal Chemistry

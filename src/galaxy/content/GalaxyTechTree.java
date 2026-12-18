@@ -138,6 +138,11 @@ public class GalaxyTechTree{
                                 Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
                         });
                 });
+
+                // Heavy Arc Assault Mech (via vanilla Ground Factory)
+                node(GalaxyUnits.magnetoHowl,
+                    with(Items.silicon, 900, GalaxyItems.steelPlate, 650, GalaxyItems.bronzePlate, 450, GalaxyItems.wafer, 300),
+                    Seq.with(new Objectives.Research(Blocks.groundFactory)), () -> {});
             });
 
             // ================================================================

@@ -1515,6 +1515,12 @@ public class GalaxyBlocks{
             new UnitFactory.UnitPlan(GalaxyUnits.psionicDagger, 60f * 20f, with(
                 Items.silicon, 15,
                 GalaxyItems.steelPlate, 10
+            )),
+            new UnitFactory.UnitPlan(GalaxyUnits.magnetoHowl, 60f * 35f, with(
+                Items.silicon, 60,
+                GalaxyItems.steelPlate, 45,
+                GalaxyItems.bronzePlate, 30,
+                GalaxyItems.wafer, 20
             ))
         );
 
@@ -1582,11 +1588,9 @@ public class GalaxyBlocks{
         // ============================================================
         ilmeniteReducer = new GenericCrafter("ilmenite-reducer"){{
             requirements(Category.crafting, with(
-                Items.titanium, 60,
                 Items.silicon, 60,
                 Items.metaglass, 40,
-                GalaxyItems.steelPlate, 45,
-                GalaxyItems.bronzePlate, 30
+                GalaxyItems.steelPlate, 45
             ));
             size = 3;
             health = 680;

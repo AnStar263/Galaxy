@@ -68,7 +68,8 @@ public class GalaxyBullets{
         eradicatorBeam,
         psionicDaggerBullet,
         psionicFortressBullet,
-        psionicReignBullet;
+        psionicReignBullet,
+        magnetoHowlArc;
 
     public static void load(){
         // ============================================================
@@ -1255,6 +1256,38 @@ public class GalaxyBullets{
                 hitEffect = despawnEffect = GalaxyFx.psionicHitSmall;
                 splashDamage = 28f;
                 splashDamageRadius = 15f;
+            }};
+        }};
+
+        // ============================================================
+        // 磁啸 (magneto-howl / high-voltage railgun arc discharge)
+        // ============================================================
+        magnetoHowlArc = new LightningBulletType(){{
+            damage = 55f;
+            lightningLength = 25;
+            lightningLengthRand = 6;
+            lightningColor = Color.valueOf("98d8ff");
+            status = StatusEffects.shocked;
+            statusDuration = 60f * 2f;
+            shootEffect = Fx.sparkShoot;
+            hitEffect = Fx.hitLancer;
+            rangeOverride = 168f;
+
+            lightningType = new BulletType(0.0001f, 0f){{
+                lifetime = 10f;
+                splashDamage = 24f;
+                splashDamageRadius = 22f;
+                hitEffect = Fx.hitLancer;
+                despawnEffect = Fx.none;
+                hittable = false;
+                collidesAir = true;
+                collidesGround = true;
+                status = StatusEffects.shocked;
+                statusDuration = 60f;
+                lightning = 2;
+                lightningLength = 6;
+                lightningDamage = 18f;
+                lightningColor = Color.valueOf("bce8ff");
             }};
         }};
     }

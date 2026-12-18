@@ -19,10 +19,10 @@ import mindustry.mod.*;
 
 public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
-    private static final String MAP_PREVIEW_REV = "2.1.8";
+    private static final String MAP_PREVIEW_REV = "2.1.15";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.14 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.15 for Mindustry v160.8.");
     }
 
     @Override
@@ -61,8 +61,33 @@ public class GalaxyMod extends Mod{
         // Install custom build menu with per-planet filter bar
         GalaxyPlacementFragment.install();
 
+        // Crash Landing dynamic wave spacing: 2 min for Waves 1-20, 1 min from Wave 21+
+        initCrashLandingWavePacing();
+
         // Automatically clear stale cached thumbnails for updated Galaxy campaign maps
         refreshStaleMapPreviews();
+    }
+
+    private static void initCrashLandingWavePacing(){
+        Events.on(WaveEvent.class, e -> applyCrashLandingWaveSpacing(true));
+        Events.on(WorldLoadEvent.class, e -> applyCrashLandingWaveSpacing(false));
+    }
+
+    private static void applyCrashLandingWaveSpacing(boolean clampTimer){
+        if(Vars.state == null || Vars.state.rules == null) return;
+        if(Vars.state.rules.planet != GalaxyPlanets.moon) return;
+        boolean isCrashLanding = (Vars.state.isCampaign() && Vars.state.getSector() != null
+            && Vars.state.getSector().preset == GalaxySectors.crashLanding)
+            || (Vars.state.map != null && "Crash Landing".equals(Vars.state.map.name()));
+        if(!isCrashLanding) return;
+
+        // Before Wave 20 spawns (wave <= 20), interval is 2 minutes; once Wave 20 spawns (wave >= 21), 1 minute
+        float targetSpacing = Vars.state.wave >= 21 ? 60f * 60f : 60f * 120f;
+        Vars.state.rules.waveSpacing = targetSpacing;
+        if(clampTimer && Vars.state.wave >= 21){
+            float mult = Vars.state.isCampaign() ? Vars.state.getPlanet().campaignRules.difficulty.waveTimeMultiplier : 1f;
+            Vars.state.wavetime = Math.min(Vars.state.wavetime, targetSpacing * mult);
+        }
     }
 
     private static void allowAllPlanetContentOnMoon(){

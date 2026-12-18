@@ -19,7 +19,8 @@ public class GalaxyUnits{
         eradicator,
         psionicDagger,
         psionicFortress,
-        psionicReign;
+        psionicReign,
+        magnetoHowl;
 
     public static void load(){
         // 1. 重钢机甲 (Core unit for 重钢核心)
@@ -340,6 +341,50 @@ public class GalaxyUnits{
                 ejectEffect = Fx.casing4;
                 shootSound = Sounds.shootReign;
                 bullet = GalaxyBullets.psionicReignBullet;
+            }});
+        }};
+
+        // 12. 磁啸 (Magneto Howl - heavy arm-railgun arc mech)
+        magnetoHowl = new UnitType("magneto-howl"){{
+            constructor = MechUnit::create;
+            outlines = false;
+            health = 2400f;
+            armor = 12f;
+            speed = 0.50f;
+            rotateSpeed = 2.6f;
+            hitSize = 18f;
+            targetAir = true;
+            targetGround = true;
+            mechFrontSway = 0.85f;
+            mechSideSway = 0.35f;
+            mechStride = 13.5f;
+            mechStepParticles = true;
+            stepShake = 0.18f;
+            drownTimeMultiplier = 1.4f;
+            stepSound = Sounds.mechStep;
+            stepSoundPitch = 0.95f;
+            stepSoundVolume = 0.45f;
+
+            weapons.add(new Weapon("galaxy-magneto-howl-weapon"){{
+                top = false;
+                mirror = true;
+                alternate = true;
+                rotate = false;
+                x = 19.5f;
+                y = 2.0f;
+                shootY = 14.0f;
+                heatColor = arc.graphics.Color.valueOf("a6e8ff");
+                reload = 26f;
+                recoil = 2.6f;
+                shake = 1.4f;
+                inaccuracy = 4f;
+                shoot = new ShootPattern(){{
+                    shots = 2;
+                    shotDelay = 3f;
+                }};
+                ejectEffect = Fx.none;
+                shootSound = Sounds.shootArc;
+                bullet = GalaxyBullets.magnetoHowlArc;
             }});
         }};
     }
