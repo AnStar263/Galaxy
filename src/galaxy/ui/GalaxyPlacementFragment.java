@@ -3,6 +3,7 @@ package galaxy.ui;
 import arc.*;
 import arc.graphics.*;
 import arc.input.*;
+import arc.math.*;
 import arc.math.geom.*;
 import arc.scene.*;
 import arc.scene.event.*;
@@ -14,6 +15,8 @@ import arc.scene.ui.layout.Stack;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
+import galaxy.content.*;
+import galaxy.spacecraft.blocks.*;
 import mindustry.ai.*;
 import mindustry.ai.types.*;
 import mindustry.content.*;
@@ -43,14 +46,17 @@ import static mindustry.Vars.*;
  */
 public class GalaxyPlacementFragment extends PlacementFragment{
     private static final int rowWidth = 4;
+    public static final int ROCKET_TAB = Category.all.length;
+    public static final int TAB_COUNT = Category.all.length + 1;
     private static boolean installed = false;
     private static final WidgetGroup parkedOldGroup = new WidgetGroup();
 
     private final Seq<Block> returnArray = new Seq<>(), returnArray2 = new Seq<>();
-    private final Seq<Category> returnCatArray = new Seq<>();
-    private final boolean[] categoryEmpty = new boolean[Category.all.length];
-    private final ObjectMap<Category, Block> selectedBlocks = new ObjectMap<>();
-    private final ObjectFloatMap<Category> scrollPositions = new ObjectFloatMap<>();
+    private final IntSeq returnTabArray = new IntSeq();
+    private final boolean[] tabEmpty = new boolean[TAB_COUNT];
+    private final IntMap<Block> selectedTabBlocks = new IntMap<>();
+    private final IntFloatMap tabScrollPositions = new IntFloatMap();
+    private int currentTab = Category.distribution.ordinal();
 
     private final ObjectMap<Planet, ObjectSet<Block>> planetBlockMap = new ObjectMap<>();
     private final ObjectSet<Block> techTreeAssignedBlocks = new ObjectSet<>();
@@ -58,6 +64,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
     private boolean planetIndexBuilt = false;
     private @Nullable Planet selectedPlanet = null;
     private float planetScrollY = 0f;
+    private float categoryScrollY = 0f;
 
     private @Nullable Block menuHoverBlock;
     private @Nullable Displayable hover;
@@ -134,12 +141,15 @@ public class GalaxyPlacementFragment extends PlacementFragment{
             selectedPlanet = null;
             planetIndexBuilt = false;
             planetScrollY = 0f;
+            categoryScrollY = 0f;
         });
 
         Events.on(ResetEvent.class, event -> {
-            selectedBlocks.clear();
+            selectedTabBlocks.clear();
+            tabScrollPositions.clear();
             selectedPlanet = null;
             planetScrollY = 0f;
+            categoryScrollY = 0f;
         });
 
         Events.run(Trigger.unitCommandChange, () -> {
@@ -201,6 +211,10 @@ public class GalaxyPlacementFragment extends PlacementFragment{
 
         // Pass 2: fallback for blocks not attached to any TechTree (skipping universal sandbox blocks with empty shownPlanets)
         for(Block b : content.blocks()){
+            // Keep all rocket/spacecraft blocks indexed on Moon so Taiyin filter displays the full rocket roster
+            if(isRocketBlock(b) && GalaxyPlanets.moon != null && isPlayablePlanet(GalaxyPlanets.moon)){
+                planetBlockMap.get(GalaxyPlanets.moon, ObjectSet::new).add(b);
+            }
             if(techTreeAssignedBlocks.contains(b)) continue;
             if(b.shownPlanets.isEmpty()) continue;
             for(Planet p : b.shownPlanets){
@@ -208,6 +222,22 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                 planetBlockMap.get(p, ObjectSet::new).add(b);
             }
         }
+    }
+
+    /** Returns true for DIY spacecraft / rocket blocks shown in the dedicated Rocket category tab. */
+    public static boolean isRocketBlock(Block block){
+        return block instanceof SpacecraftModuleBlock
+            || block instanceof SpacecraftDockyardBlock
+            || block instanceof SpacecraftLandingBeaconBlock;
+    }
+
+    private static int tabOf(Block block){
+        return isRocketBlock(block) ? ROCKET_TAB : block.category.ordinal();
+    }
+
+    private void setCurrentTab(int tab){
+        currentTab = Mathf.clamp(tab, 0, TAB_COUNT - 1);
+        currentCategory = currentTab < Category.all.length ? Category.all[currentTab] : Category.effect;
     }
 
     private static boolean isPlayablePlanet(Planet p){
@@ -282,7 +312,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                 input.block = tryBlock;
                 tryBlock.lastConfig = tryConfig;
                 if(tryBlock.isVisible()){
-                    currentCategory = input.block.category;
+                    setCurrentTab(tabOf(tryBlock));
                     if(selectedPlanet != null && !matchesPlanet(tryBlock)){
                         selectedPlanet = null;
                         Core.app.post(this::rebuild);
@@ -296,7 +326,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
     }
 
     private boolean gridUpdate(InputHandler input){
-        scrollPositions.put(currentCategory, blockPane.getScrollY());
+        tabScrollPositions.put(currentTab, blockPane.getScrollY());
 
         if(updatePick(input)){
             return true;
@@ -307,8 +337,8 @@ public class GalaxyPlacementFragment extends PlacementFragment{
         for(int i = 0; i < blockSelect.length; i++){
             if(Core.input.keyTap(blockSelect[i])){
                 if(i > 9){
-                    Seq<Block> blocks = getUnlockedByCategory(currentCategory);
-                    Block currentBlock = getSelectedBlock(currentCategory);
+                    Seq<Block> blocks = getUnlockedByTab(currentTab);
+                    Block currentBlock = getSelectedBlockForTab(currentTab);
                     for(int j = 0; j < blocks.size; j++){
                         if(blocks.get(j) == currentBlock){
                             switch(i){
@@ -321,15 +351,15 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                                 case 13 -> j = (j < blocks.size - 4 ? j + 4 : j % 4);
                             }
                             input.block = blocks.get(j);
-                            selectedBlocks.put(currentCategory, input.block);
+                            selectedTabBlocks.put(currentTab, input.block);
                             break;
                         }
                     }
                 }else if(blockSelectEnd || Time.timeSinceMillis(blockSelectSeqMillis) > 400){
-                    if(!getUnlockedByCategory(Category.all[i]).isEmpty()){
-                        currentCategory = Category.all[i];
+                    if(!getUnlockedByTab(i).isEmpty()){
+                        setCurrentTab(i);
                         if(input.block != null){
-                            input.block = getSelectedBlock(currentCategory);
+                            input.block = getSelectedBlockForTab(currentTab);
                         }
                         blockSelectEnd = false;
                         blockSelectSeq = 0;
@@ -342,10 +372,10 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                         i += (blockSelectSeq - (i != 9 ? 0 : 1)) * 10;
                         blockSelectEnd = true;
                     }
-                    Seq<Block> blocks = getByCategory(currentCategory);
+                    Seq<Block> blocks = getByTab(currentTab);
                     if(i >= blocks.size || !unlocked(blocks.get(i))) return true;
                     input.block = (i < blocks.size) ? blocks.get(i) : null;
-                    selectedBlocks.put(currentCategory, input.block);
+                    selectedTabBlocks.put(currentTab, input.block);
                     blockSelectSeqMillis = Time.millis();
                 }
                 return true;
@@ -355,20 +385,20 @@ public class GalaxyPlacementFragment extends PlacementFragment{
         if(Core.input.keyTap(Binding.categoryPrev)){
             int i = 0;
             do{
-                currentCategory = currentCategory.prev();
+                setCurrentTab((currentTab - 1 + TAB_COUNT) % TAB_COUNT);
                 i++;
-            }while(categoryEmpty[currentCategory.ordinal()] && i < categoryEmpty.length);
-            input.block = getSelectedBlock(currentCategory);
+            }while(tabEmpty[currentTab] && i < TAB_COUNT);
+            input.block = getSelectedBlockForTab(currentTab);
             return true;
         }
 
         if(Core.input.keyTap(Binding.categoryNext)){
             int i = 0;
             do{
-                currentCategory = currentCategory.next();
+                setCurrentTab((currentTab + 1) % TAB_COUNT);
                 i++;
-            }while(categoryEmpty[currentCategory.ordinal()] && i < categoryEmpty.length);
-            input.block = getSelectedBlock(currentCategory);
+            }while(tabEmpty[currentTab] && i < TAB_COUNT);
+            input.block = getSelectedBlockForTab(currentTab);
             return true;
         }
 
@@ -407,7 +437,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                     ButtonGroup<ImageButton> group = new ButtonGroup<>();
                     group.setMinCheckCount(0);
 
-                    for(Block block : getUnlockedByCategory(currentCategory)){
+                    for(Block block : getUnlockedByTab(currentTab)){
                         if(!unlocked(block)) continue;
                         if(index++ % rowWidth == 0){
                             blockTable.row();
@@ -420,7 +450,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                                     ui.showInfoFade("@copied");
                                 }else{
                                     control.input.block = control.input.block == block ? null : block;
-                                    selectedBlocks.put(currentCategory, control.input.block);
+                                    selectedTabBlocks.put(currentTab, control.input.block);
                                 }
                             }
                         }).size(46f).group(group).name("block-" + block.name).get();
@@ -450,9 +480,9 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                         }
                     }
                     blockTable.act(0f);
-                    blockPane.setScrollYForce(scrollPositions.get(currentCategory, 0));
+                    blockPane.setScrollYForce(tabScrollPositions.get(currentTab, 0));
                     Core.app.post(() -> {
-                        blockPane.setScrollYForce(scrollPositions.get(currentCategory, 0));
+                        blockPane.setScrollYForce(tabScrollPositions.get(currentTab, 0));
                         blockPane.act(0f);
                         blockPane.layout();
                     });
@@ -479,11 +509,11 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                         if(displayBlock != null){
                             topTable.table(header -> {
                                 String keyCombo = "";
-                                if(!mobile){
-                                    Seq<Block> blocks = getByCategory(currentCategory);
+                                if(!mobile && currentTab < Category.all.length){
+                                    Seq<Block> blocks = getByTab(currentTab);
                                     for(int i = 0; i < blocks.size; i++){
                                         if(blocks.get(i) == displayBlock && (i + 1) / 10 - 1 < blockSelect.length){
-                                            keyCombo = Core.bundle.format("placement.blockselectkeys", blockSelect[currentCategory.ordinal()].value.key.toString())
+                                            keyCombo = Core.bundle.format("placement.blockselectkeys", blockSelect[currentTab].value.key.toString())
                                                 + (i < 10 ? "" : blockSelect[(i + 1) / 10 - 1].value.key.toString() + ",")
                                                 + blockSelect[i % 10].value.key.toString() + "]";
                                             break;
@@ -778,7 +808,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                             planets.button(Icon.eyeSmall, allStyle, iconMed, () -> {
                                 if(selectedPlanet != null){
                                     selectedPlanet = null;
-                                    scrollPositions.put(currentCategory, 0f);
+                                    tabScrollPositions.put(currentTab, 0f);
                                     rebuild();
                                 }
                             }).group(pGroup).checked(b -> selectedPlanet == null).tooltip("@all").name("planet-all");
@@ -798,7 +828,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                                 planets.button(icon, pStyle, iconMed, () -> {
                                     if(selectedPlanet != planet){
                                         selectedPlanet = planet;
-                                        scrollPositions.put(currentCategory, 0f);
+                                        tabScrollPositions.put(currentTab, 0f);
                                         rebuild();
                                     }
                                 }).group(pGroup).checked(b -> selectedPlanet == planet)
@@ -845,49 +875,81 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                         }).name("inputTable").growX();
                     }).growX().fillY().bottom().touchable(Touchable.enabled);
 
-                    // 3. Far-right block category grid
-                    blockCatTable.table(categories -> {
-                        categories.bottom();
-                        categories.add(new Image(Styles.black6){
-                            @Override
-                            public void draw(){
-                                if(height <= Scl.scl(3f)) return;
-                                getDrawable().draw(x, y, width, height - Scl.scl(3f));
-                            }
-                        }).colspan(2).growX().growY().padTop(-3f).row();
-                        categories.defaults().size(50f);
+                    // 3. Far-right scrollable 2-column block category grid (expanded with dedicated Rocket tab)
+                    blockCatTable.table(catWrap -> {
+                        catWrap.background(Styles.black6);
+                        catWrap.top();
 
-                        ButtonGroup<ImageButton> group = new ButtonGroup<>();
+                        final float savedCatScrollY = categoryScrollY;
+                        final boolean[] catScrollRestored = {false};
 
-                        for(Category cat : Category.all){
-                            Seq<Block> blocks = getUnlockedByCategory(cat);
-                            categoryEmpty[cat.ordinal()] = blocks.isEmpty();
+                        for(int t = 0; t < TAB_COUNT; t++){
+                            tabEmpty[t] = getUnlockedByTab(t).isEmpty();
                         }
 
-                        boolean needsAssign = categoryEmpty[currentCategory.ordinal()];
+                        ScrollPane catPane = catWrap.pane(Styles.smallPane, categories -> {
+                            categories.top();
+                            categories.defaults().size(50f);
 
-                        int f = 0;
-                        for(Category cat : getCategories()){
-                            if(f++ % 2 == 0) categories.row();
+                            ButtonGroup<ImageButton> group = new ButtonGroup<>();
 
-                            if(categoryEmpty[cat.ordinal()]){
-                                categories.image(Styles.black6);
-                                continue;
-                            }
+                            int f = 0;
+                            IntSeq sortedTabs = getTabs();
+                            for(int idx = 0; idx < sortedTabs.size; idx++){
+                                int tab = sortedTabs.get(idx);
+                                if(f++ % 2 == 0) categories.row();
 
-                            if(needsAssign){
-                                currentCategory = cat;
-                                needsAssign = false;
-                            }
-
-                            categories.button(ui.getIcon(cat.name()), Styles.clearTogglei, () -> {
-                                currentCategory = cat;
-                                if(control.input.block != null){
-                                    control.input.block = getSelectedBlock(currentCategory);
+                                if(tabEmpty[tab]){
+                                    categories.add().size(50f);
+                                    continue;
                                 }
-                                rebuildCategory.run();
-                            }).group(group).update(i -> i.setChecked(currentCategory == cat)).name("category-" + cat.name());
-                        }
+
+                                if(tabEmpty[currentTab]){
+                                    setCurrentTab(tab);
+                                }
+
+                                Drawable tabIcon = tab == ROCKET_TAB
+                                    ? (Core.atlas.has("galaxy-category-rocket")
+                                        ? Core.atlas.getDrawable("galaxy-category-rocket")
+                                        : Icon.upOpen)
+                                    : ui.getIcon(Category.all[tab].name());
+                                String tabName = tab == ROCKET_TAB ? "category-rocket" : "category-" + Category.all[tab].name();
+
+                                Cell<ImageButton> btnCell = categories.button(tabIcon, Styles.clearTogglei, () -> {
+                                    setCurrentTab(tab);
+                                    if(control.input.block != null){
+                                        control.input.block = getSelectedBlockForTab(currentTab);
+                                    }
+                                    rebuildCategory.run();
+                                }).group(group).update(i -> i.setChecked(currentTab == tab)).name(tabName);
+
+                                if(tab == ROCKET_TAB){
+                                    btnCell.tooltip(Core.bundle.get("galaxy.category.rocket", "Rocketry"));
+                                    btnCell.get().resizeImage(iconMed);
+                                }
+                            }
+                            if(f % 2 == 1){
+                                categories.add().size(50f);
+                            }
+                        }).width(104f).maxHeight(250f).top().update(pane -> {
+                            if(catScrollRestored[0]){
+                                categoryScrollY = pane.getScrollY();
+                            }
+                            if(pane.hasScroll()){
+                                Element result = Core.scene.getHoverElement();
+                                if(result == null || !result.isDescendantOf(pane)){
+                                    Core.scene.setScrollFocus(null);
+                                }
+                            }
+                        }).get();
+                        catPane.setScrollingDisabled(true, false);
+                        catPane.setOverscroll(false, false);
+                        Core.app.post(() -> {
+                            catPane.setScrollYForce(savedCatScrollY);
+                            catPane.act(0f);
+                            catPane.layout();
+                            catScrollRestored[0] = true;
+                        });
                     }).fillY().bottom().touchable(Touchable.enabled);
                 }
 
@@ -913,21 +975,37 @@ public class GalaxyPlacementFragment extends PlacementFragment{
         return null;
     }
 
-    private Seq<Category> getCategories(){
-        return returnCatArray.clear().addAll(Category.all).sort((c1, c2) -> Boolean.compare(categoryEmpty[c1.ordinal()], categoryEmpty[c2.ordinal()]));
+    private IntSeq getTabs(){
+        returnTabArray.clear();
+        for(int t = 0; t < TAB_COUNT; t++){
+            if(!tabEmpty[t]) returnTabArray.add(t);
+        }
+        for(int t = 0; t < TAB_COUNT; t++){
+            if(tabEmpty[t]) returnTabArray.add(t);
+        }
+        return returnTabArray;
     }
 
-    private Seq<Block> getByCategory(Category cat){
-        return returnArray.selectFrom(content.blocks(), block -> block.category == cat && block.isVisible() && block.environmentBuildable() && matchesPlanet(block));
+    private static boolean blockMatchesTab(Block block, int tab){
+        if(tab == ROCKET_TAB) return isRocketBlock(block);
+        return block.category == Category.all[tab] && !isRocketBlock(block);
     }
 
-    private Seq<Block> getUnlockedByCategory(Category cat){
-        return returnArray2.selectFrom(content.blocks(), block -> block.category == cat && block.isVisible() && unlocked(block) && matchesPlanet(block))
+    private Seq<Block> getByTab(int tab){
+        return returnArray.selectFrom(content.blocks(), block -> blockMatchesTab(block, tab) && block.isVisible() && block.environmentBuildable() && matchesPlanet(block));
+    }
+
+    private Seq<Block> getUnlockedByTab(int tab){
+        return returnArray2.selectFrom(content.blocks(), block -> blockMatchesTab(block, tab) && block.isVisible() && unlocked(block) && matchesPlanet(block))
             .sort((b1, b2) -> Boolean.compare(!b1.isPlaceable(), !b2.isPlaceable()));
     }
 
-    private Block getSelectedBlock(Category cat){
-        return selectedBlocks.get(cat, () -> getByCategory(cat).find(this::unlocked));
+    private Block getSelectedBlockForTab(int tab){
+        Block existing = selectedTabBlocks.get(tab);
+        if(existing != null) return existing;
+        Block found = getByTab(tab).find(this::unlocked);
+        selectedTabBlocks.put(tab, found);
+        return found;
     }
 
     private boolean unlocked(Block block){

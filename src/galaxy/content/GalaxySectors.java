@@ -11,7 +11,7 @@ public class GalaxySectors{
     public static void load(){
         // 1. 迫降区 — 明亮月陆高地开阔盆地（基础六矿：铜、铅、煤、铁、铝、锡）
         crashLanding = new SectorPreset("crash-landing", GalaxyPlanets.moon, 10){{
-            alwaysUnlocked = true;
+            alwaysUnlocked = false;
             addStartingItems = true;
             captureWave = 40;
             difficulty = 5f;

@@ -9,16 +9,22 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ## [V2.1.15] - 2026-12-18 (Unreleased)
 
-### 1. New Units
+### 1. DIY Spacecraft System (Phase 1 Core Loop & Hardcore Orbital Mechanics)
+- **Dockyard Physical Assembly & Reusable Landings**: added 12 modular spacecraft blocks (`spacecraft-dockyard`, `spacecraft-landing-beacon`, `spacecraft-command-t1/t2/t3`, `spacecraft-hull`, `spacecraft-heat-shield`, `spacecraft-fuel-tank`, `spacecraft-cargo-bay`, `spacecraft-chem-thruster`, `spacecraft-rcs-thruster`, `spacecraft-psionic-thruster`) organized under a new vertically scrollable **Rocketry** category tab (`GalaxyPlacementFragment` + `category-rocket`) on the right-hand build category bar. Load items via conveyors and propellants via conduits, launch the entire physical ship into orbit, land intact on destination worlds (auto beacon or manual spot preview), and reuse indefinitely.
+- **Hardcore Aerospace Physics (`SpacecraftAssembler` + `OrbitalMechanics`)**: live dry/wet mass, TWR (`>= 1.15`), Tsiolkovsky delta-v across planetary gravity & atmospheric drag, Center-of-Mass / Center-of-Thrust torque balance (mitigated by RCS thrusters; severe imbalance blocked), and thruster nozzle clearance; supports Oil, Hydrogen, Refined Fuel, Thermite Fuel, and high-Isp vacuum Psionic Thrusters (`1420s` vac / `360s` atm).
+- **Atmospheric Reentry Ablation, Deep-Space Rescue & Progression Gate (`SpacecraftFleetSystem`)**: atmospheric landings without >= 75% leading heat-shield coverage ablate exposed upper modules; emergency flights lacking delta-v strand mid-transit (`STRANDED`) until refueled by a rescue vessel; Tier-1 DIY spacecraft mount under Serpulo's `advanced-launch-pad` node and gate Taiyin campaign entry via `SpacecraftLandedObjective`.
+
+### 2. New Units
 - **Land Mech Magneto Howl (`magneto-howl`)**: `2,400 HP`, `12` armor, `0.50` speed, `18f` hitSize, targets air & ground; equipped with single-leg-template alternating cold-steel stride legs, hip base, and team-colored cell overlay.
 - **Rotating Arm-Mounted Arc Railguns (`galaxy-magneto-howl-weapon`)**: mounted symmetrically on shoulder octagon pads, firing alternating 2-shot bursts (`26f` reload, `168f` range) of high-voltage icy-blue electric arcs from the rail muzzle (`55` direct arc dmg, `24` splash on impact + `2× 18`-dmg forked secondary sparks, applying `2s` `shocked` status).
 
-### 2. Production, Buildings & Tech Tree
+### 3. Production, Buildings & Tech Tree
 - **Vanilla Ground Factory (`ground-factory`) Plan**: `35s` build time costing `60` Silicon + `45` Steel Plate + `30` Bronze Plate + `20` Wafer (leaving vanilla units and Psionic Dagger's conditional Psionic Fluid consumption completely untouched).
 - **Ilmenite Reduction Furnace (`ilmenite-reducer`) Build Cost**: removed `60` Titanium and `30` Bronze Plate from build requirements (now `60` Silicon + `40` Metaglass + `45` Steel Plate).
 - **Taiyin Tech Tree**: linked under the unit trunk with `Blocks.groundFactory` research prerequisite (available on Moon & Serpulo).
+- **In-Game "Galaxy Mod" Developer Settings Tab (`GalaxyDev` + `GalaxyDevTools`)**: added a dedicated Galaxy Mod category to Mindustry Settings with a `galaxy-dev-mode` toggle, a live Campaign Sandbox Mode (`galaxy-dev-campaign-sandbox`) switch (infinite resources, instant build, sandbox source blocks, and rule editing in campaign), and one-click actions to unlock all Galaxy Mod content/recipes and capture all Galaxy Mod planet sectors while keeping vanilla Serpulo and Erekir progression strictly untouched.
 
-### 3. Taiyin Campaign Wave Rework (Full Serpulo + Erekir Endgame Tech Baseline)
+### 4. Taiyin Campaign Wave Rework (Full Serpulo + Erekir Endgame Tech Baseline)
 - **Preserved all existing terrain, ore veins, and buildings**, and bumped `MAP_PREVIEW_REV` to `2.1.15`; integrated Serpulo & Erekir T2–T5 units alongside Magneto Howl, Spreader, Psionic Reign, Striker, and Eradicator:
   - **Crash Landing (`crash-landing.msav`)**: `captureWave = 40`, `difficulty = 5`, dynamic wave spacing (`2` min for Waves `1–20`, `1` min from Wave `21+`); Waves `1–10` send only light starter units (Dagger, Psionic Dagger, Crawler, Flare, Nova), escalating through T2/T3 and Magneto Howl from Wave `11+`, culminating on Wave `40` with Reign + Eclipse + Conquer + Oct + Overclocked Magneto Howls.
   - **Lunar Rift (`lunar-rift.msav`)**: `captureWave = 35`, `difficulty = 8`, `70s` wave spacing; opens with T3 + Magneto Howl, shifts into full T4 swarms on Wave `6`, throws escalating T5 bosses on Waves `10/15/20/25/30`, and climaxes on Wave `35` led by `psionic-reign`.

@@ -1,6 +1,7 @@
 package galaxy.content;
 
 import arc.struct.*;
+import galaxy.spacecraft.system.*;
 import mindustry.content.*;
 import mindustry.content.TechTree.*;
 import mindustry.ctype.*;
@@ -90,6 +91,11 @@ public class GalaxyTechTree{
                     });
                     node(GalaxyBlocks.interplanetaryLaunchPad, () -> {
                         node(GalaxyBlocks.interplanetaryLandingPad, () -> {});
+                        node(GalaxySpacecraftBlocks.spacecraftCommandT2, () -> {
+                            node(GalaxySpacecraftBlocks.spacecraftCommandT3, () -> {
+                                node(GalaxySpacecraftBlocks.spacecraftPsionicThruster, () -> {});
+                            });
+                        });
                     });
                 });
             });
@@ -207,7 +213,9 @@ public class GalaxyTechTree{
             // ================================================================
             // 5. Campaign Sectors Branch (Taiyin / Moon)
             // ================================================================
-            node(GalaxySectors.crashLanding, () -> {
+            node(GalaxySectors.crashLanding, Seq.with(
+                new SpacecraftLandedObjective(GalaxyPlanets.moon)
+            ), () -> {
                 node(GalaxySectors.lunarRift, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.crashLanding)
                 ), () -> {
@@ -352,6 +360,43 @@ public class GalaxyTechTree{
             Blocks.mender, Blocks.illuminator, Blocks.incinerator
         );
 
+        // Mount Tier 1 DIY Spacecraft modules onto Serpulo's Launch Pad tech branch (v8 uses Blocks.advancedLaunchPad)
+        // so players can build and fly their first rocket before landing on Taiyin.
+        TechNode launchPadNode = Blocks.advancedLaunchPad.techNode != null ? Blocks.advancedLaunchPad.techNode : Blocks.launchPad.techNode;
+        if(launchPadNode == null && Planets.serpulo.techTree != null){
+            TechNode[] found = {null};
+            Planets.serpulo.techTree.each(n -> {
+                if(n.content == Blocks.advancedLaunchPad || (found[0] == null && n.content == Blocks.launchPad)){
+                    found[0] = n;
+                }
+            });
+            launchPadNode = found[0];
+        }
+        if(launchPadNode != null){
+            TechNode dockNode = attachNode(launchPadNode, GalaxySpacecraftBlocks.spacecraftDockyard);
+            attachNode(dockNode, GalaxySpacecraftBlocks.spacecraftLandingBeacon);
+            TechNode cmd1 = attachNode(dockNode, GalaxySpacecraftBlocks.spacecraftCommandT1);
+            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftHull);
+            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftHeatShield);
+            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftFuelTank);
+            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftCargoBay);
+            TechNode thr1 = attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftChemThruster);
+            attachNode(thr1, GalaxySpacecraftBlocks.spacecraftRcsThruster);
+        }
+
+        // Ensure all 12 DIY Spacecraft blocks appear in Taiyin's build menu and Core Database tab
+        Block[] spaceBlocks = {
+            GalaxySpacecraftBlocks.spacecraftDockyard, GalaxySpacecraftBlocks.spacecraftLandingBeacon,
+            GalaxySpacecraftBlocks.spacecraftCommandT1, GalaxySpacecraftBlocks.spacecraftCommandT2, GalaxySpacecraftBlocks.spacecraftCommandT3,
+            GalaxySpacecraftBlocks.spacecraftHull, GalaxySpacecraftBlocks.spacecraftHeatShield,
+            GalaxySpacecraftBlocks.spacecraftFuelTank, GalaxySpacecraftBlocks.spacecraftCargoBay,
+            GalaxySpacecraftBlocks.spacecraftChemThruster, GalaxySpacecraftBlocks.spacecraftRcsThruster, GalaxySpacecraftBlocks.spacecraftPsionicThruster
+        };
+        for(Block sb : spaceBlocks){
+            sb.shownPlanets.add(GalaxyPlanets.moon);
+            sb.databaseTabs.add(GalaxyPlanets.moon);
+        }
+
         // Also show lunar environment blocks & ores in Taiyin's planet database tab
         UnlockableContent[] envBlocks = {
             GalaxyBlocks.moonStone, GalaxyBlocks.moonCrater, GalaxyBlocks.moonSandFloor,
@@ -365,6 +410,11 @@ public class GalaxyTechTree{
             c.shownPlanets.add(Planets.serpulo);
             c.databaseTabs.add(GalaxyPlanets.moon);
         }
+    }
+
+    private static TechNode attachNode(TechNode parent, UnlockableContent content){
+        if(content.techNode != null) return content.techNode;
+        return new TechNode(parent, content, content.researchRequirements());
     }
 
     private static void allowVanillaOnMoon(Block... blocks){

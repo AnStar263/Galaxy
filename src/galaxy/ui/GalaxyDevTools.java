@@ -1,0 +1,461 @@
+package galaxy.ui;
+
+import arc.*;
+import arc.files.*;
+import arc.graphics.*;
+import arc.math.geom.*;
+import arc.scene.ui.layout.*;
+import arc.struct.*;
+import arc.util.*;
+import arc.util.io.*;
+import galaxy.*;
+import galaxy.content.*;
+import galaxy.spacecraft.system.*;
+import mindustry.*;
+import mindustry.content.*;
+import mindustry.core.*;
+import mindustry.ctype.*;
+import mindustry.game.*;
+import mindustry.game.EventType.*;
+import mindustry.gen.*;
+import mindustry.io.*;
+import mindustry.mod.*;
+import mindustry.type.*;
+import mindustry.ui.dialogs.*;
+
+import java.io.*;
+
+/**
+ * In-game developer mode settings panel and one-click Galaxy-only unlock / capture utilities.
+ *
+ * <p>All unlock and capture actions are strictly scoped to Galaxy Mod planets and content;
+ * vanilla Serpulo / Erekir and third-party planet progress remain untouched.</p>
+ */
+public final class GalaxyDevTools{
+    private static boolean initialized = false;
+
+    private GalaxyDevTools(){
+    }
+
+    public static void init(){
+        if(initialized) return;
+        initialized = true;
+
+        Events.on(ClientLoadEvent.class, e -> {
+            if(!Vars.headless && Vars.ui != null && Vars.ui.settings != null){
+                Vars.ui.settings.addCategory(
+                    Core.bundle.get("galaxy.settings.title", "Galaxy Mod"),
+                    Icon.planet,
+                    GalaxyDevTools::buildSettingsCategory
+                );
+            }
+        });
+
+        Events.on(RulesLoadEvent.class, e -> {
+            applyCampaignSandboxIfInCampaign();
+            if(Vars.state == null || !Vars.state.isCampaign()) return;
+            Sector sector = Vars.state.getSector();
+            if(sector == null || !isGalaxyPlanet(sector.planet) || !hasDevCapMarker(sector)) return;
+            Vars.state.rules.waves = false;
+            Vars.state.rules.attackMode = false;
+            Vars.state.rules.disableWorldProcessors = true;
+            if(Vars.state.rules.defaultTeam != null && !Vars.state.rules.defaultTeam.cores().isEmpty()){
+                finalizeDevCapturedSector(sector);
+            }
+        });
+
+        Events.on(SectorLaunchEvent.class, e -> {
+            applyCampaignSandboxIfInCampaign();
+            finalizeDevCapturedSector(e.sector);
+        });
+
+        Events.on(WorldLoadEvent.class, e -> {
+            applyCampaignSandboxIfInCampaign();
+            if(Vars.state != null && Vars.state.isCampaign() && Vars.state.rules != null
+                && Vars.state.rules.defaultTeam != null && !Vars.state.rules.defaultTeam.cores().isEmpty()){
+                finalizeDevCapturedSector(Vars.state.getSector());
+            }
+        });
+    }
+
+    /**
+     * Synchronizes Campaign Sandbox Mode rules (infiniteResources, instantBuild, allowEditRules)
+     * for the active campaign sector without affecting custom / sandbox / editor maps or multiplayer clients.
+     */
+    public static void applyCampaignSandboxIfInCampaign(){
+        if(Vars.state == null || !Vars.state.isCampaign() || Vars.state.rules == null) return;
+        if(Vars.net != null && Vars.net.client()) return;
+
+        boolean active = GalaxyDev.campaignSandboxEnabled();
+        Vars.state.rules.infiniteResources = active;
+        Vars.state.rules.instantBuild = active;
+        Vars.state.rules.allowEditRules = active;
+
+        if(!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null){
+            Vars.ui.hudfrag.blockfrag.rebuild();
+        }
+    }
+
+    private static void buildSettingsCategory(SettingsMenuDialog.SettingsTable table){
+        table.checkPref(GalaxyDev.SETTINGS_DEV_KEY, false, val -> {
+            GalaxyDev.reset();
+            applyCampaignSandboxIfInCampaign();
+            table.rebuild();
+        });
+
+        table.pref(new SettingsMenuDialog.SettingsTable.Setting("galaxy-dev-actions"){
+            {
+                // Avoid creating/removing a real Core.settings entry on "Reset to Defaults"
+                this.name = null;
+            }
+
+            @Override
+            public void add(SettingsMenuDialog.SettingsTable t){
+                t.table(panel -> {
+                    panel.left();
+                    panel.add(Core.bundle.get("galaxy.settings.dev.hint"))
+                        .color(Color.lightGray)
+                        .wrap()
+                        .width(340f)
+                        .left()
+                        .padBottom(8f)
+                        .row();
+
+                    if(!GalaxyDev.enabled()){
+                        return;
+                    }
+
+                    panel.check(Core.bundle.get("galaxy.settings.dev.campaign-sandbox"),
+                        Core.settings != null && Core.settings.getBool(GalaxyDev.SETTINGS_CAMPAIGN_SANDBOX_KEY, false),
+                        val -> {
+                            if(Core.settings != null){
+                                Core.settings.put(GalaxyDev.SETTINGS_CAMPAIGN_SANDBOX_KEY, val);
+                                Core.settings.forceSave();
+                            }
+                            applyCampaignSandboxIfInCampaign();
+                        }).left().padTop(4f).row();
+
+                    panel.add(Core.bundle.get("galaxy.settings.dev.campaign-sandbox.desc"))
+                        .color(Color.lightGray)
+                        .wrap()
+                        .width(340f)
+                        .left()
+                        .padBottom(8f)
+                        .row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.unlock-tech"), Icon.bookOpen, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.unlock-tech.confirm"), () -> {
+                            int count = unlockAllGalaxyTech();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.unlock-tech.done", count));
+                        });
+                    }).width(320f).height(50f).padTop(4f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.capture-sectors"), Icon.map, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.capture-sectors.confirm"), () -> {
+                            int count = captureAllGalaxySectors();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.capture-sectors.done", count));
+                        });
+                    }).width(320f).height(50f).padTop(6f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.unlock-all"), Icon.ok, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.unlock-all.confirm"), () -> {
+                            int techCount = unlockAllGalaxyTech();
+                            int sectorCount = captureAllGalaxySectors();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.unlock-all.done", techCount, sectorCount));
+                        });
+                    }).width(320f).height(50f).padTop(6f).row();
+                }).left().padTop(4f).row();
+            }
+        });
+    }
+
+    /** Strictly returns true only for planets owned by Galaxy Mod (never Serpulo/Erekir/Sun). */
+    public static boolean isGalaxyPlanet(Planet p){
+        if(p == null || p == Planets.serpulo || p == Planets.erekir || p == Planets.sun) return false;
+        if(p == GalaxyPlanets.moon) return true;
+        if(p.minfo != null && p.minfo.mod != null && GalaxyMod.MOD_NAME.equals(p.minfo.mod.name)) return true;
+        return p.name != null && p.name.startsWith(GalaxyMod.MOD_NAME + "-");
+    }
+
+    /** Strictly returns true only for unlockable content belonging to Galaxy Mod. */
+    public static boolean isGalaxyContent(UnlockableContent c){
+        if(c == null) return false;
+        if(c instanceof Planet p) return isGalaxyPlanet(p);
+        if(c.minfo != null && c.minfo.mod != null && GalaxyMod.MOD_NAME.equals(c.minfo.mod.name)) return true;
+        return c.name != null && c.name.startsWith(GalaxyMod.MOD_NAME + "-");
+    }
+
+    /**
+     * Unlocks all Galaxy Mod content (items, liquids, blocks, spacecraft modules, units, recipes, sectors)
+     * and marks Galaxy planets as landed. Vanilla and other mods remain completely untouched.
+     */
+    public static int unlockAllGalaxyTech(){
+        if(Vars.content == null) return 0;
+
+        ObjectSet<UnlockableContent> unlockedSet = new ObjectSet<>();
+        for(Seq<Content> bucket : Vars.content.getContentMap()){
+            if(bucket == null) continue;
+            for(Content c : bucket){
+                if(c instanceof UnlockableContent u && isGalaxyContent(u)){
+                    if(unlockContentAndNode(u)){
+                        unlockedSet.add(u);
+                    }
+                }
+            }
+        }
+
+        for(TechTree.TechNode node : TechTree.all){
+            if(node != null && isGalaxyContent(node.content)){
+                if(unlockContentAndNode(node.content)){
+                    unlockedSet.add(node.content);
+                }
+            }
+        }
+
+        for(Planet p : Vars.content.planets()){
+            if(isGalaxyPlanet(p)){
+                SpacecraftFleetSystem.markPlanetLanded(p);
+            }
+        }
+
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        return unlockedSet.size;
+    }
+
+    private static boolean unlockContentAndNode(UnlockableContent u){
+        if(u == null || !isGalaxyContent(u)) return false;
+        u.unlock();
+        if(u.techNode != null){
+            if(u.techNode.requirements != null && u.techNode.finishedRequirements != null){
+                int len = Math.min(u.techNode.requirements.length, u.techNode.finishedRequirements.length);
+                for(int i = 0; i < len; i++){
+                    if(u.techNode.finishedRequirements[i] != null && u.techNode.requirements[i] != null){
+                        u.techNode.finishedRequirements[i].amount = u.techNode.requirements[i].amount;
+                    }
+                }
+            }
+            u.techNode.save();
+        }
+        return true;
+    }
+
+    /**
+     * Marks all sectors on Galaxy Mod planets as captured without touching vanilla planets or any non-Galaxy saves.
+     */
+    public static int captureAllGalaxySectors(){
+        if(Vars.content == null) return 0;
+        int count = 0;
+
+        for(Planet p : Vars.content.planets()){
+            if(!isGalaxyPlanet(p)) continue;
+
+            SpacecraftFleetSystem.markPlanetLanded(p);
+
+            for(Sector s : p.sectors){
+                if(s == null) continue;
+                if(s.preset != null && isGalaxyContent(s.preset)){
+                    unlockContentAndNode(s.preset);
+                }
+
+                if(s.isBeingPlayed()){
+                    Vars.state.rules.waves = false;
+                    Vars.state.rules.attackMode = false;
+                    Vars.state.rules.disableWorldProcessors = true;
+                    if(Vars.state.rules.waveTeam != null){
+                        Vars.state.rules.waveTeam.data().destroyToDerelict();
+                    }
+                    applyCapturedInfo(s, p);
+                    clearDevCapMarker(s);
+                    if(!Vars.headless && !Vars.net.client() && Vars.control != null && Vars.control.saves != null){
+                        Vars.control.saves.saveSector(s);
+                    }
+                }else if(s.save != null){
+                    // Keep player's existing sector .msav file intact; clear remaining waves/enemy bases on next entry.
+                    applyCapturedInfo(s, p);
+                    setDevCapMarker(s);
+                }else{
+                    applyCapturedInfo(s, p);
+                    s.info.spawnPosition = 0;
+                    s.info.bestCoreType = p.defaultCore != null ? p.defaultCore : Blocks.coreShard;
+                    s.saveInfo();
+                    setDevCapMarker(s);
+
+                    Fi file = resolveSectorFile(s);
+                    if(file != null){
+                        writeCapturedSectorStub(file, s);
+                        registerSectorSaveSlot(s, file);
+                    }
+                }
+                count++;
+            }
+        }
+
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        return count;
+    }
+
+    private static void applyCapturedInfo(Sector s, Planet p){
+        if(s.info == null) s.info = new SectorInfo();
+        s.info.wasCaptured = true;
+        s.info.hasCore = true;
+        s.info.waves = false;
+        s.info.attack = false;
+        s.info.shown = true;
+        if(s.info.bestCoreType == null){
+            s.info.bestCoreType = p.defaultCore != null ? p.defaultCore : Blocks.coreShard;
+        }
+        s.saveInfo();
+    }
+
+    private static void finalizeDevCapturedSector(Sector sector){
+        if(sector == null || !isGalaxyPlanet(sector.planet) || !hasDevCapMarker(sector)) return;
+        if(Vars.state == null || Vars.state.rules == null) return;
+
+        Vars.state.rules.waves = false;
+        Vars.state.rules.attackMode = false;
+        Vars.state.rules.disableWorldProcessors = true;
+        if(Vars.state.rules.waveTeam != null){
+            Vars.state.rules.waveTeam.data().destroyToDerelict();
+        }
+
+        applyCapturedInfo(sector, sector.planet);
+        clearDevCapMarker(sector);
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+
+        if(!Vars.headless && !Vars.net.client() && Vars.control != null && Vars.control.saves != null){
+            Vars.control.saves.saveSector(sector);
+        }
+    }
+
+    private static String devCapKey(Sector s){
+        return "galaxy-dev-cap-" + s.planet.name + "-" + s.id;
+    }
+
+    private static boolean hasDevCapMarker(Sector s){
+        return s != null && s.planet != null && Core.settings != null && Core.settings.getBool(devCapKey(s), false);
+    }
+
+    private static void setDevCapMarker(Sector s){
+        if(s != null && s.planet != null && Core.settings != null){
+            Core.settings.put(devCapKey(s), true);
+        }
+    }
+
+    private static void clearDevCapMarker(Sector s){
+        if(s != null && s.planet != null && Core.settings != null){
+            Core.settings.remove(devCapKey(s));
+        }
+    }
+
+    private static Fi resolveSectorFile(Sector s){
+        if(Vars.control != null && Vars.control.saves != null){
+            return Vars.control.saves.getSectorFile(s);
+        }
+        if(Vars.saveDirectory != null){
+            return Vars.saveDirectory.child("sector-" + s.planet.name + "-" + s.id + "." + Vars.saveExtension);
+        }
+        return null;
+    }
+
+    private static void registerSectorSaveSlot(Sector s, Fi file){
+        if(Vars.control == null || Vars.control.saves == null || file == null) return;
+        Saves.SaveSlot existing = Vars.control.saves.getSaveSlots().find(slot -> slot != null && file.equals(slot.file));
+        if(existing != null){
+            Vars.control.saves.getSaveSlots().remove(existing);
+        }
+        Saves.SaveSlot slot = Vars.control.saves.new SaveSlot(file);
+        slot.meta = SaveIO.getMeta(file);
+        slot.setName(file.nameWithoutExtension());
+        slot.setAutosave(true);
+        s.save = slot;
+        Vars.control.saves.getSaveSlots().add(slot);
+    }
+
+    /**
+     * Writes a valid Save13 4x4 0-core sector save stub directly to disk without mutating Vars.world or Vars.state.
+     * Upon first player entry, Control.playSector detects empty cores + spawnPosition=0 and generates the full
+     * sector map cleanly while preserving captured status.
+     */
+    public static void writeCapturedSectorStub(Fi file, Sector sector){
+        SaveVersion ver = SaveIO.getSaveWriter();
+        if(ver == null) throw new IllegalStateException("SaveIO.getSaveWriter() returned null");
+
+        file.parent().mkdirs();
+        try(DataOutputStream stream = new DataOutputStream(new FastDeflaterOutputStream(file.write(false, Vars.bufferSize)))){
+            stream.write(SaveIO.header);
+            stream.writeInt(ver.version);
+
+            Rules stubRules = new Rules();
+            stubRules.sector = sector;
+            stubRules.planet = sector.planet;
+            stubRules.waves = false;
+            stubRules.attackMode = false;
+            stubRules.defaultTeam = Team.sharded;
+            if(sector.planet != null){
+                stubRules.cloudColor = sector.planet.landCloudColor;
+                stubRules.env = sector.planet.defaultEnv;
+            }
+
+            String[] modStrings = Vars.mods != null ? Vars.mods.getModStrings().toArray(String.class) : new String[0];
+            String mapName = sector.preset != null ? sector.preset.localizedName
+                : (sector.planet != null ? sector.planet.localizedName + " " + sector.id : "Sector " + sector.id);
+
+            StringMap metaMap = StringMap.of(
+                "saved", Time.millis(),
+                "playtime", 0L,
+                "build", Version.build,
+                "mapname", mapName,
+                "wave", 1,
+                "tick", 0f,
+                "wavetime", 0f,
+                "stats", JsonIO.write(new GameStats()),
+                "rules", JsonIO.write(stubRules),
+                "sectorPreset", sector.preset != null ? sector.preset.name : "",
+                "locales", "{}",
+                "mods", JsonIO.write(modStrings),
+                "controlGroups", "null",
+                "width", 4,
+                "height", 4,
+                "viewpos", Vec2.ZERO.toString(),
+                "controlledType", "null",
+                "nocores", true,
+                "playerteam", Team.sharded.id,
+                "galaxyDevStub", true
+            );
+
+            ver.writeRegion("meta", stream, out -> ver.writeStringMap(out, metaMap));
+            ver.writeRegion("patches", stream, out -> {
+                out.writeInt(DataPatcher.patchFormatVersion);
+                out.writeInt(0);
+            });
+            ver.writeRegion("content", stream, ver::writeContentHeader);
+            ver.writeRegion("map", stream, out -> {
+                out.writeShort(4);
+                out.writeShort(4);
+                // 16 tiles: 1 floor+overlay run (count=15 means 1 + 15 = 16 tiles)
+                out.writeShort(Blocks.stone.id);
+                out.writeShort(Blocks.air.id);
+                out.writeByte(15);
+                // 16 tiles: 1 air block run (packed=0, count=15 means 1 + 15 = 16 tiles)
+                out.writeShort(Blocks.air.id);
+                out.writeByte(0);
+                out.writeByte(15);
+            });
+            ver.writeRegion("entities", stream, out -> {
+                ver.writeEntityMapping(out);
+                out.writeInt(0); // active team plans count
+                out.writeInt(0); // world entities count
+            });
+            ver.writeRegion("markers", stream, out -> new MapMarkers().write(out));
+            ver.writeRegion("custom", stream, out -> out.writeInt(0));
+        }catch(IOException e){
+            throw new RuntimeException("Failed to write captured sector stub for " + sector, e);
+        }
+    }
+}

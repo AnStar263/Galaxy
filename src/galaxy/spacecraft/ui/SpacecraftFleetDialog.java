@@ -1,0 +1,172 @@
+package galaxy.spacecraft.ui;
+
+import arc.*;
+import arc.graphics.*;
+import arc.math.geom.*;
+import arc.scene.ui.*;
+import arc.scene.ui.layout.*;
+import arc.struct.*;
+import galaxy.spacecraft.blocks.*;
+import galaxy.spacecraft.model.*;
+import galaxy.spacecraft.system.*;
+import galaxy.world.systems.*;
+import mindustry.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import mindustry.type.*;
+import mindustry.ui.*;
+import mindustry.ui.dialogs.*;
+import mindustry.world.blocks.storage.*;
+
+/**
+ * Global Spacecraft Fleet Overview & Touchdown Control Dialog + HUD status button.
+ */
+public class SpacecraftFleetDialog{
+    private static boolean hudInstalled = false;
+
+    public static void installHud(){
+        if(hudInstalled || Vars.headless) return;
+        hudInstalled = true;
+
+        Events.on(mindustry.game.EventType.ClientLoadEvent.class, e -> {
+            if(Vars.ui == null || Vars.ui.hudGroup == null) return;
+            Table wavesTable = Vars.ui.hudGroup.find("waves");
+            Table pill = new Table();
+            pill.button("", Icon.upOpen, Styles.clearTogglet, SpacecraftFleetDialog::show)
+                .update(b -> {
+                    int total = SpacecraftFleetSystem.getFleet().size;
+                    int ready = SpacecraftFleetSystem.getFleet().count(s -> s.status == SpacecraftInstance.Status.ORBITING);
+                    int sos = SpacecraftFleetSystem.getFleet().count(s -> s.status == SpacecraftInstance.Status.STRANDED);
+                    String lbl = tr("galaxy.space.hud.fleet", "Fleet") + ": " + total;
+                    if(sos > 0) lbl += " [scarlet](SOS:" + sos + ")";
+                    else if(ready > 0) lbl += " [accent](" + ready + " OK)";
+                    b.setText(lbl);
+                }).height(34f).growX().left();
+
+            if(wavesTable != null){
+                wavesTable.row();
+                wavesTable.collapser(pill, true, () -> Vars.state != null && Vars.state.isGame() && Vars.ui.hudfrag.shown)
+                    .fillX().left().padTop(4f);
+            }
+        });
+    }
+
+    public static void show(){
+        if(Vars.headless) return;
+        BaseDialog dialog = new BaseDialog(tr("galaxy.space.fleet.title", "Interplanetary Spacecraft Fleet"));
+        dialog.addCloseButton();
+
+        Runnable[] rebuildRef = new Runnable[1];
+        rebuildRef[0] = () -> {
+            dialog.cont.clear();
+            float paneW = Math.min(720f, Core.graphics.getWidth() / Scl.scl() - 36f);
+            dialog.cont.pane(list -> {
+                list.top().left().defaults().pad(6f).growX();
+                Seq<SpacecraftInstance> fleet = SpacecraftFleetSystem.getFleet();
+                if(fleet.isEmpty()){
+                    list.add(tr("galaxy.space.fleet.empty", "No active spacecraft in transit or orbit. Build a Spacecraft Dockyard to launch one!")).color(Color.lightGray).pad(20f);
+                    return;
+                }
+
+                for(SpacecraftInstance ship : fleet){
+                    list.table(Tex.pane, card -> {
+                        card.margin(10f).left();
+                        card.table(hdr -> {
+                            hdr.left();
+                            hdr.add("[accent]" + ship.name + "[]  [lightgray](" + ship.id + ")").left().growX();
+                            hdr.add(statusBadge(ship)).right();
+                        }).growX().row();
+
+                        String destLabel = ship.destSectorKey != null && !ship.destSectorKey.isEmpty()
+                            ? InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)
+                            : ship.destPlanetName;
+                        card.add("[lightgray]" + tr("galaxy.space.ui.dest", "Destination") + ": [white]" + destLabel
+                            + "  [lightgray]| " + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + ship.design.totalCargoItems()
+                            + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(ship.design.totalFuelUnits)).left().padTop(4f).row();
+
+                        if(ship.status == SpacecraftInstance.Status.IN_TRANSIT || ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
+                            card.add(new Bar(
+                                () -> Math.round(ship.progress() * 100f) + "% (" + Math.round(ship.remainingSec()) + "s)",
+                                () -> ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT ? Pal.heal : Pal.accent,
+                                ship::progress
+                            )).height(16f).growX().padTop(6f).row();
+                        }else if(ship.status == SpacecraftInstance.Status.STRANDED){
+                            card.add("[scarlet]" + tr("galaxy.space.fleet.stranded-hint", "Out of fuel in deep space! Launch a rescue spacecraft targeting this ship.")).wrap().left().padTop(4f).row();
+                        }
+
+                        card.table(btns -> {
+                            btns.left().defaults().height(38f).padRight(8f).padTop(6f);
+                            if(ship.status == SpacecraftInstance.Status.ORBITING){
+                                Planet curPlanet = Vars.state != null ? Vars.state.getPlanet() : null;
+                                Planet destPlanet = Vars.content.planet(ship.destPlanetName);
+                                if(curPlanet != null && destPlanet == curPlanet){
+                                    btns.button(tr("galaxy.space.btn.land-auto", "Auto Land"), Icon.downOpen, () -> {
+                                        Point2 spot = findAutoBeaconOrCoreSpot(ship);
+                                        if(spot != null){
+                                            SpacecraftFleetSystem.landShipAt(ship, spot.x, spot.y, Vars.player.team());
+                                            dialog.hide();
+                                        }else{
+                                            Vars.ui.showInfo(tr("galaxy.space.err.no-space", "No clear landing space near beacon or core; try Manual Touchdown!"));
+                                        }
+                                    }).width(160f);
+
+                                    btns.button(tr("galaxy.space.btn.land-pick", "Pick Spot"), Icon.map, () -> {
+                                        dialog.hide();
+                                        SpacecraftLandingController.startManualLanding(ship);
+                                    }).width(150f);
+                                }
+
+                                Sector targetSec = InterplanetaryLogisticsSystem.resolveSector(ship.destSectorKey);
+                                if(targetSec != null && Vars.state != null && Vars.state.getSector() != targetSec){
+                                    btns.button(tr("galaxy.space.btn.travel-land", "Travel & Land"), Icon.planet, () -> {
+                                        dialog.hide();
+                                        SpacecraftFleetSystem.colonizeSectorWithShip(ship, targetSec);
+                                    }).width(170f);
+                                }
+                            }
+
+                            btns.button(tr("galaxy.space.btn.abandon", "Scrap"), Icon.trash, () -> {
+                                Vars.ui.showConfirm(tr("galaxy.space.confirm.abandon", "Confirm abandoning/scrapping this spacecraft?"), () -> {
+                                    SpacecraftFleetSystem.abandonShip(ship);
+                                    rebuildRef[0].run();
+                                });
+                            }).width(110f);
+                        }).left().row();
+                    }).growX().row();
+                }
+            }).width(paneW).maxHeight(Core.graphics.getHeight() / Scl.scl() * 0.72f);
+        };
+
+        rebuildRef[0].run();
+        dialog.buttons.button(tr("galaxy.space.btn.refresh", "Refresh"), Icon.refresh, rebuildRef[0]).size(140f, 48f);
+        dialog.show();
+    }
+
+    private static Point2 findAutoBeaconOrCoreSpot(SpacecraftInstance ship){
+        if(Vars.player == null || Vars.world == null) return null;
+        for(var b : Vars.player.team().data().buildings){
+            if(b instanceof SpacecraftLandingBeaconBlock.BeaconBuild){
+                Point2 p = SpacecraftFleetSystem.findClearLandingOrigin(ship.design, b.tileX(), b.tileY());
+                if(p != null) return p;
+            }
+        }
+        CoreBlock.CoreBuild core = Vars.player.team().core();
+        if(core != null){
+            return SpacecraftFleetSystem.findClearLandingOrigin(ship.design, core.tileX(), core.tileY());
+        }
+        return SpacecraftFleetSystem.findClearLandingOrigin(ship.design, Vars.world.width() / 2, Vars.world.height() / 2);
+    }
+
+    private static String statusBadge(SpacecraftInstance ship){
+        return switch(ship.status){
+            case IN_TRANSIT -> "[accent]" + tr("galaxy.space.status.transit", "IN TRANSIT");
+            case ORBITING -> "[green]" + tr("galaxy.space.status.orbiting", "ORBITING");
+            case STRANDED -> "[scarlet]" + tr("galaxy.space.status.stranded", "STRANDED SOS");
+            case RESCUE_IN_TRANSIT -> "[sky]" + tr("galaxy.space.status.rescue", "RESCUE EN ROUTE");
+        };
+    }
+
+    private static String tr(String key, String fallback){
+        return Core.bundle != null && Core.bundle.has(key) ? Core.bundle.get(key) : fallback;
+    }
+}

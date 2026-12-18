@@ -52,6 +52,7 @@ public class RecipeUnlock extends StatusEffect{
     public boolean isAvailable(){
         if(alwaysUnlocked) return true;
         if(Vars.state == null || !Vars.state.isCampaign()) return true;
+        if(Vars.state.rules != null && Vars.state.rules.infiniteResources) return true;
         return unlocked();
     }
 

@@ -8,6 +8,9 @@ import arc.util.*;
 import galaxy.audio.*;
 import galaxy.content.*;
 import galaxy.graphics.*;
+import galaxy.spacecraft.entities.*;
+import galaxy.spacecraft.system.*;
+import galaxy.spacecraft.ui.*;
 import galaxy.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
@@ -51,6 +54,10 @@ public class GalaxyMod extends Mod{
         PlanetaryAtmosphereSystem.init();
         LunarDayNightSystem.init();
         InterplanetaryLogisticsSystem.init();
+        SpacecraftFleetSystem.init();
+        SpacecraftTransitEffect.init();
+        SpacecraftLandingController.init();
+        SpacecraftFleetDialog.installHud();
 
         // Allow all planet items, liquids, blocks, and units (including Erekir & mods) on Moon
         allowAllPlanetContentOnMoon();
@@ -60,6 +67,9 @@ public class GalaxyMod extends Mod{
 
         // Install custom build menu with per-planet filter bar
         GalaxyPlacementFragment.install();
+
+        // Initialize in-game Galaxy developer settings & Galaxy-only unlock helpers
+        GalaxyDevTools.init();
 
         // Crash Landing dynamic wave spacing: 2 min for Waves 1-20, 1 min from Wave 21+
         initCrashLandingWavePacing();
@@ -149,6 +159,7 @@ public class GalaxyMod extends Mod{
         GalaxyBullets.load();
         GalaxyUnits.load();
         GalaxyBlocks.load();
+        GalaxySpacecraftBlocks.load();
         GalaxyRecipes.load();
         GalaxyTurrets.load();
 
