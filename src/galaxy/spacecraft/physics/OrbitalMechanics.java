@@ -206,21 +206,21 @@ public class OrbitalMechanics{
 
         if(fromPlanet == toPlanet){
             r.transferDv = 350f;
-            r.flightTimeSec = 12f;
+            r.flightTimeSec = 120f;
             r.requiredNavTier = 1;
         }else if(fromPlanet != null && toPlanet != null && (fromPlanet.parent == toPlanet || toPlanet.parent == fromPlanet)){
             r.transferDv = 800f;
-            r.flightTimeSec = 25f;
+            r.flightTimeSec = 240f;
             r.requiredNavTier = 1;
         }else if(sameStarSystem(fromPlanet, toPlanet)){
             float rA = fromPlanet != null ? fromPlanet.orbitRadius : 10f;
             float rB = toPlanet != null ? toPlanet.orbitRadius : 20f;
             r.transferDv = 1600f + Math.min(1200f, Math.abs(rA - rB) * 65f);
-            r.flightTimeSec = 45f;
+            r.flightTimeSec = 480f;
             r.requiredNavTier = 2;
         }else{
             r.transferDv = 3200f;
-            r.flightTimeSec = 75f;
+            r.flightTimeSec = 720f;
             r.requiredNavTier = 3;
         }
 

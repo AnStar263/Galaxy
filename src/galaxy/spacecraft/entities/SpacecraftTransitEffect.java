@@ -1,7 +1,6 @@
 package galaxy.spacecraft.entities;
 
 import arc.*;
-import arc.audio.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
@@ -18,13 +17,16 @@ import mindustry.graphics.*;
 import mindustry.world.*;
 
 /**
- * Renders live multi-block DIY spacecraft ascending on launch or descending on landing
- * (with atmospheric plasma reentry flames vs vacuum retro-thrust plumes), invoking
- * an atomic completion callback when touchdown finishes.
+ * Renders top-down +Z vertical-perspective liftoff & touchdown for DIY spacecraft
+ * using dedicated vertical rocket launch vehicles (T1/T2/T3) rising out of pad deluge
+ * steam with volumetric 3D underside depth, 225-deg solar shadow separation, smooth
+ * concentric thruster glow, and atmospheric reentry plasma dome.
  */
 public class SpacecraftTransitEffect{
     private static final Seq<ActiveTransit> active = new Seq<>();
     private static boolean initialized = false;
+    private static final Color tmpCol = new Color();
+    private static final Color psionicGlow = Color.valueOf("7fd8ff");
 
     public static void init(){
         if(initialized) return;
@@ -39,8 +41,8 @@ public class SpacecraftTransitEffect{
         if(Vars.headless || bp == null || bp.tiles.isEmpty()) return;
         ActiveTransit tr = new ActiveTransit(bp.copy(), originTileX, originTileY, true, false, null);
         active.add(tr);
-        Sounds.padLaunch.at(tr.baseWorldX(), tr.baseWorldY(), 1.1f);
-        Effect.shake(5f, 20f, tr.baseWorldX(), tr.baseWorldY());
+        Sounds.padLaunch.at(tr.baseWorldX(), tr.baseWorldY(), 1.0f);
+        Effect.shake(6f, 26f, tr.baseWorldX(), tr.baseWorldY());
     }
 
     public static void spawnLanding(SpacecraftBlueprint bp, int originTileX, int originTileY, boolean hasAtmosphere, Runnable onTouchdown){
@@ -64,20 +66,16 @@ public class SpacecraftTransitEffect{
             float f = Mathf.clamp(tr.elapsed / tr.duration);
 
             if(tr.launching){
-                if(Mathf.chanceDelta(0.75)){
-                    emitExhaust(tr, f, false);
-                }
+                updateLaunchParticles(tr, f);
             }else{
-                if(Mathf.chanceDelta(0.85)){
-                    emitExhaust(tr, 1f - f, tr.hasAtmosphere);
-                }
+                updateLandingParticles(tr, f);
             }
 
             if(tr.elapsed >= tr.duration){
                 active.remove(i);
                 if(!tr.launching){
-                    Sounds.explosion.at(tr.baseWorldX(), tr.baseWorldY(), 0.7f);
-                    Effect.shake(6f, 24f, tr.baseWorldX(), tr.baseWorldY());
+                    Sounds.explosion.at(tr.baseWorldX(), tr.baseWorldY(), 0.72f);
+                    Effect.shake(7f, 28f, tr.baseWorldX(), tr.baseWorldY());
                     Fx.scatheExplosion.at(tr.baseWorldX(), tr.baseWorldY());
                     if(tr.onTouchdown != null){
                         tr.onTouchdown.run();
@@ -87,27 +85,50 @@ public class SpacecraftTransitEffect{
         }
     }
 
-    private static void emitExhaust(ActiveTransit tr, float thrustPhase, boolean plasmaReentry){
-        float alt = tr.launching ? Interp.pow3In.apply(thrustPhase) * 900f : Interp.pow2Out.apply(thrustPhase) * 900f;
-        float sway = Mathf.sin(tr.elapsed * 9f) * (1f - thrustPhase) * 4f;
-        float baseX = tr.baseWorldX() + sway;
-        float baseY = tr.baseWorldY() + alt;
+    private static void updateLaunchParticles(ActiveTransit tr, float f){
+        float lift = Mathf.clamp((f - 0.22f) / 0.78f);
+        float zProg = Interp.pow3In.apply(lift);
+        float cx = tr.shipWorldX(lift, true);
+        float cy = tr.shipWorldY(lift, true);
 
-        for(SpacecraftTileData td : tr.bp.tiles){
-            Block blk = Vars.content.block(td.blockName);
-            if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
-            float cxTile = td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f;
-            float cyTile = td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f;
-            float rx = (cxTile - (tr.bp.width - 1) * 0.5f) * Vars.tilesize;
-            float ry = (cyTile - (tr.bp.height - 1) * 0.5f - blk.size * 0.5f) * Vars.tilesize;
-            float wx = baseX + rx;
-            float wy = baseY + ry;
-            if(plasmaReentry && !tr.launching && thrustPhase > 0.35f){
-                Fx.fire.at(wx + Mathf.range(6f), wy + Vars.tilesize * tr.bp.height * 0.45f);
-            }else if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
-                Fx.lancerLaserCharge.at(wx, wy, 270f, Pal.lancerLaser);
-            }else{
-                Fx.launchPod.at(wx, wy);
+        // Dense pad deluge steam & radial blast smoke during ignition and early liftoff
+        if(f < 0.42f){
+            float ign = Mathf.clamp(f / 0.24f);
+            if(Mathf.chanceDelta(0.45 + 0.45 * ign)){
+                float ang = Mathf.random(360f);
+                float dist = tr.baseDrawSize * (0.28f + ign * 0.65f);
+                Tmp.v1.trns(ang, dist);
+                Fx.rocketSmokeLarge.at(tr.baseWorldX() + Tmp.v1.x, tr.baseWorldY() + Tmp.v1.y, ign * 0.7f);
+            }
+            if(f < 0.28f && Mathf.chanceDelta(0.22)){
+                Effect.shake(2.5f * ign, 8f, tr.baseWorldX(), tr.baseWorldY());
+            }
+        }
+
+        // High-altitude engine exhaust trail column
+        if(tr.smokeInterval.get(3.0f - zProg * 1.8f)){
+            float r = tr.baseDrawSize * (0.14f + zProg * 0.16f);
+            Fx.rocketSmokeLarge.at(cx + Mathf.range(r), cy + Mathf.range(r), lift);
+            if(tr.hasPsionic && Mathf.chance(0.4)){
+                Fx.lancerLaserCharge.at(cx + Mathf.range(r * 0.5f), cy + Mathf.range(r * 0.5f), 270f, psionicGlow);
+            }
+        }
+    }
+
+    private static void updateLandingParticles(ActiveTransit tr, float f){
+        float rem = 1f - f;
+        float cx = tr.shipWorldX(rem, false);
+        float cy = tr.shipWorldY(rem, false);
+
+        if(tr.smokeInterval.get(2.6f)){
+            if(tr.hasAtmosphere && f < 0.72f){
+                Fx.fire.at(cx + Mathf.range(tr.baseDrawSize * 0.35f), cy + Mathf.range(tr.baseDrawSize * 0.35f));
+                Fx.rocketSmokeLarge.at(cx + Mathf.range(tr.baseDrawSize * 0.4f), cy + Mathf.range(tr.baseDrawSize * 0.4f), f);
+            }else if(f > 0.62f){
+                float ang = Mathf.random(360f);
+                float ring = tr.baseDrawSize * (0.35f + (1f - rem) * 0.55f);
+                Tmp.v1.trns(ang, ring);
+                Fx.rocketSmokeLarge.at(tr.baseWorldX() + Tmp.v1.x, tr.baseWorldY() + Tmp.v1.y, 0.5f);
             }
         }
     }
@@ -115,60 +136,176 @@ public class SpacecraftTransitEffect{
     private static void drawAll(){
         if(active.isEmpty()) return;
         float zPrev = Draw.z();
-        Draw.z(Layer.flyingUnit + 6f);
+
         for(ActiveTransit tr : active){
             float f = Mathf.clamp(tr.elapsed / tr.duration);
-            float alt = tr.launching ? Interp.pow3In.apply(f) * 900f : Interp.pow2Out.apply(1f - f) * 900f;
-            float scale = tr.launching ? (1f + f * 0.35f) : (1.35f - f * 0.35f);
-            float alpha = tr.launching ? (1f - Mathf.clamp((f - 0.72f) / 0.28f)) : Mathf.clamp(f / 0.15f);
-            float cx = tr.baseWorldX() + Mathf.sin(tr.elapsed * 9f) * 2f;
-            float cy = tr.baseWorldY() + alt;
-
-            // Shadow on ground shrinking as altitude rises
-            Draw.color(0f, 0f, 0f, 0.35f * alpha * (1f - Math.min(1f, alt / 600f)));
-            Fill.rect(tr.baseWorldX(), tr.baseWorldY(), tr.bp.width * Vars.tilesize * 0.9f, tr.bp.height * Vars.tilesize * 0.9f);
-
-            Draw.color(1f, 1f, 1f, alpha);
-            for(SpacecraftTileData td : tr.bp.tiles){
-                Block blk = Vars.content.block(td.blockName);
-                if(blk == null) continue;
-                TextureRegion reg = blk instanceof SpacecraftModuleBlock mb ? mb.spacecraftIcon() : blk.fullIcon;
-                if(reg == null || !reg.found()) continue;
-                float cxTile = td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f;
-                float cyTile = td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f;
-                float rx = (cxTile - (tr.bp.width - 1) * 0.5f) * Vars.tilesize * scale;
-                float ry = (cyTile - (tr.bp.height - 1) * 0.5f) * Vars.tilesize * scale;
-                Draw.rect(reg, cx + rx, cy + ry, reg.width * Draw.scl * scale, reg.height * Draw.scl * scale);
+            if(tr.launching){
+                drawLaunch(tr, f);
+            }else{
+                drawLanding(tr, f);
             }
-
-            // Thruster plume cones
-            for(SpacecraftTileData td : tr.bp.tiles){
-                Block blk = Vars.content.block(td.blockName);
-                if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
-                float cxTile = td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f;
-                float cyTile = td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f;
-                float rx = (cxTile - (tr.bp.width - 1) * 0.5f) * Vars.tilesize * scale;
-                float ry = (cyTile - (tr.bp.height - 1) * 0.5f - blk.size * 0.5f) * Vars.tilesize * scale;
-                Color flame = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC
-                    ? Color.valueOf("a6e8ff") : Pal.lightPyraFlame;
-                Draw.color(flame, 0.85f * alpha);
-                float len = (18f + Mathf.sin(Time.time * 0.9f + td.dx) * 5f) * scale;
-                Fill.tri(cx + rx - 4f * scale, cy + ry, cx + rx + 4f * scale, cy + ry, cx + rx, cy + ry - len);
-            }
-
-            // Atmospheric plasma reentry halo on top nosecone when descending through air
-            if(!tr.launching && tr.hasAtmosphere && f < 0.78f){
-                float plasmaAlpha = Mathf.clamp((0.78f - f) / 0.5f) * 0.65f;
-                Draw.blend(Blending.additive);
-                Draw.color(Pal.lightPyraFlame, plasmaAlpha);
-                float hw = tr.bp.width * Vars.tilesize * 0.52f * scale;
-                float topY = cy + tr.bp.height * Vars.tilesize * 0.45f * scale;
-                Fill.tri(cx - hw, topY - 4f * scale, cx + hw, topY - 4f * scale, cx, topY + 12f * scale);
-                Draw.blend();
-            }
-            Draw.color();
         }
+
+        Draw.reset();
         Draw.z(zPrev);
+    }
+
+    private static void drawLaunch(ActiveTransit tr, float f){
+        float ign = Mathf.clamp(f / 0.24f);
+        float emerge = Mathf.clamp(f / 0.16f);
+        float lift = Mathf.clamp((f - 0.22f) / 0.78f);
+        float zProg = Interp.pow3In.apply(lift);
+
+        float alpha = emerge * (1f - Mathf.clamp(Interp.pow2In.apply(Mathf.clamp((f - 0.75f) / 0.25f))));
+        float scale = 1f + zProg * 2.0f;
+        float rumble = f < 0.30f ? (1.2f * ign) : (0.4f * (1f - lift));
+        float cx = tr.shipWorldX(lift, true) + Mathf.range(rumble);
+        float cy = tr.shipWorldY(lift, true) + Mathf.range(rumble);
+        float drawSize = tr.baseDrawSize * scale;
+        float rot = zProg * 45f;
+
+        TextureRegion rocket = resolveVerticalRocketRegion(tr.bp);
+        if(rocket == null) return;
+
+        // 1. Concentric pad deluge shockwave ring
+        if(f < 0.48f){
+            float wave = Mathf.clamp(f / 0.48f);
+            Draw.z(Layer.effect);
+            Draw.blend(Blending.additive);
+            float baseRad = tr.baseDrawSize * (0.48f + wave * 1.1f);
+            Draw.color(Pal.lightPyraFlame, (1f - wave) * 0.50f);
+            Lines.stroke(3.2f * (1f - wave * 0.5f));
+            Lines.circle(tr.baseWorldX(), tr.baseWorldY(), baseRad);
+            Draw.blend();
+        }
+
+        // 2. 225-deg solar shadow silhouette separating across ground as Z-altitude rises
+        Tmp.v1.trns(225f, zProg * 260f);
+        drawRocketShadow(rocket, cx + Tmp.v1.x, cy + Tmp.v1.y, drawSize, rot, 0.26f * alpha * (1f - zProg * 0.45f));
+
+        // 3. Soft concentric radial thruster bloom beneath vehicle (no harsh cross-spikes)
+        drawConcentricEngineGlow(tr, cx, cy, drawSize, alpha, Math.max(ign, 0.9f));
+
+        // 4. Volumetric 3D underside depth stack + crisp top vertical rocket sprite
+        drawVolumetricRocket(rocket, cx, cy, drawSize, scale, rot, alpha);
+    }
+
+    private static void drawLanding(ActiveTransit tr, float f){
+        float rem = 1f - f;
+        float zProg = Interp.pow3Out.apply(rem);
+        float alpha = Mathf.clamp(f / 0.14f);
+        float settleFade = f > 0.88f ? (1f - Mathf.clamp((f - 0.88f) / 0.12f) * 0.25f) : 1f;
+        float scale = 1f + zProg * 1.9f;
+        float cx = tr.shipWorldX(rem, false);
+        float cy = tr.shipWorldY(rem, false);
+        float drawSize = tr.baseDrawSize * scale;
+        float rot = zProg * 45f;
+
+        TextureRegion rocket = resolveVerticalRocketRegion(tr.bp);
+        if(rocket == null) return;
+
+        // 1. Ground shockwave ring on final touchdown
+        if(f > 0.70f){
+            float wave = Mathf.clamp((f - 0.70f) / 0.30f);
+            Draw.z(Layer.effect);
+            Draw.blend(Blending.additive);
+            float baseRad = tr.baseDrawSize * (0.42f + wave * 1.05f);
+            Draw.color(Pal.lightPyraFlame, (1f - wave) * 0.45f);
+            Lines.stroke(3f * (1f - wave * 0.5f));
+            Lines.circle(tr.baseWorldX(), tr.baseWorldY(), baseRad);
+            Draw.blend();
+        }
+
+        // 2. Converging 225-deg ground shadow
+        Tmp.v1.trns(225f, zProg * 240f);
+        drawRocketShadow(rocket, cx + Tmp.v1.x, cy + Tmp.v1.y, drawSize, rot, 0.26f * alpha * (1f - zProg * 0.4f));
+
+        // 3. Concentric retro-thruster bloom beneath vehicle
+        float retroIntensity = f > 0.58f ? Mathf.clamp((f - 0.58f) / 0.25f) : 0.40f;
+        drawConcentricEngineGlow(tr, cx, cy, drawSize, alpha * settleFade, retroIntensity);
+
+        // 4. Volumetric 3D vertical rocket vehicle
+        drawVolumetricRocket(rocket, cx, cy, drawSize, scale, rot, alpha * settleFade);
+
+        // 5. Blazing atmospheric reentry plasma dome wrapping descending vehicle
+        if(tr.hasAtmosphere && f < 0.76f){
+            float heatAlpha = Mathf.clamp((0.76f - f) / 0.45f) * 0.72f * alpha;
+            float radius = drawSize * 0.62f;
+            Draw.z(Layer.weather);
+            Draw.blend(Blending.additive);
+            Fill.light(cx, cy, 14, radius * 1.30f, tmpCol.set(Pal.lightPyraFlame).a(heatAlpha * 0.80f), Color.clear);
+            Draw.color(Pal.lightPyraFlame, heatAlpha);
+            Lines.stroke(3.0f * scale);
+            Lines.circle(cx, cy, radius * 0.78f);
+            Draw.blend();
+        }
+    }
+
+    private static TextureRegion resolveVerticalRocketRegion(SpacecraftBlueprint bp){
+        if(Core.atlas == null) return null;
+        String name = bp.commandTier >= 3 ? "galaxy-rocket-vertical-t3"
+            : (bp.commandTier == 2 ? "galaxy-rocket-vertical-t2" : "galaxy-rocket-vertical-t1");
+        if(Core.atlas.has(name)){
+            return Core.atlas.find(name);
+        }
+        // Headless/fallback
+        for(SpacecraftTileData td : bp.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(blk instanceof SpacecraftCommandBlock && blk.fullIcon != null && blk.fullIcon.found()){
+                return blk.fullIcon;
+            }
+        }
+        return null;
+    }
+
+    private static void drawRocketShadow(TextureRegion rocket, float sx, float sy, float drawSize, float rot, float shadowAlpha){
+        if(shadowAlpha <= 0.01f) return;
+        Draw.z(Layer.flyingUnit + 1f);
+        Draw.color(0f, 0f, 0f, shadowAlpha);
+        Draw.rect(rocket, sx, sy, drawSize, drawSize, rot);
+        Draw.color();
+    }
+
+    private static void drawConcentricEngineGlow(ActiveTransit tr, float cx, float cy, float drawSize, float alpha, float intensity){
+        if(intensity <= 0.02f) return;
+        Color glowCol = tr.hasPsionic ? psionicGlow : Pal.engine;
+        Draw.z(Layer.effect + 0.001f);
+        Draw.blend(Blending.additive);
+
+        // Soft ambient plume glow wider than rocket fairing (shows cleanly around all sides of the top-down hull)
+        float outerRad = drawSize * (0.72f + 0.16f * Mathf.sin(Time.time * 0.5f));
+        Fill.light(cx, cy, 16, outerRad, tmpCol.set(glowCol).a(0.62f * alpha * intensity), Color.clear);
+
+        float innerRad = drawSize * 0.42f;
+        Fill.light(cx, cy, 14, innerRad, tmpCol.set(Color.white).a(0.45f * alpha * intensity), Color.clear);
+
+        // Subtle flickering nozzle edge ring
+        Draw.color(glowCol, 0.52f * alpha * intensity);
+        Lines.stroke(drawSize * 0.045f);
+        Lines.circle(cx, cy, drawSize * (0.30f + 0.03f * Mathf.sin(Time.time * 0.9f)));
+
+        Draw.blend();
+        Draw.color();
+    }
+
+    private static void drawVolumetricRocket(TextureRegion rocket, float cx, float cy, float drawSize, float scale, float rot, float alpha){
+        Draw.z(Layer.weather - 1f);
+
+        // 3 darkened volumetric underside slices shifted along 225-deg depth axis for tangible 3D fuselage height
+        float thickness = Math.max(0f, (scale - 1f) * 5.0f);
+        if(thickness > 0.35f){
+            for(int layer = 3; layer >= 1; layer--){
+                Tmp.v1.trns(225f, thickness * (layer / 3f));
+                float shade = 0.25f + 0.15f * (3 - layer);
+                Draw.color(shade, shade, shade + 0.04f, alpha);
+                Draw.rect(rocket, cx + Tmp.v1.x, cy + Tmp.v1.y, drawSize, drawSize, rot);
+            }
+        }
+
+        // Bright sunlit upper rocket fairing
+        Draw.color(1f, 1f, 1f, alpha);
+        Draw.rect(rocket, cx, cy, drawSize, drawSize, rot);
+        Draw.color();
     }
 
     private static class ActiveTransit{
@@ -178,6 +315,9 @@ public class SpacecraftTransitEffect{
         final boolean hasAtmosphere;
         final Runnable onTouchdown;
         final float duration;
+        final float baseDrawSize;
+        final boolean hasPsionic;
+        final Interval smokeInterval = new Interval();
         float elapsed;
 
         ActiveTransit(SpacecraftBlueprint bp, int originTileX, int originTileY, boolean launching, boolean hasAtmosphere, Runnable onTouchdown){
@@ -187,7 +327,20 @@ public class SpacecraftTransitEffect{
             this.launching = launching;
             this.hasAtmosphere = hasAtmosphere;
             this.onTouchdown = onTouchdown;
-            this.duration = launching ? 2.4f : 2.6f;
+            this.duration = launching ? 4.6f : 4.8f;
+            this.baseDrawSize = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+
+            boolean psi = false;
+            if(Vars.content != null){
+                for(SpacecraftTileData td : bp.tiles){
+                    Block blk = Vars.content.block(td.blockName);
+                    if(blk instanceof SpacecraftThrusterBlock tb && tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
+                        psi = true;
+                        break;
+                    }
+                }
+            }
+            this.hasPsionic = psi;
         }
 
         float baseWorldX(){
@@ -196,6 +349,16 @@ public class SpacecraftTransitEffect{
 
         float baseWorldY(){
             return (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+        }
+
+        float shipWorldX(float lift, boolean launch){
+            float f = launch ? Interp.pow2In.apply(lift) : Interp.pow2Out.apply(lift);
+            return baseWorldX() + f * 22f;
+        }
+
+        float shipWorldY(float lift, boolean launch){
+            float f = launch ? Interp.pow4In.apply(lift) : Interp.pow3Out.apply(lift);
+            return baseWorldY() + f * 135f;
         }
     }
 }

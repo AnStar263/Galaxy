@@ -17,6 +17,7 @@ public class SpacecraftInstance{
     public String name = "Explorer-1";
     public Status status = Status.IN_TRANSIT;
     public String originSectorKey = "";
+    public String originPlanetName = "";
     public String destSectorKey = "";
     public String destPlanetName = "";
     public String rescueTargetId = "";
@@ -44,6 +45,7 @@ public class SpacecraftInstance{
         json.writeValue("name", name);
         json.writeValue("st", status.name());
         json.writeValue("orig", originSectorKey);
+        json.writeValue("op", originPlanetName);
         json.writeValue("dest", destSectorKey);
         json.writeValue("dp", destPlanetName);
         json.writeValue("rt", rescueTargetId);
@@ -68,6 +70,7 @@ public class SpacecraftInstance{
             s.status = Status.ORBITING;
         }
         s.originSectorKey = val.getString("orig", "");
+        s.originPlanetName = val.getString("op", "");
         s.destSectorKey = val.getString("dest", "");
         s.destPlanetName = val.getString("dp", "");
         s.rescueTargetId = val.getString("rt", "");

@@ -135,8 +135,12 @@ public class SpacecraftConsoleDialog{
                     }).left().padTop(4f).row();
                 }
 
-                // Stranded Rescue Option
-                Seq<SpacecraftInstance> stranded = SpacecraftFleetSystem.getFleet().select(s -> s.status == SpacecraftInstance.Status.STRANDED);
+                boolean campaignMode = SpacecraftFleetSystem.isCampaignActive();
+
+                // Stranded Rescue Option (Campaign only)
+                Seq<SpacecraftInstance> stranded = campaignMode
+                    ? SpacecraftFleetSystem.getFleet().select(s -> s.status == SpacecraftInstance.Status.STRANDED)
+                    : new Seq<>();
                 if(!stranded.isEmpty()){
                     mid.add("[scarlet]" + tr("galaxy.space.ui.rescue-list", "Distress Signals (Select to Launch Rescue)") + ":").left().padTop(8f).row();
                     mid.table(rRow -> {
@@ -162,31 +166,35 @@ public class SpacecraftConsoleDialog{
                 }
                 final Sector launchTarget = destSec;
 
-                if(route.isReadyForSafeLaunch() && launchTarget != null){
-                    String btnTxt = rescueTarget[0] != null
-                        ? tr("galaxy.space.btn.launch-rescue", "Launch Rescue")
-                        : tr("galaxy.space.btn.launch", "Launch Spacecraft");
-                    acts.button(btnTxt, Icon.upOpen, () -> {
-                        SpacecraftFleetSystem.launchFromDockyard(dock, bp, shipName[0], launchTarget, false, rescueTarget[0]);
+                if(!SpacecraftFleetSystem.isCampaignActive()){
+                    acts.add("[scarlet]" + tr("galaxy.space.err.campaign-only", "Interplanetary spacecraft launches and fleet management are only available in Campaign mode.")).wrap().left().growX();
+                }else{
+                    if(route.isReadyForSafeLaunch() && launchTarget != null){
+                        String btnTxt = rescueTarget[0] != null
+                            ? tr("galaxy.space.btn.launch-rescue", "Launch Rescue")
+                            : tr("galaxy.space.btn.launch", "Launch Spacecraft");
+                        acts.button(btnTxt, Icon.upOpen, () -> {
+                            SpacecraftInstance launched = SpacecraftFleetSystem.launchFromDockyard(dock, bp, shipName[0], launchTarget, false, rescueTarget[0]);
+                            dialog.hide();
+                            showLaunchToast(launched);
+                        }).width(210f);
+                    }else if(route.canForceLaunch() && launchTarget != null){
+                        acts.button("[scarlet]" + tr("galaxy.space.btn.force-launch", "Emergency Force Launch"), Icon.warning, () -> {
+                            Vars.ui.showConfirm(tr("galaxy.space.confirm.force", "Risky launch! Insufficient fuel will strand the ship in deep space; missing heat shields will burn modules on reentry. Proceed?"), () -> {
+                                SpacecraftInstance launched = SpacecraftFleetSystem.launchFromDockyard(dock, bp, shipName[0], launchTarget, true, rescueTarget[0]);
+                                dialog.hide();
+                                showLaunchToast(launched);
+                            });
+                        }).width(240f);
+                    }else{
+                        acts.add("[scarlet]" + tr("galaxy.space.err.blocked", "Launch Blocked: ") + route.blockReason).left();
+                    }
+
+                    acts.button(tr("galaxy.space.hud.fleet", "Fleet"), Icon.list, () -> {
                         dialog.hide();
                         SpacecraftFleetDialog.show();
-                    }).width(210f);
-                }else if(route.canForceLaunch() && launchTarget != null){
-                    acts.button("[scarlet]" + tr("galaxy.space.btn.force-launch", "Emergency Force Launch"), Icon.warning, () -> {
-                        Vars.ui.showConfirm(tr("galaxy.space.confirm.force", "Risky launch! Insufficient fuel will strand the ship in deep space; missing heat shields will burn modules on reentry. Proceed?"), () -> {
-                            SpacecraftFleetSystem.launchFromDockyard(dock, bp, shipName[0], launchTarget, true, rescueTarget[0]);
-                            dialog.hide();
-                            SpacecraftFleetDialog.show();
-                        });
-                    }).width(240f);
-                }else{
-                    acts.add("[scarlet]" + tr("galaxy.space.err.blocked", "Launch Blocked: ") + route.blockReason).left();
+                    }).width(140f);
                 }
-
-                acts.button(tr("galaxy.space.hud.fleet", "Fleet"), Icon.list, () -> {
-                    dialog.hide();
-                    SpacecraftFleetDialog.show();
-                }).width(140f);
             }).left().row();
         };
 
@@ -223,6 +231,14 @@ public class SpacecraftConsoleDialog{
         if(start != null && !out.contains(start)) out.add(start);
         if(out.size > 8) out.truncate(8);
         return out;
+    }
+
+    private static void showLaunchToast(SpacecraftInstance launched){
+        if(launched == null || Vars.ui == null || Vars.ui.hudfrag == null) return;
+        String msg = Core.bundle != null && Core.bundle.has("galaxy.space.msg.launched")
+            ? Core.bundle.format("galaxy.space.msg.launched", launched.name)
+            : launched.name + " launched!";
+        Vars.ui.hudfrag.showToast(Icon.upOpen, msg);
     }
 
     private static String tr(String key, String fallback){

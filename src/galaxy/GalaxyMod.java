@@ -55,6 +55,7 @@ public class GalaxyMod extends Mod{
         LunarDayNightSystem.init();
         InterplanetaryLogisticsSystem.init();
         SpacecraftFleetSystem.init();
+        SpacecraftSpaceSceneSystem.init();
         SpacecraftTransitEffect.init();
         SpacecraftLandingController.init();
         SpacecraftFleetDialog.installHud();

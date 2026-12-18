@@ -113,6 +113,7 @@ public class LunarDayNightSystem{
     /** True only during active gameplay on GalaxyPlanets.moon (never in editor, never on vanilla planets). */
     public static boolean isMoonActive(){
         if(Vars.state == null || !Vars.state.isGame() || Vars.state.isEditor()) return false;
+        if(galaxy.spacecraft.system.SpacecraftSpaceSceneSystem.isInSpaceScene()) return false;
         return Vars.state.getPlanet() == GalaxyPlanets.moon;
     }
 

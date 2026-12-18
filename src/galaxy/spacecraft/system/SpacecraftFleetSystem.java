@@ -51,7 +51,9 @@ public class SpacecraftFleetSystem{
         Events.on(StateChangeEvent.class, e -> flushIfDirty());
 
         Events.run(Trigger.update, () -> {
-            updateFlights(Time.delta / 60f);
+            if(isCampaignActive() && Vars.state != null && !Vars.state.isPaused()){
+                updateFlights(Time.delta / 60f);
+            }
             if(dirty){
                 saveCooldown -= Time.delta;
                 if(saveCooldown <= 0f){
@@ -59,6 +61,12 @@ public class SpacecraftFleetSystem{
                 }
             }
         });
+    }
+
+    /** True only in Campaign sectors or while viewing a campaign spacecraft inside the Deep-Space Scene. */
+    public static boolean isCampaignActive(){
+        return Vars.state != null && Vars.state.isGame()
+            && (Vars.state.isCampaign() || SpacecraftSpaceSceneSystem.isInSpaceScene());
     }
 
     public static Seq<SpacecraftInstance> getFleet(){
@@ -211,9 +219,10 @@ public class SpacecraftFleetSystem{
         inst.id = "SHIP-" + Integer.toHexString(nextIdSeq++).toUpperCase();
         inst.name = (shipName != null && !shipName.trim().isEmpty()) ? shipName.trim() : inst.id;
         inst.originSectorKey = InterplanetaryLogisticsSystem.sectorKey(Vars.state != null ? Vars.state.getSector() : null);
+        inst.originPlanetName = fromPlanet != null ? fromPlanet.name : "";
         inst.destSectorKey = InterplanetaryLogisticsSystem.sectorKey(destSector);
         inst.destPlanetName = toPlanet.name;
-        inst.flightDurationSec = Math.max(8f, route.flightTimeSec);
+        inst.flightDurationSec = Math.max(20f, route.flightTimeSec);
         inst.flightElapsedSec = 0f;
         inst.requiredDeltaV = route.totalDv;
         inst.fuelDeficitUnits = deficit;
@@ -226,7 +235,7 @@ public class SpacecraftFleetSystem{
             inst.rescueTargetId = rescueTarget.id;
             inst.destSectorKey = rescueTarget.destSectorKey;
             inst.destPlanetName = rescueTarget.destPlanetName;
-            inst.flightDurationSec = 18f;
+            inst.flightDurationSec = 150f;
             inst.fuelDeficitUnits = 0f;
         }else{
             inst.status = SpacecraftInstance.Status.IN_TRANSIT;
@@ -329,7 +338,7 @@ public class SpacecraftFleetSystem{
         return true;
     }
 
-    private static void placeShipModulesOnWorld(SpacecraftBlueprint bp, int originTileX, int originTileY, Team team){
+    public static void placeShipModulesOnWorld(SpacecraftBlueprint bp, int originTileX, int originTileY, Team team){
         if(Vars.world == null || Vars.world.tiles == null || bp == null) return;
         for(SpacecraftTileData td : bp.tiles){
             Block blk = Vars.content.block(td.blockName);

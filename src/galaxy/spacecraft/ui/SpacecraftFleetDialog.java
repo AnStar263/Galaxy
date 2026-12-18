@@ -6,6 +6,7 @@ import arc.math.geom.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import arc.util.*;
 import galaxy.spacecraft.blocks.*;
 import galaxy.spacecraft.model.*;
 import galaxy.spacecraft.system.*;
@@ -42,17 +43,22 @@ public class SpacecraftFleetDialog{
                     else if(ready > 0) lbl += " [accent](" + ready + " OK)";
                     b.setText(lbl);
                 }).height(34f).growX().left();
+            pill.collapser(c -> {
+                c.button(Icon.eye, Styles.clearNonei, () -> SpacecraftSpaceSceneSystem.enterSpaceScene(null))
+                    .size(34f)
+                    .tooltip(tr("galaxy.space.btn.space-view", "Space View"));
+            }, false, () -> !SpacecraftFleetSystem.getFleet().isEmpty() && !SpacecraftSpaceSceneSystem.isInSpaceScene()).height(34f).padLeft(4f);
 
             if(wavesTable != null){
                 wavesTable.row();
-                wavesTable.collapser(pill, true, () -> Vars.state != null && Vars.state.isGame() && Vars.ui.hudfrag.shown)
+                wavesTable.collapser(pill, true, () -> SpacecraftFleetSystem.isCampaignActive() && Vars.ui.hudfrag.shown)
                     .fillX().left().padTop(4f);
             }
         });
     }
 
     public static void show(){
-        if(Vars.headless) return;
+        if(Vars.headless || !SpacecraftFleetSystem.isCampaignActive()) return;
         BaseDialog dialog = new BaseDialog(tr("galaxy.space.fleet.title", "Interplanetary Spacecraft Fleet"));
         dialog.addCloseButton();
 
@@ -86,7 +92,8 @@ public class SpacecraftFleetDialog{
 
                         if(ship.status == SpacecraftInstance.Status.IN_TRANSIT || ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
                             card.add(new Bar(
-                                () -> Math.round(ship.progress() * 100f) + "% (" + Math.round(ship.remainingSec()) + "s)",
+                                () -> Math.round(ship.progress() * 100f) + "% (" + SpacecraftSpaceViewDialog.formatDuration(ship.remainingSec())
+                                    + " · " + Strings.autoFixed(SpacecraftSpaceViewDialog.computeFlightSpeedKms(ship), 1) + " km/s)",
                                 () -> ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT ? Pal.heal : Pal.accent,
                                 ship::progress
                             )).height(16f).growX().padTop(6f).row();
@@ -96,6 +103,10 @@ public class SpacecraftFleetDialog{
 
                         card.table(btns -> {
                             btns.left().defaults().height(38f).padRight(8f).padTop(6f);
+                            btns.button(tr("galaxy.space.btn.space-view", "Space View"), Icon.eye, () -> {
+                                dialog.hide();
+                                SpacecraftSpaceSceneSystem.enterSpaceScene(ship);
+                            }).width(145f);
                             if(ship.status == SpacecraftInstance.Status.ORBITING){
                                 Planet curPlanet = Vars.state != null ? Vars.state.getPlanet() : null;
                                 Planet destPlanet = Vars.content.planet(ship.destPlanetName);
@@ -142,7 +153,7 @@ public class SpacecraftFleetDialog{
         dialog.show();
     }
 
-    private static Point2 findAutoBeaconOrCoreSpot(SpacecraftInstance ship){
+    static Point2 findAutoBeaconOrCoreSpot(SpacecraftInstance ship){
         if(Vars.player == null || Vars.world == null) return null;
         for(var b : Vars.player.team().data().buildings){
             if(b instanceof SpacecraftLandingBeaconBlock.BeaconBuild){

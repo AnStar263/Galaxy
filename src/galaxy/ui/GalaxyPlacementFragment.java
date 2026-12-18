@@ -17,6 +17,7 @@ import arc.struct.*;
 import arc.util.*;
 import galaxy.content.*;
 import galaxy.spacecraft.blocks.*;
+import galaxy.spacecraft.system.*;
 import mindustry.ai.*;
 import mindustry.ai.types.*;
 import mindustry.content.*;
@@ -575,8 +576,6 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                     });
                 }).colspan(3).fillX().visible(this::hasInfoBox).touchable(Touchable.enabled).row();
 
-                frame.image().color(Pal.gray).colspan(3).height(4).growX().row();
-
                 blockCatTable = new Table();
                 commandTable = new Table(Tex.pane2);
                 mainStack = new Stack();
@@ -594,7 +593,10 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                     }
                 });
 
-                frame.add(mainStack).colspan(3).fill();
+                frame.collapser(p -> {
+                    p.image().color(Pal.gray).height(4).growX().row();
+                    p.add(mainStack).fill();
+                }, true, () -> !SpacecraftSpaceSceneSystem.isInSpaceScene()).colspan(3).fill();
                 frame.row();
 
                 frame.rect((x, y, w, h) -> {
@@ -924,7 +926,6 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                                 }).group(group).update(i -> i.setChecked(currentTab == tab)).name(tabName);
 
                                 if(tab == ROCKET_TAB){
-                                    btnCell.tooltip(Core.bundle.get("galaxy.category.rocket", "Rocketry"));
                                     btnCell.get().resizeImage(iconMed);
                                 }
                             }
