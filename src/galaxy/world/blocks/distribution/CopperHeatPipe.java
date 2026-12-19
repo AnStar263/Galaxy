@@ -100,6 +100,7 @@ public class CopperHeatPipe extends UndirectedHeatBlock{
             int shape = MASK_SHAPE[mask];
             float rot = MASK_ROT[mask];
 
+            float prevZ = Draw.z();
             Draw.z(Layer.block - 0.1f);
             Draw.rect(regions[shape], x, y, rot);
 
@@ -107,6 +108,10 @@ public class CopperHeatPipe extends UndirectedHeatBlock{
                 float frac = Mathf.clamp(smoothHeat);
                 float pulse = 1f + Mathf.absin(Time.time, 7f, 0.12f);
                 Tmp.c1.set(heatColorCool).lerp(heatColorHot, Mathf.clamp(smoothHeat * 0.75f));
+                // Must draw additive heat glow on Layer.blockAdditive (31f), NOT Layer.block - 0.1f (29.9f):
+                // SpriteBatch -> BuildingCacheLayer.normal (SpriteCache at 30f) does not reset OpenGL blend state,
+                // so an additive draw at 29.9f leaks GL_SRC_ALPHA, GL_ONE onto all cached blocks (e.g. PowerNode).
+                Draw.z(Layer.blockAdditive);
                 Draw.blend(Blending.additive);
                 Draw.color(Tmp.c1, Mathf.clamp(frac * 0.88f * pulse));
                 Draw.rect(heatRegions[shape], x, y, rot);
@@ -114,6 +119,7 @@ public class CopperHeatPipe extends UndirectedHeatBlock{
                 Draw.color();
             }
             Draw.reset();
+            Draw.z(prevZ);
         }
 
         @Override
