@@ -47,9 +47,22 @@ public class GalaxyBlocks{
         darkRegolith,
         lunarIce,
         psionicPool,
+        mareBasalt,
+        lunarRegolith,
+        psionicStone,
         moonStoneWall,
         lunarBasaltWall,
+        mareBasaltWall,
+        lunarRegolithWall,
+        lunarIceWall,
+        psionicWall,
         moonBoulder,
+        mareBasaltBoulder,
+        lunarBoulder,
+        lunarIceBoulder,
+        psionicCrystalBoulder,
+        psionicCrystalTree,
+        psionicVent,
         oreIron,
         oreAluminum,
         oreTin,
@@ -149,6 +162,46 @@ public class GalaxyBlocks{
             mapColor = Color.valueOf("989aa4");
         }};
 
+        mareBasaltWall = new StaticWall("mare-basalt-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("525562");
+        }};
+
+        lunarRegolithWall = new StaticWall("lunar-regolith-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("7f828c");
+        }};
+
+        lunarIceWall = new StaticWall("lunar-ice-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("a8c5d8");
+        }};
+
+        psionicWall = new StaticWall("psionic-wall"){{
+            variants = 3;
+            mapColor = Color.valueOf("5c507a");
+        }};
+
+        mareBasaltBoulder = new Prop("mare-basalt-boulder"){{
+            variants = 2;
+            mapColor = Color.valueOf("575a67");
+        }};
+
+        lunarBoulder = new Prop("lunar-boulder"){{
+            variants = 2;
+            mapColor = Color.valueOf("9799a3");
+        }};
+
+        lunarIceBoulder = new Prop("lunar-ice-boulder"){{
+            variants = 2;
+            mapColor = Color.valueOf("a9c5d8");
+        }};
+
+        psionicCrystalBoulder = new Prop("psionic-crystal-boulder"){{
+            variants = 2;
+            mapColor = Color.valueOf("a17ccd");
+        }};
+
         moonStone = new Floor("moon-stone", 4){{
             playerUnmineable = false;
             attributes.set(Attribute.water, -0.99f);
@@ -164,13 +217,13 @@ public class GalaxyBlocks{
             mapColor = Color.valueOf("858791");
         }};
 
-        moonSandFloor = new Floor("moon-sand-floor", 4){{
+        moonSandFloor = new Floor("moon-sand-floor", 3){{
             itemDrop = GalaxyItems.moonSand;
             playerUnmineable = false;
             attributes.set(Attribute.water, -0.99f);
             wall = moonStoneWall;
             decoration = moonBoulder;
-            mapColor = Color.valueOf("babdc9");
+            mapColor = Color.valueOf("c1bfb6");
         }};
 
         lunarBasalt = new Floor("lunar-basalt", 4){{
@@ -189,11 +242,12 @@ public class GalaxyBlocks{
             mapColor = Color.valueOf("767986");
         }};
 
-        lunarIce = new Floor("lunar-ice", 4){{
+        lunarIce = new Floor("lunar-ice", 3){{
             dragMultiplier = 0.45f;
             attributes.set(Attribute.water, 0.85f);
-            wall = moonStoneWall;
-            mapColor = Color.valueOf("b6cad8");
+            wall = lunarIceWall;
+            decoration = lunarIceBoulder;
+            mapColor = Color.valueOf("b6d1e1");
         }};
 
         psionicPool = new Floor("psionic-pool", 3){{
@@ -205,7 +259,39 @@ public class GalaxyBlocks{
             statusDuration = 90f;
             cacheLayer = CacheLayer.water;
             albedo = 0.7f;
-            mapColor = Color.valueOf("5b4496");
+            mapColor = Color.valueOf("8762b3");
+        }};
+
+        mareBasalt = new Floor("mare-basalt", 3){{
+            attributes.set(Attribute.water, -0.99f);
+            wall = mareBasaltWall;
+            decoration = mareBasaltBoulder;
+            mapColor = Color.valueOf("4a4d58");
+        }};
+
+        lunarRegolith = new Floor("lunar-regolith", 3){{
+            attributes.set(Attribute.water, -0.99f);
+            wall = lunarRegolithWall;
+            decoration = lunarBoulder;
+            mapColor = Color.valueOf("898c95");
+        }};
+
+        psionicStone = new Floor("psionic-stone", 3){{
+            attributes.set(Attribute.water, -0.99f);
+            wall = psionicWall;
+            decoration = psionicCrystalBoulder;
+            mapColor = Color.valueOf("4f4764");
+        }};
+
+        psionicCrystalTree = new TreeBlock("psionic-crystal-tree"){{
+            mapColor = Color.valueOf("ba93e6");
+        }};
+
+        psionicVent = new SteamVent("psionic-vent"){{
+            parent = blendGroup = psionicStone;
+            variants = 2;
+            attributes.set(Attribute.steam, 1f);
+            mapColor = Color.valueOf("4f4666");
         }};
 
         oreIron = new OreBlock("ore-iron", GalaxyItems.iron){{

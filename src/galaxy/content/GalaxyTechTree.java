@@ -158,10 +158,25 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // 5. Resources Branch (4 clean trunks under Iron, matching real craft chains)
+            // 5. Resources Branch (Iron & Copper same tier -> Ilmenite -> Aluminum -> Tin)
             // ================================================================
             nodeProduce(GalaxyItems.iron, () -> {
-                // 1) Steel -> Processing, Electronics, Bio & Late-Game Fluids
+                // 1) Copper is same-tier starter companion alongside Iron
+                nodeProduce(Items.copper, () -> {});
+
+                // 2) Ilmenite — unlocked immediately after Iron; Tin pushed further back
+                nodeProduce(GalaxyItems.ilmenite, () -> {
+                    nodeProduce(GalaxyItems.aluminum, () -> {
+                        nodeProduce(GalaxyItems.tin, () -> {
+                            nodeProduce(GalaxyItems.tinPlate, () -> {});
+                            nodeProduce(GalaxyItems.bronze, () -> {
+                                nodeProduce(GalaxyItems.bronzePlate, () -> {});
+                            });
+                        });
+                    });
+                });
+
+                // 2) Steel -> Processing, Electronics, Bio & Late-Game Fluids
                 nodeProduce(GalaxyItems.steel, () -> {
                     nodeProduce(GalaxyItems.steelPlate, () -> {
                         nodeProduce(GalaxyItems.denseSteelPlate, () -> {
@@ -203,35 +218,72 @@ public class GalaxyTechTree{
                     });
                 });
 
-                // 2) Tin & Bronze Metallurgy
-                nodeProduce(GalaxyItems.tin, () -> {
-                    nodeProduce(GalaxyItems.tinPlate, () -> {});
-                    nodeProduce(GalaxyItems.bronze, () -> {
-                        nodeProduce(GalaxyItems.bronzePlate, () -> {});
-                    });
-                });
-
-                // 3) Aluminum & High-Tier Lunar Ores
-                nodeProduce(GalaxyItems.aluminum, () -> {
-                    nodeProduce(GalaxyItems.ilmenite, () -> {});
-                });
-
-                // 4) Lunar Surface Mineral
+                // 3) Lunar Surface Mineral
                 nodeProduce(GalaxyItems.moonSand, () -> {});
             });
 
             // ================================================================
-            // 5. Campaign Sectors Branch (Taiyin / Moon)
+            // 5. Campaign Sectors Branch (Taiyin / Moon — 12-Sector Mainline)
             // ================================================================
-            node(GalaxySectors.crashLanding, Seq.with(
+            node(GalaxySectors.tranquilLanding, Seq.with(
                 new SpacecraftLandedObjective(GalaxyPlanets.moon)
             ), () -> {
-                node(GalaxySectors.lunarRift, Seq.with(
-                    new Objectives.SectorComplete(GalaxySectors.crashLanding)
+                // Sector 2: Ilmenite unlocked immediately after Iron
+                node(GalaxySectors.ilmeniteFoundryYard, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding)
                 ), () -> {
-                    node(GalaxySectors.farSideCitadel, Seq.with(
-                        new Objectives.SectorComplete(GalaxySectors.lunarRift)
-                    ), () -> {});
+                    node(GalaxySectors.frostRidgeOutpost, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.ilmeniteFoundryYard),
+                        new Objectives.Produce(GalaxyItems.ilmenite)
+                    ), () -> {
+                        // Branch A: Petrochemical, Spore Bio-Polymers & Later Copper/Tin Track
+                        node(GalaxySectors.mareTarFlats, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
+                            new Objectives.Produce(GalaxyItems.aluminum)
+                        ), () -> {
+                            node(GalaxySectors.sporeBiodomeRuins, Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.mareTarFlats),
+                                new Objectives.Produce(GalaxyLiquids.ethylene)
+                            ), () -> {
+                                node(GalaxySectors.tinCraterBasin, Seq.with(
+                                    new Objectives.SectorComplete(GalaxySectors.sporeBiodomeRuins)
+                                ), () -> {
+                                    // Convergence: Psionic Abyss -> Thorium Caldera -> Ringwall Bastion -> Taiyin Apex Citadel
+                                    node(GalaxySectors.psionicAbyss, Seq.with(
+                                        new Objectives.SectorComplete(GalaxySectors.tinCraterBasin),
+                                        new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower),
+                                        new Objectives.Produce(GalaxyItems.tin)
+                                    ), () -> {
+                                        node(GalaxySectors.thoriumCaldera, Seq.with(
+                                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                                            new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                                        ), () -> {
+                                            node(GalaxySectors.ringwallBastion, Seq.with(
+                                                new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
+                                                new Objectives.Produce(GalaxyItems.psionicModule)
+                                            ), () -> {
+                                                node(GalaxySectors.taiyinApexCitadel, Seq.with(
+                                                    new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                                                    new Objectives.Research(GalaxyBlocks.heavySteelCore)
+                                                ), () -> {});
+                                            });
+                                        });
+                                    });
+                                });
+                            });
+                        });
+
+                        // Branch B: Titanium Gorge & Shattered Watchtower Track
+                        node(GalaxySectors.titaniumGorge, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
+                            new Objectives.Research(GalaxyBlocks.heavySteelDrill)
+                        ), () -> {
+                            node(GalaxySectors.shatteredWatchtower, Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.titaniumGorge),
+                                new Objectives.Produce(GalaxyItems.denseSteelPlate)
+                            ), () -> {});
+                        });
+                    });
                 });
             });
 
@@ -411,8 +463,13 @@ public class GalaxyTechTree{
         UnlockableContent[] envBlocks = {
             GalaxyBlocks.moonStone, GalaxyBlocks.moonCrater, GalaxyBlocks.moonSandFloor,
             GalaxyBlocks.lunarBasalt, GalaxyBlocks.darkRegolith, GalaxyBlocks.lunarIce,
-            GalaxyBlocks.psionicPool, GalaxyBlocks.moonStoneWall, GalaxyBlocks.lunarBasaltWall,
-            GalaxyBlocks.moonBoulder, GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
+            GalaxyBlocks.psionicPool, GalaxyBlocks.mareBasalt, GalaxyBlocks.lunarRegolith,
+            GalaxyBlocks.psionicStone, GalaxyBlocks.moonStoneWall, GalaxyBlocks.lunarBasaltWall,
+            GalaxyBlocks.mareBasaltWall, GalaxyBlocks.lunarRegolithWall, GalaxyBlocks.lunarIceWall,
+            GalaxyBlocks.psionicWall, GalaxyBlocks.moonBoulder, GalaxyBlocks.mareBasaltBoulder,
+            GalaxyBlocks.lunarBoulder, GalaxyBlocks.lunarIceBoulder, GalaxyBlocks.psionicCrystalBoulder,
+            GalaxyBlocks.psionicCrystalTree, GalaxyBlocks.psionicVent,
+            GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
             GalaxyBlocks.oreTin, GalaxyBlocks.oreIlmenite
         };
         for(UnlockableContent c : envBlocks){

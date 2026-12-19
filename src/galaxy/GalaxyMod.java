@@ -23,7 +23,7 @@ import mindustry.mod.*;
 
 public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
-    private static final String MAP_PREVIEW_REV = "2.1.15";
+    private static final String MAP_PREVIEW_REV = "2.1.17";
 
     public GalaxyMod(){
         Log.info("Loaded GalaxyMod V2.1.16 for Mindustry v160.8.");
@@ -106,10 +106,10 @@ public class GalaxyMod extends Mod{
     private static void applyCrashLandingWaveSpacing(boolean clampTimer){
         if(Vars.state == null || Vars.state.rules == null) return;
         if(Vars.state.rules.planet != GalaxyPlanets.moon) return;
-        boolean isCrashLanding = (Vars.state.isCampaign() && Vars.state.getSector() != null
-            && Vars.state.getSector().preset == GalaxySectors.crashLanding)
-            || (Vars.state.map != null && "Crash Landing".equals(Vars.state.map.name()));
-        if(!isCrashLanding) return;
+        boolean isStarter = (Vars.state.isCampaign() && Vars.state.getSector() != null
+            && Vars.state.getSector().preset == GalaxySectors.tranquilLanding)
+            || (Vars.state.map != null && ("Tranquil Landing".equals(Vars.state.map.name()) || "Crash Landing".equals(Vars.state.map.name())));
+        if(!isStarter) return;
 
         // Before Wave 20 spawns (wave <= 20), interval is 2 minutes; once Wave 20 spawns (wave >= 21), 1 minute
         float targetSpacing = Vars.state.wave >= 21 ? 60f * 60f : 60f * 120f;
@@ -142,7 +142,13 @@ public class GalaxyMod extends Mod{
         final String revKey = "galaxy-map-preview-rev";
         if(MAP_PREVIEW_REV.equals(Core.settings.getString(revKey, ""))) return;
 
-        String[] staleNames = {"crash-landing", "lunar-rift", "far-side-citadel", "mare-tranquillitatis", "crater-outpost"};
+        String[] staleNames = {
+            "crash-landing", "lunar-rift", "far-side-citadel", "mare-tranquillitatis", "crater-outpost",
+            "tranquil-landing", "tin-crater-basin", "frost-ridge-outpost", "mare-tar-flats",
+            "spore-biodome-ruins", "ilmenite-foundry-yard", "titanium-gorge", "shattered-watchtower",
+            "psionic-abyss", "thorium-caldera", "ringwall-bastion", "taiyin-apex-citadel"
+        };
+        ObjectSet<String> refreshSet = ObjectSet.with(staleNames);
         for(String n : staleNames){
             Fi pf = Vars.mapPreviewDirectory.child(n + "_v2.png");
             Fi cf = Vars.mapPreviewDirectory.child(n + "-cache_v2.dat");
@@ -154,7 +160,7 @@ public class GalaxyMod extends Mod{
             for(Map map : Vars.maps.all()){
                 if(map.file == null) continue;
                 String bn = map.file.nameWithoutExtension();
-                if(bn.equals("crash-landing") || bn.equals("lunar-rift") || bn.equals("far-side-citadel")){
+                if(refreshSet.contains(bn)){
                     try{
                         Pixmap pix = MapIO.generatePreview(map);
                         if(map.texture != null) map.texture.dispose();
