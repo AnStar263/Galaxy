@@ -24,6 +24,8 @@ public class SpacecraftBlueprint{
 
     public float leadingShieldCoverage;
     public float totalHeatResist;
+    public int turretCount;
+    public float defenseRating;
 
     public final Seq<String> errors = new Seq<>();
     public final Seq<String> warnings = new Seq<>();
@@ -70,6 +72,8 @@ public class SpacecraftBlueprint{
         c.totalFuelUnits = totalFuelUnits;
         c.leadingShieldCoverage = leadingShieldCoverage;
         c.totalHeatResist = totalHeatResist;
+        c.turretCount = turretCount;
+        c.defenseRating = defenseRating;
         for(SpacecraftTileData td : tiles){
             c.tiles.add(td.copy());
         }
@@ -105,6 +109,8 @@ public class SpacecraftBlueprint{
         json.writeValue("fu", totalFuelUnits);
         json.writeValue("lsc", leadingShieldCoverage);
         json.writeValue("hr", totalHeatResist);
+        json.writeValue("tc", turretCount);
+        json.writeValue("dr", defenseRating);
         json.writeArrayStart("tiles");
         for(SpacecraftTileData td : tiles){
             td.writeJson(json);
@@ -138,6 +144,8 @@ public class SpacecraftBlueprint{
         bp.totalFuelUnits = val.getFloat("fu", 0f);
         bp.leadingShieldCoverage = val.getFloat("lsc", 0f);
         bp.totalHeatResist = val.getFloat("hr", 0f);
+        bp.turretCount = Math.max(0, val.getInt("tc", 0));
+        bp.defenseRating = Math.max(0f, val.getFloat("dr", 0f));
         JsonValue arr = val.get("tiles");
         if(arr != null){
             for(JsonValue c = arr.child; c != null; c = c.next){

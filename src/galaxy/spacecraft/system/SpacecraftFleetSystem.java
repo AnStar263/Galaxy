@@ -19,6 +19,9 @@ import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.type.*;
 import mindustry.world.*;
+import mindustry.world.blocks.defense.*;
+import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.storage.*;
 
 import java.io.*;
@@ -120,31 +123,42 @@ public class SpacecraftFleetSystem{
             changed = true;
 
             if(ship.status == SpacecraftInstance.Status.IN_TRANSIT){
-                ship.flightElapsedSec += dtSec;
-                if(ship.ambushPlanned && !ship.ambushTriggered && ship.progress() >= ship.ambushTriggerFrac){
-                    triggerAmbush(ship);
+                float prevElapsed = ship.flightElapsedSec;
+                float prevP = ship.progress();
+                float nextElapsed = Math.min(ship.flightDurationSec, prevElapsed + dtSec);
+                float nextP = ship.flightDurationSec > 0.01f ? Mathf.clamp(nextElapsed / ship.flightDurationSec) : 1f;
+
+                boolean willAmbush = ship.ambushPlanned && !ship.ambushTriggered && nextP >= ship.ambushTriggerFrac;
+                float targetP = willAmbush ? Math.max(prevP, ship.ambushTriggerFrac) : nextP;
+                float targetElapsed = willAmbush ? (ship.flightDurationSec * targetP) : nextElapsed;
+
+                if(burnFlightFuelStep(ship, prevP, targetP, true)){
+                    save();
                     continue;
                 }
-                if(ship.fuelDeficitUnits > 0.1f && ship.progress() >= ship.strandFraction){
-                    ship.status = SpacecraftInstance.Status.STRANDED;
-                    ship.flightElapsedSec = ship.flightDurationSec * ship.strandFraction;
-                    notifyPlayer(trFmt("galaxy.space.msg.stranded",
-                        "Mayday! Spacecraft {0} ran out of fuel mid-flight and is stranded in deep space (needs {1} fuel rescue)!",
-                        ship.name, Math.round(ship.fuelDeficitUnits)));
-                    save();
+
+                ship.flightElapsedSec = targetElapsed;
+                if(willAmbush){
+                    triggerAmbush(ship);
                     continue;
                 }
                 if(ship.flightElapsedSec >= ship.flightDurationSec){
                     ship.flightElapsedSec = ship.flightDurationSec;
                     ship.status = SpacecraftInstance.Status.ORBITING;
+                    ship.fuelDeficitUnits = 0f;
                     notifyPlayer(trFmt("galaxy.space.msg.arrived",
                         "Spacecraft {0} has arrived in orbit at {1} and is ready to land!",
                         ship.name, InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)));
                     save();
                 }
             }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                float prevP = ship.progress();
                 ship.flightElapsedSec = Math.min(ship.flightDurationSec * 0.96f,
                     ship.flightElapsedSec + dtSec * (ship.ambushEvaded ? 0.65f : 0.25f));
+                float nextP = ship.progress();
+                if(nextP > prevP){
+                    burnFlightFuelStep(ship, prevP, nextP, false);
+                }
                 ship.ambushRemainingSec -= dtSec;
 
                 boolean liveCombat = !Vars.headless
@@ -163,7 +177,16 @@ public class SpacecraftFleetSystem{
                     resolveAmbushSurvived(ship);
                 }
             }else if(ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
-                ship.flightElapsedSec += dtSec;
+                float prevP = ship.progress();
+                float nextElapsed = Math.min(ship.flightDurationSec, ship.flightElapsedSec + dtSec);
+                float nextP = ship.flightDurationSec > 0.01f ? Mathf.clamp(nextElapsed / ship.flightDurationSec) : 1f;
+
+                if(burnFlightFuelStep(ship, prevP, nextP, true)){
+                    save();
+                    continue;
+                }
+
+                ship.flightElapsedSec = nextElapsed;
                 if(ship.flightElapsedSec >= ship.flightDurationSec){
                     ship.flightElapsedSec = ship.flightDurationSec;
                     SpacecraftInstance stranded = getById(ship.rescueTargetId);
@@ -193,11 +216,15 @@ public class SpacecraftFleetSystem{
     /** Triggers an enemy interception ambush on an in-transit spacecraft. */
     public static void triggerAmbush(SpacecraftInstance ship){
         if(ship == null) return;
+        int tier = ship.design != null ? Math.max(1, ship.design.commandTier) : 1;
         ship.ambushPlanned = false;
         ship.ambushTriggered = true;
         ship.status = SpacecraftInstance.Status.UNDER_ATTACK;
-        ship.ambushTotalSec = 25f;
-        ship.ambushRemainingSec = 25f;
+        ship.ambushTotalWaves = Mathf.clamp(1 + tier + (ship.ambushSeverity >= 1.15f ? 1 : 0), 2, 4);
+        ship.ambushWavesSpawned = 0;
+        ship.ambushNextWaveSec = 0f;
+        ship.ambushTotalSec = ship.ambushTotalWaves * 13f + 8f;
+        ship.ambushRemainingSec = ship.ambushTotalSec;
         ship.ambushEvaded = false;
         ship.ambushModulesLost = 0;
         ship.ambushSimTickAccum = 0f;
@@ -205,6 +232,87 @@ public class SpacecraftFleetSystem{
             "ALERT: Spacecraft {0} is under enemy ambush in deep space! Enter Space View to defend or burn fuel to evade!",
             ship.name));
         save();
+    }
+
+    /**
+     * Burns flight propellant continuously in real time across [p0, p1] using the exact 3-phase
+     * delta-v schedule (ascent atmosphere -> deep-space vacuum -> destination atmosphere).
+     * Returns true if the ship ran out of fuel mid-step and transitioned to STRANDED.
+     */
+    private static boolean burnFlightFuelStep(SpacecraftInstance ship, float p0, float p1, boolean canStrand){
+        if(ship == null || ship.design == null || p1 <= p0) return false;
+        float dvNeededTotal = ship.ascentDv + ship.transferDv + ship.landingDv;
+        if(dvNeededTotal <= 0.01f) return false;
+        if(ship.dvBurned >= ship.requiredDeltaV - 0.1f) return false;
+
+        Planet orig = resolveOriginPlanet(ship);
+        Planet dest = Vars.content != null ? Vars.content.planet(ship.destPlanetName) : null;
+        float origG = PlanetaryGravitySystem.getGravity(orig);
+        float origAtmo = Mathf.clamp((float)Math.min(2.0, PlanetaryAtmosphereSystem.getPressureAtm(orig)), 0f, 2f);
+        float destG = PlanetaryGravitySystem.getGravity(dest != null ? dest : orig);
+        float destAtmo = Mathf.clamp((float)Math.min(2.0, PlanetaryAtmosphereSystem.getPressureAtm(dest != null ? dest : orig)), 0f, 2f);
+
+        float[] bounds = {0f, OrbitalMechanics.ASCENT_END_FRAC, OrbitalMechanics.CRUISE_END_FRAC, 1f};
+        boolean liveInSpace = !Vars.headless
+            && SpacecraftSpaceSceneSystem.isInSpaceScene()
+            && SpacecraftSpaceSceneSystem.getActiveShip() == ship;
+
+        for(int s = 0; s < 3; s++){
+            float segLo = Math.max(p0, bounds[s]);
+            float segHi = Math.min(p1, bounds[s + 1]);
+            if(segHi <= segLo) continue;
+
+            float dvSeg = OrbitalMechanics.phaseDvDelta(ship.ascentDv, ship.transferDv, ship.landingDv, segLo, segHi);
+            if(dvSeg <= 0.0001f) continue;
+
+            float gRel = s == 0 ? origG : (s == 1 ? 0.1f : destG);
+            float atmo = s == 0 ? origAtmo : (s == 1 ? 0f : destAtmo);
+
+            OrbitalMechanics.computeBlueprintKinematics(ship.design, gRel, atmo);
+            float availDv = ship.design.availableDeltaV;
+
+            if(dvSeg > availDv + 1.0f){
+                if(!canStrand){
+                    OrbitalMechanics.consumeFuelAt(ship.design, gRel, atmo, dvSeg);
+                    ship.dvBurned = Math.min(ship.requiredDeltaV, ship.dvBurned + availDv);
+                    if(liveInSpace) SpacecraftSpaceSceneSystem.syncFuelToWorld(ship);
+                    return false;
+                }
+                float pEmpty = OrbitalMechanics.findProgressForDv(ship.ascentDv, ship.transferDv, ship.landingDv, segLo, availDv);
+                float dvAtEmpty = OrbitalMechanics.phaseDvDelta(ship.ascentDv, ship.transferDv, ship.landingDv, segLo, pEmpty);
+                ship.dvBurned = Math.min(ship.requiredDeltaV, ship.dvBurned + dvAtEmpty);
+                float remainingDv = Math.max(0f, ship.requiredDeltaV - ship.dvBurned);
+                float deficit = OrbitalMechanics.estimateFuelDeficitAt(ship.design, gRel, atmo, remainingDv);
+                OrbitalMechanics.consumeFuelAt(ship.design, gRel, atmo, availDv + 100f);
+
+                ship.flightElapsedSec = ship.flightDurationSec * pEmpty;
+                ship.strandFraction = pEmpty;
+                ship.fuelDeficitUnits = Math.max(1f, deficit);
+                ship.status = SpacecraftInstance.Status.STRANDED;
+                if(liveInSpace) SpacecraftSpaceSceneSystem.syncFuelToWorld(ship);
+                notifyPlayer(trFmt("galaxy.space.msg.stranded",
+                    "Mayday! Spacecraft {0} ran out of fuel mid-flight and is stranded in deep space (needs {1} fuel rescue)!",
+                    ship.name, Math.round(ship.fuelDeficitUnits)));
+                return true;
+            }
+
+            OrbitalMechanics.consumeFuelAt(ship.design, gRel, atmo, Math.min(dvSeg, availDv));
+            ship.dvBurned = Math.min(ship.requiredDeltaV, ship.dvBurned + dvSeg);
+        }
+
+        if(liveInSpace){
+            SpacecraftSpaceSceneSystem.syncFuelToWorld(ship);
+        }
+        return false;
+    }
+
+    private static @Nullable Planet resolveOriginPlanet(SpacecraftInstance ship){
+        if(Vars.content != null && ship.originPlanetName != null && !ship.originPlanetName.isEmpty()){
+            Planet p = Vars.content.planet(ship.originPlanetName);
+            if(p != null) return p;
+        }
+        Sector orig = InterplanetaryLogisticsSystem.resolveSector(ship.originSectorKey);
+        return orig != null ? orig.planet : GalaxyPlanets.moon;
     }
 
     /** Consumes 12% stored fuel for an emergency evasive burn, sharply reducing raid duration & background damage. */
@@ -221,10 +329,16 @@ public class SpacecraftFleetSystem{
                 td.liquids.clear();
                 td.liquids.putAll(next);
             }
-            recalcFuelUnits(ship.design);
+            recalcFuelUnits(ship.design, resolveOriginPlanet(ship));
+            if(!Vars.headless
+                && SpacecraftSpaceSceneSystem.isInSpaceScene()
+                && SpacecraftSpaceSceneSystem.getActiveShip() == ship){
+                SpacecraftSpaceSceneSystem.syncFuelToWorld(ship);
+            }
         }
         ship.ambushEvaded = true;
-        ship.ambushRemainingSec = Math.max(3f, ship.ambushRemainingSec * 0.40f);
+        ship.ambushWavesSpawned = ship.ambushTotalWaves;
+        ship.ambushRemainingSec = Math.max(4f, ship.ambushRemainingSec * 0.40f);
         notifyPlayer(trFmt("galaxy.space.msg.ambush-evade",
             "{0} executed emergency evasive burn! Raiders are losing lock.",
             ship.name));
@@ -274,9 +388,9 @@ public class SpacecraftFleetSystem{
             Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
             if(blk instanceof SpacecraftCommandBlock){
                 cmdTargets.add(td);
-            }else if(blk instanceof SpacecraftModuleBlock mb
+            }else if(blk instanceof Wall || (blk instanceof SpacecraftModuleBlock mb
                 && (mb.moduleCategory == SpacecraftModuleBlock.ModuleCategory.HULL
-                    || mb.moduleCategory == SpacecraftModuleBlock.ModuleCategory.HEAT_SHIELD)){
+                    || mb.moduleCategory == SpacecraftModuleBlock.ModuleCategory.HEAT_SHIELD))){
                 armorTargets.add(td);
             }else{
                 utilityTargets.add(td);
@@ -291,10 +405,15 @@ public class SpacecraftFleetSystem{
         }
 
         SpacecraftTileData target = pool.random();
-        float tierDefense = ship.design.commandTier >= 3 ? 2.0f : (ship.design.commandTier == 2 ? 1.45f : 1.0f);
+        float dr = ship.design != null ? ship.design.defenseRating : 0f;
+        float defenseMul = dr <= 5f ? 0.55f : (0.70f + Math.min(3.5f, dr / 25f));
         float evadeMul = ship.ambushEvaded ? 0.45f : 1.0f;
         float sev = Math.max(0.4f, ship.ambushSeverity);
-        float dmgFrac = Mathf.random(0.16f, 0.34f) * sev * evadeMul / tierDefense;
+        float dmgFrac = Mathf.random(0.16f, 0.34f) * sev * evadeMul / defenseMul;
+        if(dr > 5f){
+            // Mounted turrets & defenses actively speed up repelling raiders in background combat
+            ship.ambushRemainingSec = Math.max(0f, ship.ambushRemainingSec - Math.min(2.2f, dr / 35f));
+        }
         target.healthFrac -= dmgFrac;
         if(target.healthFrac <= 0.05f){
             ship.design.tiles.remove(target, true);
@@ -318,6 +437,10 @@ public class SpacecraftFleetSystem{
     }
 
     private static void recalcFuelUnits(@Nullable SpacecraftBlueprint bp){
+        recalcFuelUnits(bp, null);
+    }
+
+    private static void recalcFuelUnits(@Nullable SpacecraftBlueprint bp, @Nullable Planet envPlanet){
         if(bp == null) return;
         float sum = 0f;
         for(SpacecraftTileData td : bp.tiles){
@@ -326,10 +449,15 @@ public class SpacecraftFleetSystem{
             }
         }
         bp.totalFuelUnits = sum;
+        if(envPlanet != null){
+            OrbitalMechanics.computeBlueprintKinematics(bp, envPlanet);
+        }else{
+            OrbitalMechanics.computeBlueprintKinematics(bp, 0.1f, 0f);
+        }
     }
 
     private static void refuelStrandedShip(SpacecraftInstance rescuer, SpacecraftInstance stranded){
-        // Transfer 50% of rescuer's stored fuel (minimum 300 emergency fuel generated if T3 warp core) into stranded tanks
+        // Transfer 45% of rescuer's actual remaining fuel (minimum 300 emergency fuel if T3 warp core) into stranded tanks
         String emergencyLiquid = Liquids.oil.name;
         float transferred = 0f;
         for(SpacecraftTileData td : rescuer.design.tiles){
@@ -353,6 +481,8 @@ public class SpacecraftFleetSystem{
                 }
             }
         }
+        recalcFuelUnits(rescuer.design);
+        recalcFuelUnits(stranded.design);
     }
 
     /**
@@ -376,9 +506,12 @@ public class SpacecraftFleetSystem{
         if(!route.canForceLaunch()) return null;
         if(!forceLaunch && !route.isReadyForSafeLaunch()) return null;
 
-        // 1. Copy snapshot and burn propellant
+        // 1. Copy snapshot WITH full onboard fuel intact — propellant burns continuously in real time during flight!
         SpacecraftBlueprint snap = bp.copy();
-        float deficit = OrbitalMechanics.consumeFuelForFlight(snap, fromPlanet, route.totalDv);
+        OrbitalMechanics.computeBlueprintKinematics(snap, fromPlanet);
+        float baseDvSum = Math.max(0.01f, route.ascentDv + route.transferDv + route.landingDv);
+        float torqueScale = route.totalDv / baseDvSum;
+        float projectedDeficit = OrbitalMechanics.estimateFuelDeficit(snap, fromPlanet, route.totalDv);
 
         SpacecraftInstance inst = new SpacecraftInstance();
         inst.id = "SHIP-" + Integer.toHexString(nextIdSeq++).toUpperCase();
@@ -389,9 +522,16 @@ public class SpacecraftFleetSystem{
         inst.destPlanetName = toPlanet.name;
         inst.flightDurationSec = Math.max(20f, route.flightTimeSec);
         inst.flightElapsedSec = 0f;
+        inst.ascentDv = route.ascentDv * torqueScale;
+        inst.transferDv = route.transferDv * torqueScale;
+        inst.landingDv = route.landingDv * torqueScale;
         inst.requiredDeltaV = route.totalDv;
-        inst.fuelDeficitUnits = deficit;
-        inst.strandFraction = deficit > 0.1f ? 0.60f : 1f;
+        inst.dvBurned = 0f;
+        inst.initialFuelUnits = snap.totalFuelUnits;
+        inst.fuelDeficitUnits = projectedDeficit;
+        inst.strandFraction = projectedDeficit > 0.1f
+            ? OrbitalMechanics.findProgressForDv(inst.ascentDv, inst.transferDv, inst.landingDv, 0f, snap.availableDeltaV)
+            : 1f;
         inst.colonizedLaunch = !destSector.hasBase();
         inst.ambushRisk = route.ambushRisk;
         inst.ambushSeverity = Mathf.lerp(1.45f, 0.65f, route.routeCaptureRatio);
@@ -422,7 +562,7 @@ public class SpacecraftFleetSystem{
         if(Vars.world != null && Vars.world.tiles != null){
             for(SpacecraftTileData td : bp.tiles){
                 Tile t = Vars.world.tile(bp.originX + td.dx, bp.originY + td.dy);
-                if(t != null && t.build != null && t.build.block instanceof SpacecraftModuleBlock){
+                if(t != null && t.build != null && t.build != dock && t.build.block.name.equals(td.blockName)){
                     t.remove();
                 }
             }
@@ -516,6 +656,9 @@ public class SpacecraftFleetSystem{
 
     public static void placeShipModulesOnWorld(SpacecraftBlueprint bp, int originTileX, int originTileY, Team team){
         if(Vars.world == null || Vars.world.tiles == null || bp == null) return;
+        Seq<PowerNode.PowerNodeBuild> placedNodes = new Seq<>();
+
+        // Pass 1: Place all hull modules + mounted turrets/walls/power/logistics & restore state
         for(SpacecraftTileData td : bp.tiles){
             Block blk = Vars.content.block(td.blockName);
             if(blk == null) continue;
@@ -524,7 +667,17 @@ public class SpacecraftFleetSystem{
             tile.setBlock(blk, team, td.rotation);
             if(tile.build != null){
                 tile.build.health = Math.max(1f, tile.build.maxHealth * Mathf.clamp(td.healthFrac, 0.05f, 1f));
-                if(tile.build.items != null){
+                if(tile.build instanceof ItemTurret.ItemTurretBuild itb){
+                    for(ObjectIntMap.Entry<String> e : td.items.entries()){
+                        Item item = Vars.content.item(e.key);
+                        if(item != null && e.value > 0){
+                            int accept = itb.acceptStack(item, e.value, null);
+                            if(accept > 0){
+                                itb.handleStack(item, accept, null);
+                            }
+                        }
+                    }
+                }else if(tile.build.items != null){
                     for(ObjectIntMap.Entry<String> e : td.items.entries()){
                         Item item = Vars.content.item(e.key);
                         if(item != null && e.value > 0){
@@ -539,6 +692,27 @@ public class SpacecraftFleetSystem{
                             tile.build.liquids.add(liq, Math.min(blk.liquidCapacity, e.value));
                         }
                     }
+                }
+                if(tile.build.power != null && blk.consPower != null && blk.consPower.buffered){
+                    tile.build.power.status = Mathf.clamp(td.powerStored, 0f, 1f);
+                }
+                if(td.configItem != null && !td.configItem.isEmpty()){
+                    Item cfgItem = Vars.content.item(td.configItem);
+                    if(cfgItem != null){
+                        tile.build.configured(null, cfgItem);
+                    }
+                }
+                if(tile.build instanceof PowerNode.PowerNodeBuild pnb){
+                    placedNodes.add(pnb);
+                }
+            }
+        }
+
+        // Pass 2: Auto-link on-board power nodes to mounted turrets, solar panels, batteries & menders
+        if(Vars.net != null){
+            for(PowerNode.PowerNodeBuild pnb : placedNodes){
+                if(pnb != null && pnb.isValid()){
+                    pnb.placed();
                 }
             }
         }

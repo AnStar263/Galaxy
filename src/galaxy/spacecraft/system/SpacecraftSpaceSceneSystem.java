@@ -16,6 +16,7 @@ import galaxy.spacecraft.model.*;
 import galaxy.spacecraft.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
+import mindustry.ai.types.*;
 import mindustry.content.*;
 import mindustry.core.*;
 import mindustry.game.*;
@@ -29,6 +30,8 @@ import mindustry.net.*;
 import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.world.*;
+import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.meta.*;
 
 /**
  * Interactive Deep-Space Map Scene:
@@ -254,6 +257,7 @@ public class SpacecraftSpaceSceneSystem{
         rules.lighting = false;
         rules.fog = false;
         rules.borderDarkness = false;
+        rules.solarMultiplier = 1.5f;
         rules.placeRangeCheck = false;
         rules.hideSpawns = true;
         rules.sector = null;
@@ -408,24 +412,34 @@ public class SpacecraftSpaceSceneSystem{
             if(beamLife[i] > 0f) beamLife[i] -= dt;
         }
 
-        // Live deep-space ambush wave, Command PDC auto-defense & click-to-fire defense
+        // Live deep-space multi-wave ambush assaulting the Command Core + weak emergency PDC backup
         if(activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK){
-            if(!ambushWaveSpawned){
-                spawnAmbushWave(activeShip);
-            }
             for(int i = activeRaiders.size - 1; i >= 0; i--){
                 Unit u = activeRaiders.get(i);
                 if(u == null || u.dead || !u.isAdded()){
                     activeRaiders.remove(i);
                 }
             }
+
+            if(activeShip.ambushWavesSpawned < activeShip.ambushTotalWaves){
+                activeShip.ambushNextWaveSec -= dt;
+                if(activeShip.ambushWavesSpawned > 0 && activeRaiders.isEmpty() && activeShip.ambushNextWaveSec > 2.5f){
+                    activeShip.ambushNextWaveSec = 2.5f;
+                }
+                if(activeShip.ambushNextWaveSec <= 0f){
+                    activeShip.ambushWavesSpawned++;
+                    spawnAmbushWave(activeShip, activeShip.ambushWavesSpawned);
+                    activeShip.ambushNextWaveSec = 11.5f;
+                }
+            }
+
             if(syncShipHealthFromWorld(activeShip)){
                 despawnRaiders();
                 SpacecraftFleetSystem.destroyShipInAmbush(activeShip);
                 exitSpaceScene();
                 return;
             }
-            if(ambushWaveSpawned && activeRaiders.isEmpty()){
+            if(activeShip.ambushWavesSpawned >= activeShip.ambushTotalWaves && activeRaiders.isEmpty()){
                 ambushWaveSpawned = false;
                 SpacecraftFleetSystem.resolveAmbushSurvived(activeShip);
                 return;
@@ -435,10 +449,10 @@ public class SpacecraftSpaceSceneSystem{
             pdcAutoCooldown -= dt;
             if(pdcAutoCooldown <= 0f && !activeRaiders.isEmpty()){
                 if(fireCommandPdcAuto(activeShip, tier)){
-                    float baseCd = 0.65f / tier;
-                    pdcAutoCooldown = activeShip.ambushEvaded ? baseCd * 0.72f : baseCd;
+                    float baseCd = Math.max(0.85f, 1.35f - (tier - 1) * 0.22f);
+                    pdcAutoCooldown = activeShip.ambushEvaded ? baseCd * 0.80f : baseCd;
                 }else{
-                    pdcAutoCooldown = 0.2f;
+                    pdcAutoCooldown = 0.25f;
                 }
             }
 
@@ -448,7 +462,7 @@ public class SpacecraftSpaceSceneSystem{
                 && Core.input.keyTap(Binding.select)
                 && (Core.scene == null || !Core.scene.hasMouse())){
                 if(fireCommandPdcManual(activeShip, tier)){
-                    pdcManualCooldown = 0.30f;
+                    pdcManualCooldown = 0.65f;
                 }
             }
         }else if(ambushWaveSpawned || !activeRaiders.isEmpty()){
@@ -456,36 +470,61 @@ public class SpacecraftSpaceSceneSystem{
         }
     }
 
-    private static void spawnAmbushWave(SpacecraftInstance ship){
+    /** Active space raider AI that flies directly toward the spacecraft Command Core and engages mounted defenses. */
+    private static class SpaceRaiderAI extends FlyingAI{
+        @Override
+        public Teamc findMainTarget(float x, float y, float range, boolean air, boolean ground){
+            Teamc core = targetFlag(x, y, BlockFlag.core, true);
+            if(core != null && Mathf.within(x, y, core.getX(), core.getY(), range)){
+                return core;
+            }
+            Teamc local = target(x, y, range, air, ground);
+            if(local != null){
+                return local;
+            }
+            if(core != null){
+                return core;
+            }
+            if(Team.sharded != null && Team.sharded.data() != null){
+                return Geometry.findClosest(x, y, Team.sharded.data().buildings);
+            }
+            return null;
+        }
+    }
+
+    private static void spawnAmbushWave(SpacecraftInstance ship, int waveNum){
         ambushWaveSpawned = true;
-        activeRaiders.clear();
         if(Vars.world == null) return;
 
         int tier = ship.design != null ? Math.max(1, ship.design.commandTier) : 1;
         float sev = Math.max(0.5f, ship.ambushSeverity);
-        int count = Mathf.clamp(Math.round(2.5f + tier * 1.1f + sev * 1.4f), 3, 6);
+        int count = Mathf.clamp(Math.round(2.5f + tier * 0.8f + sev * 1.1f + (waveNum - 1) * 0.5f), 3, 5);
         float maxCoord = SPACE_MAP_SIZE * Vars.tilesize - 16f;
+        float waveAngleBase = (waveNum - 1) * 95f + Mathf.range(30f);
 
         for(int i = 0; i < count; i++){
-            float ang = i * (360f / count) + Mathf.range(24f);
-            float dist = Mathf.random(250f, 320f);
+            float ang = waveAngleBase + i * (360f / count) + Mathf.range(20f);
+            float dist = Mathf.random(240f, 310f);
             float rx = Mathf.clamp(shipCenterWorldX + Angles.trnsx(ang, dist), 16f, maxCoord);
             float ry = Mathf.clamp(shipCenterWorldY + Angles.trnsy(ang, dist), 16f, maxCoord);
 
             UnitType ut;
-            if((sev >= 1.15f || tier >= 2) && i % 3 == 2){
+            if(waveNum >= 3 && (sev >= 1.15f || tier >= 3) && i == 0){
+                ut = UnitTypes.antumbra;
+            }else if((sev >= 1.10f || tier >= 2 || waveNum >= 2) && i % 3 == 2){
                 ut = UnitTypes.zenith;
             }else if(i % 2 == 1){
                 ut = UnitTypes.horizon;
             }else{
                 ut = UnitTypes.flare;
             }
-            float hpMul = Mathf.clamp(0.75f * sev, 0.70f, 1.15f);
+            float hpMul = Mathf.clamp(0.85f * sev, 0.75f, 1.25f);
             Unit raider = ut.spawn(Team.crux, rx, ry, Angles.angle(rx, ry, shipCenterWorldX, shipCenterWorldY), u -> {
                 u.health *= hpMul;
                 u.maxHealth *= hpMul;
             });
             if(raider != null){
+                raider.controller(new SpaceRaiderAI());
                 activeRaiders.add(raider);
             }
         }
@@ -500,6 +539,28 @@ public class SpacecraftSpaceSceneSystem{
             }
         }
         activeRaiders.clear();
+    }
+
+    /** Mirrors ship.design.tiles fuel liquids live onto the physical Space Scene tank buildings. */
+    public static void syncFuelToWorld(@Nullable SpacecraftInstance ship){
+        if(Vars.headless || !isInSpaceScene() || ship == null || ship != activeShip) return;
+        if(ship.design == null || Vars.world == null || Vars.world.tiles == null) return;
+        int ox = Math.round(shipOriginX);
+        int oy = Math.round(shipOriginY);
+
+        for(SpacecraftTileData td : ship.design.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(!(blk instanceof SpacecraftTankBlock)) continue;
+            Building b = Vars.world.build(ox + td.dx, oy + td.dy);
+            if(b == null || b.dead || b.liquids == null) continue;
+            b.liquids.clear();
+            for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                Liquid liq = Vars.content.liquid(e.key);
+                if(liq != null && e.value > 0.001f){
+                    b.liquids.add(liq, Math.min(blk.liquidCapacity, e.value));
+                }
+            }
+        }
     }
 
     private static boolean syncShipHealthFromWorld(SpacecraftInstance ship){
@@ -522,17 +583,25 @@ public class SpacecraftSpaceSceneSystem{
                     td.healthFrac = frac;
                     changed = true;
                 }
+                if(b instanceof ItemTurret.ItemTurretBuild itb && b.block instanceof ItemTurret it){
+                    td.items.clear();
+                    for(Turret.AmmoEntry entry : itb.ammo){
+                        if(entry instanceof ItemTurret.ItemEntry ie && ie.item != null && ie.amount > 0){
+                            var bt = it.ammoTypes.get(ie.item);
+                            float mult = bt != null && bt.ammoMultiplier > 0.01f ? bt.ammoMultiplier : 1f;
+                            int itemsAmt = Math.max(1, Mathf.ceil(ie.amount / mult));
+                            td.items.put(ie.item.name, td.items.get(ie.item.name, 0) + itemsAmt);
+                        }
+                    }
+                }
+                if(b.power != null && b.block.consPower != null && b.block.consPower.buffered){
+                    td.powerStored = Mathf.clamp(b.power.status, 0f, 1f);
+                }
             }
         }
 
         if(changed){
-            float fuel = 0f;
-            for(SpacecraftTileData td : ship.design.tiles){
-                for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
-                    fuel += Math.max(0f, e.value);
-                }
-            }
-            ship.design.totalFuelUnits = fuel;
+            galaxy.spacecraft.physics.OrbitalMechanics.computeBlueprintKinematics(ship.design, 0.1f, 0f);
             SpacecraftFleetSystem.markDirty();
         }
 
@@ -565,7 +634,7 @@ public class SpacecraftSpaceSceneSystem{
         float sy = cmd != null ? cmd.y : shipCenterWorldY;
 
         Unit best = null;
-        float bestDst2 = 420f * 420f;
+        float bestDst2 = 240f * 240f;
         for(Unit u : activeRaiders){
             if(u == null || u.dead || !u.isAdded()) continue;
             float d2 = Mathf.dst2(sx, sy, u.x, u.y);
@@ -576,10 +645,10 @@ public class SpacecraftSpaceSceneSystem{
         }
         if(best == null) return false;
 
-        float dmg = 55f + tier * 45f;
+        float dmg = 14f + tier * 6f;
         best.damage(dmg);
         Fx.hitLaser.at(best.x, best.y, Color.valueOf("7de2ff"));
-        addBeam(sx, sy, best.x, best.y, 0.16f, Color.valueOf("7de2ff"));
+        addBeam(sx, sy, best.x, best.y, 0.14f, Color.valueOf("7de2ff"));
         return true;
     }
 
@@ -600,10 +669,10 @@ public class SpacecraftSpaceSceneSystem{
         Building cmd = findCommandOriginBuilding(ship);
         float sx = cmd != null ? cmd.x : shipCenterWorldX;
         float sy = cmd != null ? cmd.y : shipCenterWorldY;
-        float dmg = 110f + tier * 65f;
+        float dmg = 25f + tier * 10f;
         picked.damage(dmg);
-        Fx.flakExplosion.at(picked.x, picked.y);
-        addBeam(sx, sy, picked.x, picked.y, 0.22f, Color.valueOf("ffd37f"));
+        Fx.hitLaser.at(picked.x, picked.y, Color.valueOf("ffd37f"));
+        addBeam(sx, sy, picked.x, picked.y, 0.18f, Color.valueOf("ffd37f"));
         return true;
     }
 
@@ -874,8 +943,11 @@ public class SpacecraftSpaceSceneSystem{
                         + " · " + Math.round(activeShip.progress() * 100f) + "%";
                 }
                 if(activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                    String waveTxt = tr("galaxy.space.hud.wave", "Wave") + " "
+                        + Math.max(1, activeShip.ambushWavesSpawned) + "/" + activeShip.ambushTotalWaves;
                     return orig + " -> " + dest + " · " + tr("galaxy.space.status.ambush", "UNDER ATTACK")
-                        + " · " + SpacecraftSpaceViewDialog.formatDuration(activeShip.ambushRemainingSec)
+                        + " · " + waveTxt + " · " + activeRaiders.size + " · "
+                        + SpacecraftSpaceViewDialog.formatDuration(activeShip.ambushRemainingSec)
                         + (activeShip.ambushEvaded ? " (EVADE)" : "");
                 }
                 return orig + " -> " + dest + " · " + Math.round(activeShip.progress() * 100f) + "% · "
@@ -904,8 +976,10 @@ public class SpacecraftSpaceSceneSystem{
                 String ctrl = activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
                     ? tr("galaxy.space.view.controls-ambush", "Click enemy raiders to fire Command PDC or burn fuel to evade!")
                     : tr("galaxy.space.view.controls-map", "WASD / Drag / Scroll · Hover module to inspect");
+                String fuelTxt = Math.round(activeShip.design.totalFuelUnits)
+                    + (activeShip.initialFuelUnits > 0.1f ? " (" + Math.round(activeShip.fuelRatio() * 100f) + "%)" : "");
                 return "[lightgray]" + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + activeShip.design.totalCargoItems()
-                    + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(activeShip.design.totalFuelUnits)
+                    + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + fuelTxt
                     + "  [lightgray]| " + ctrl;
             }).left().minWidth(0f).growX().get();
             infoLbl.setEllipsis(true);

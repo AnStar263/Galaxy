@@ -49,6 +49,18 @@ public class SpacecraftDockyardBlock extends Block{
             Draw.color(bp.isValidDesign() ? Pal.heal : Pal.accent);
             Lines.rect(x0, y0, w, h);
 
+            // Highlight DIY mounted equipment (turrets, walls, power, internal logistics) attached to the ship
+            Lines.stroke(1.2f);
+            Draw.color(Color.sky, 0.55f);
+            for(SpacecraftTileData td : bp.tiles){
+                Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+                if(blk == null || blk instanceof SpacecraftModuleBlock) continue;
+                float ex = (bp.originX + td.dx + blk.sizeOffset - 0.5f) * Vars.tilesize;
+                float ey = (bp.originY + td.dy + blk.sizeOffset - 0.5f) * Vars.tilesize;
+                Lines.rect(ex, ey, blk.size * Vars.tilesize, blk.size * Vars.tilesize);
+            }
+            Lines.stroke(1.8f);
+
             // Center of Mass (yellow X) & Center of Thrust (cyan diamond)
             float comWx = (bp.originX + bp.comX) * Vars.tilesize;
             float comWy = (bp.originY + bp.comY) * Vars.tilesize;

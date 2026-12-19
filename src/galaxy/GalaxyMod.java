@@ -14,6 +14,7 @@ import galaxy.spacecraft.ui.*;
 import galaxy.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
+import mindustry.content.*;
 import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.io.*;
@@ -25,7 +26,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.15";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.15 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.16 for Mindustry v160.8.");
     }
 
     @Override
@@ -53,6 +54,7 @@ public class GalaxyMod extends Mod{
         preloadSpacecraftClasses();
         PlanetaryGravitySystem.init();
         PlanetaryAtmosphereSystem.init();
+        galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator.registerDefaults();
         LunarDayNightSystem.init();
         InterplanetaryLogisticsSystem.init();
         SpacecraftFleetSystem.init();
@@ -61,7 +63,7 @@ public class GalaxyMod extends Mod{
         SpacecraftLandingController.init();
         SpacecraftFleetDialog.installHud();
 
-        // Allow all planet items, liquids, blocks, and units (including Erekir & mods) on Moon
+        // Allow Serpulo, shared, and other planet mod content on Moon (excluding Erekir-exclusive content)
         allowAllPlanetContentOnMoon();
 
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
@@ -128,9 +130,10 @@ public class GalaxyMod extends Mod{
 
     private static void allowCollectionOnMoon(Seq<? extends UnlockableContent> list){
         for(UnlockableContent c : list){
-            if(c != null && !c.shownPlanets.isEmpty()){
-                c.shownPlanets.add(GalaxyPlanets.moon);
-            }
+            if(c == null || c.shownPlanets.isEmpty()) continue;
+            // Exclude Erekir-exclusive items, liquids, blocks, and units from Taiyin's menu
+            if(c.shownPlanets.size == 1 && c.shownPlanets.contains(Planets.erekir)) continue;
+            c.shownPlanets.add(GalaxyPlanets.moon);
         }
     }
 

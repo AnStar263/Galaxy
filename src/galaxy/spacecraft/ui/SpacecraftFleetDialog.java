@@ -89,9 +89,10 @@ public class SpacecraftFleetDialog{
                         String destLabel = ship.destSectorKey != null && !ship.destSectorKey.isEmpty()
                             ? InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)
                             : ship.destPlanetName;
-                        card.add("[lightgray]" + tr("galaxy.space.ui.dest", "Destination") + ": [white]" + destLabel
+                        card.label(() -> "[lightgray]" + tr("galaxy.space.ui.dest", "Destination") + ": [white]" + destLabel
                             + "  [lightgray]| " + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + ship.design.totalCargoItems()
-                            + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(ship.design.totalFuelUnits)).left().padTop(4f).row();
+                            + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(ship.design.totalFuelUnits)
+                            + (ship.initialFuelUnits > 0.1f ? " (" + Math.round(ship.fuelRatio() * 100f) + "%)" : "")).left().padTop(4f).row();
 
                         if(ship.status == SpacecraftInstance.Status.IN_TRANSIT || ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
                             card.add(new Bar(

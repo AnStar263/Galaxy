@@ -67,7 +67,10 @@ public class GalaxyTechTree{
                     });
                 });
                 node(GalaxyBlocks.catalyticRefinery, () -> {
-                    node(GalaxyBlocks.coalLiquefactionCrucible, () -> {});
+                    node(GalaxyBlocks.lunarElectrolyzer, () -> {
+                        node(GalaxyBlocks.coalLiquefactionCrucible, () -> {});
+                        node(GalaxyBlocks.lunarAtmosphericConcentrator, () -> {});
+                    });
                     node(GalaxyBlocks.energeticFuelBlender, () -> {});
                     node(GalaxyBlocks.polymerCompressor, () -> {});
                 });

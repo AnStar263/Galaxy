@@ -7,6 +7,18 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.1.16] - 2026-12-19 (Unreleased)
+
+### 1. Spacecraft Encounter & DIY Defense Rework
+- **Command Core & Active Multi-Wave Assault (`SpacecraftCommandBlock` + `SpaceRaiderAI`)**: marked command blocks with `BlockFlag.core` so raiders actively fly in across `2–4` staggered waves (`flare` / `horizon` / `zenith` / high-tier `antumbra`) to assault the spacecraft Command Core and mounted defenses instead of idling; HUD bar now shows wave count and live hostiles.
+- **DIY Mounted Defenses, Power & Internal Logistics (`SpacecraftAssembler` + `SpacecraftFleetSystem`)**: 2-pass dockyard scan captures mounted turrets (preserving `ItemTurret` ammo), walls, power blocks (`powerStored`), power nodes (auto-relinked in space and on landing), menders/force/overdrive projectors, storage, and logistics blocks **strictly enclosed inside the hull bounds** (never grabbing external base belts); dockyard selection highlights mounted equipment and space solar runs at `1.5×`.
+- **Weakened Built-in Defense & Console Telemetry**: greatly reduced Command Core emergency PDC (`240f` range, `20/26/32` auto / `35/45/55` click dmg); background raids now scale against `defenseRating` and mounted walls, penalizing unarmed ships; dockyard console shows turret count, defense rating, and unarmed risk warnings.
+- **Real-Time In-Flight Fuel Consumption (`OrbitalMechanics` + `SpacecraftFleetSystem`)**: launches now keep `100%` of onboard propellant and burn fuel continuously across the 3 flight phases (`0%–18%` ascent atmosphere, `18%–80%` deep-space vacuum, `80%–100%` destination braking) using double-precision `expm1` Tsiolkovsky steps; fuel tanks inside Space View drain live, HUD/Fleet cards show remaining fuel percentage, and under-fueled ships strand at the exact moment tanks hit zero (legacy saves stay compatible without double-charging).
+- **Taiyin Build Menu Restriction (`GalaxyMod`)**: stopped exposing Erekir-exclusive items, liquids, blocks, and units on Taiyin (`galaxy-moon`), while preserving Serpulo, shared vanilla content, Galaxy blocks, and third-party planet mods.
+- **Taiyin Electrolyzer & Planet-Aware Atmospheric Concentrator (`lunar-electrolyzer` + `lunar-atmospheric-concentrator`)**: added non-Erekir-cost Taiyin variants into Taiyin's tech tree under `catalytic-refinery` (linking to `coal-liquefaction-crucible`), reusing vanilla Erekir visuals while keeping original `Blocks.electrolyzer` and `Blocks.atmosphericConcentrator` untouched on Erekir; `PlanetaryAtmosphericConcentrator` outputs gas based on planet atmosphere (`galaxy-moon` vacuum outputs nothing, `serpulo`/`erekir` output Nitrogen `16/s`, extensible for future planets).
+
+---
+
 ## [V2.1.15] - 2026-12-19
 
 ### 1. DIY Spacecraft, Space View & In-Transit Ambushes (Early WIP - Only Partially Implemented, Do Not Use)

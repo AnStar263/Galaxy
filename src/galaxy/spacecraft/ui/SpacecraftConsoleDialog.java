@@ -83,8 +83,14 @@ public class SpacecraftConsoleDialog{
                 int capPct = Math.round(route.routeCaptureRatio * 100f);
                 int riskPct = Math.round(route.ambushRisk * 100f);
                 String riskCol = riskPct <= 10 ? "[green]" : (riskPct <= 30 ? "[accent]" : "[scarlet]");
+                String defCol = bp.turretCount > 0 ? "[green]" : (riskPct > 5 ? "[accent]" : "[white]");
                 top.add(tr("galaxy.space.ui.route-control", "Sector Control") + ": [white]" + capPct + "%[]"
-                    + "  | " + tr("galaxy.space.ui.ambush-risk", "Ambush Risk") + ": " + riskCol + riskPct + "%[]").left().padTop(4f).row();
+                    + "  | " + tr("galaxy.space.ui.ambush-risk", "Ambush Risk") + ": " + riskCol + riskPct + "%[]"
+                    + "  | " + tr("galaxy.space.ui.defense", "Defense") + ": " + defCol + bp.turretCount + " / " + Math.round(bp.defenseRating) + "[]").left().padTop(4f).row();
+
+                if(bp.turretCount == 0 && route.ambushRisk > 0.05f){
+                    top.add("[accent]* " + tr("galaxy.space.warn.no-turrets", "No mounted turrets detected! Built-in Command defense is weak—mount turrets, walls, and power on the hull.")).wrap().left().padTop(3f).row();
+                }
 
                 // Errors & Warnings
                 for(String err : bp.errors){

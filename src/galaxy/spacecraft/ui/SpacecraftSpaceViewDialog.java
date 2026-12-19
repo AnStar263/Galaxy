@@ -159,6 +159,7 @@ public class SpacecraftSpaceViewDialog{
                 if(s == null || s.design == null) return "";
                 return "[lightgray]" + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + s.design.totalCargoItems()
                     + "   [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(s.design.totalFuelUnits)
+                    + (s.initialFuelUnits > 0.1f ? " (" + Math.round(s.fuelRatio() * 100f) + "%)" : "")
                     + "   [lightgray]| " + tr("galaxy.space.view.mass", "Mass") + ": [white]" + Strings.autoFixed(s.design.wetMass, 1) + "t"
                     + "   [lightgray]| " + tr("galaxy.space.view.shield", "Shield") + ": [white]" + Math.round(s.design.leadingShieldCoverage * 100f) + "%";
             }).left().growX();

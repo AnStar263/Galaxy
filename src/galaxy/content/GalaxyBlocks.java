@@ -95,6 +95,8 @@ public class GalaxyBlocks{
         compositeFabricWeaver,
         catalyticRefinery,
         coalLiquefactionCrucible,
+        lunarElectrolyzer,
+        lunarAtmosphericConcentrator,
         energeticFuelBlender,
         polymerCompressor,
         biochemicalPlant,
@@ -881,6 +883,124 @@ public class GalaxyBlocks{
                     pulseScl = 10f;
                 }}
             );
+        }};
+
+        // ============================================================
+        // Taiyin Electrolyzer (3x3 GenericCrafter)
+        // Reuses vanilla Erekir Electrolyzer visuals & mechanics with
+        // Serpulo/Taiyin build materials; leaves vanilla Erekir block untouched.
+        // ============================================================
+        lunarElectrolyzer = new GenericCrafter("lunar-electrolyzer"){{
+            requirements(Category.crafting, with(
+                Items.graphite, 40,
+                Items.silicon, 50,
+                GalaxyItems.steelPlate, 50,
+                GalaxyItems.bronzePlate, 35
+            ));
+            size = 3;
+            health = 860;
+            craftTime = 10f;
+            itemCapacity = 0;
+            liquidCapacity = 50f;
+            hasItems = false;
+            hasLiquids = true;
+            hasPower = true;
+            rotate = true;
+            outputsLiquid = true;
+            ambientSound = Sounds.loopElectricHum;
+            ambientSoundVolume = 0.08f;
+
+            consumePower(1f);
+            consumeLiquid(Liquids.water, 10f / 60f);
+
+            outputLiquids = LiquidStack.with(
+                Liquids.ozone, 4f / 60f,
+                Liquids.hydrogen, 6f / 60f
+            );
+            liquidOutputDirections = new int[]{1, 3};
+
+            drawer = new DrawMulti(
+                new DrawRegion(){
+                    @Override
+                    public void load(Block block){
+                        region = Core.atlas.find("electrolyzer-bottom");
+                    }
+                },
+                new DrawLiquidTile(Liquids.water, 2f),
+                new DrawBubbles(Color.valueOf("7693e3")){{
+                    sides = 10;
+                    recurrence = 3f;
+                    spread = 6f;
+                    radius = 1.5f;
+                    amount = 20;
+                }},
+                new DrawRegion(){
+                    @Override
+                    public void load(Block block){
+                        region = Core.atlas.find("electrolyzer");
+                    }
+                },
+                new DrawLiquidOutputs(){
+                    @Override
+                    public void load(Block block){
+                        GenericCrafter gc = expectCrafter(block);
+                        if(gc.outputLiquids == null) return;
+                        liquidOutputRegions = new TextureRegion[2][gc.outputLiquids.length];
+                        for(int i = 0; i < gc.outputLiquids.length; i++){
+                            for(int side = 1; side <= 2; side++){
+                                liquidOutputRegions[side - 1][i] = Core.atlas.find("electrolyzer-" + gc.outputLiquids[i].liquid.name + "-output" + side);
+                            }
+                        }
+                    }
+                },
+                new DrawGlowRegion("-glow"){{
+                    alpha = 0.7f;
+                    color = Color.valueOf("c4bdf3");
+                    glowIntensity = 0.3f;
+                    glowScale = 6f;
+                    layer = Layer.block + 1f;
+                }
+                    @Override
+                    public void load(Block block){
+                        region = Core.atlas.find("electrolyzer-glow");
+                    }
+                }
+            );
+        }
+            @Override
+            public void load(){
+                super.load();
+                region = Core.atlas.find("electrolyzer");
+                fullIcon = Core.atlas.find("electrolyzer-full", region);
+                uiIcon = Core.atlas.find("electrolyzer-ui", fullIcon);
+            }
+
+            @Override
+            public TextureRegion[] icons(){
+                TextureRegion main = Core.atlas.find("electrolyzer-full", Core.atlas.find("electrolyzer"));
+                return new TextureRegion[]{main};
+            }
+        };
+
+        // ============================================================
+        // Taiyin Atmospheric Concentrator (3x3 PlanetaryAtmosphericConcentrator)
+        // Collects gases according to active planet atmosphere (Taiyin vacuum -> none).
+        // Leaves vanilla Erekir Blocks.atmosphericConcentrator completely untouched.
+        // ============================================================
+        lunarAtmosphericConcentrator = new PlanetaryAtmosphericConcentrator("lunar-atmospheric-concentrator"){{
+            requirements(Category.crafting, with(
+                Items.silicon, 150,
+                Items.metaglass, 60,
+                GalaxyItems.steelPlate, 80,
+                GalaxyItems.aluminum, 60
+            ));
+            size = 3;
+            health = 755;
+            liquidCapacity = 60f;
+            ambientSound = Sounds.loopMachine;
+            ambientSoundVolume = 0.06f;
+
+            consumePower(2f);
         }};
 
         // ============================================================

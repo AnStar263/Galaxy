@@ -1,5 +1,8 @@
 package galaxy.spacecraft.blocks;
 
+import arc.struct.*;
+import mindustry.world.meta.*;
+
 /**
  * Spacecraft Command & Avionics Module.
  * Exactly one command block is required per spacecraft; its tier governs max hull span and navigation range:
@@ -18,5 +21,6 @@ public class SpacecraftCommandBlock extends SpacecraftModuleBlock{
         moduleCategory = ModuleCategory.COMMAND;
         dryMass = 14f;
         heatResist = 80f;
+        flags = EnumSet.of(BlockFlag.core);
     }
 }

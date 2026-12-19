@@ -22,6 +22,8 @@ public class OrbitalMechanics{
     public static final float MIN_LAUNCH_TWR = 1.15f;
     public static final float MAX_TORQUE_RATIO = 0.28f;
     public static final float WARN_TORQUE_RATIO = 0.12f;
+    public static final float ASCENT_END_FRAC = 0.18f;
+    public static final float CRUISE_END_FRAC = 0.80f;
 
     public static class PropellantSpec{
         public final float thrustMul;
@@ -88,6 +90,12 @@ public class OrbitalMechanics{
         float gRel = PlanetaryGravitySystem.getGravity(fromPlanet);
         double atmo = PlanetaryAtmosphereSystem.getPressureAtm(fromPlanet);
         float atmoFactor = Mathf.clamp((float)Math.min(2.0, atmo), 0f, 2f);
+        computeBlueprintKinematics(bp, gRel, atmoFactor);
+    }
+
+    /** Computes available thrust, Isp, mass breakdown, TWR, and Tsiolkovsky delta-v for an explicit gravity & atmosphere. */
+    public static void computeBlueprintKinematics(SpacecraftBlueprint bp, float gRel, float atmoFactor){
+        atmoFactor = Mathf.clamp(atmoFactor, 0f, 2f);
 
         float fuelM = 0f;
         float cargoM = 0f;
@@ -299,37 +307,137 @@ public class OrbitalMechanics{
         return Mathf.lerp(0.55f, 0.03f, Mathf.pow(cap, 0.85f));
     }
 
-    /** Burns the proportional fuel fraction required for dvBurned out of all stored liquids on the ship. */
-    public static float consumeFuelForFlight(SpacecraftBlueprint bp, Planet fromPlanet, float dvBurned){
-        computeBlueprintKinematics(bp, fromPlanet);
-        if(bp.wetMass <= 1f || bp.fuelMass <= 0.001f) return 0f;
-        if(dvBurned >= bp.availableDeltaV){
-            // Burn 100% of propellant and return remaining delta-v deficit in fuel units
-            float deficitRatio = bp.availableDeltaV > 1f ? (dvBurned - bp.availableDeltaV) / dvBurned : 1f;
-            float deficitUnits = Math.max(120f, bp.totalFuelUnits * deficitRatio + 100f);
-            for(SpacecraftTileData td : bp.tiles){
-                td.liquids.clear();
+    /** Integrates the piecewise-linear delta-v required between progress fractions [p0, p1]. */
+    public static float phaseDvDelta(float ascentDv, float transferDv, float landingDv, float p0, float p1){
+        p0 = Mathf.clamp(p0, 0f, 1f);
+        p1 = Mathf.clamp(p1, 0f, 1f);
+        if(p1 <= p0) return 0f;
+        float dv = 0f;
+        float a = Math.max(0f, Math.min(p1, ASCENT_END_FRAC) - Math.max(p0, 0f));
+        if(a > 0f) dv += a * (ascentDv / ASCENT_END_FRAC);
+        float c = Math.max(0f, Math.min(p1, CRUISE_END_FRAC) - Math.max(p0, ASCENT_END_FRAC));
+        if(c > 0f) dv += c * (transferDv / (CRUISE_END_FRAC - ASCENT_END_FRAC));
+        float l = Math.max(0f, Math.min(p1, 1f) - Math.max(p0, CRUISE_END_FRAC));
+        if(l > 0f) dv += l * (landingDv / (1f - CRUISE_END_FRAC));
+        return dv;
+    }
+
+    /** Returns the progress fraction >= p0 at which targetDv has been expended across the 3 flight phases. */
+    public static float findProgressForDv(float ascentDv, float transferDv, float landingDv, float p0, float targetDv){
+        p0 = Mathf.clamp(p0, 0f, 1f);
+        if(targetDv <= 0f) return p0;
+        float rem = targetDv;
+
+        if(p0 < ASCENT_END_FRAC){
+            float availFrac = ASCENT_END_FRAC - p0;
+            float segDv = availFrac * (ascentDv / ASCENT_END_FRAC);
+            if(rem <= segDv + 0.001f){
+                return segDv <= 0.001f ? ASCENT_END_FRAC : Math.min(ASCENT_END_FRAC, p0 + availFrac * (rem / segDv));
             }
-            computeBlueprintKinematics(bp, fromPlanet);
-            return deficitUnits;
+            rem -= segDv;
+            p0 = ASCENT_END_FRAC;
+        }
+        if(p0 < CRUISE_END_FRAC){
+            float span = CRUISE_END_FRAC - ASCENT_END_FRAC;
+            float availFrac = CRUISE_END_FRAC - p0;
+            float segDv = availFrac * (transferDv / span);
+            if(rem <= segDv + 0.001f){
+                return segDv <= 0.001f ? CRUISE_END_FRAC : Math.min(CRUISE_END_FRAC, p0 + availFrac * (rem / segDv));
+            }
+            rem -= segDv;
+            p0 = CRUISE_END_FRAC;
+        }
+        if(p0 < 1f){
+            float span = 1f - CRUISE_END_FRAC;
+            float availFrac = 1f - p0;
+            float segDv = availFrac * (landingDv / span);
+            if(rem <= segDv + 0.001f){
+                return segDv <= 0.001f ? 1f : Math.min(1f, p0 + availFrac * (rem / segDv));
+            }
+        }
+        return 1f;
+    }
+
+    /** Non-mutating Tsiolkovsky estimate of additional fuel units required to supply dvNeeded from current tanks. */
+    public static float estimateFuelDeficit(SpacecraftBlueprint bp, Planet fromPlanet, float dvNeeded){
+        float gRel = PlanetaryGravitySystem.getGravity(fromPlanet);
+        double atmo = PlanetaryAtmosphereSystem.getPressureAtm(fromPlanet);
+        return estimateFuelDeficitAt(bp, gRel, Mathf.clamp((float)Math.min(2.0, atmo), 0f, 2f), dvNeeded);
+    }
+
+    /** Non-mutating Tsiolkovsky estimate of additional fuel units required for explicit gravity & atmosphere. */
+    public static float estimateFuelDeficitAt(SpacecraftBlueprint bp, float gRel, float atmoFactor, float dvNeeded){
+        computeBlueprintKinematics(bp, gRel, atmoFactor);
+        if(dvNeeded <= 0.1f) return 0f;
+        if(bp.availableDeltaV >= dvNeeded) return 0f;
+
+        float dryPlusCargo = Math.max(1f, bp.dryMass + bp.cargoMass);
+        float isp = bp.effectiveIsp > 50f ? bp.effectiveIsp : 520f;
+        float ve = Math.max(100f, isp * G0);
+        double reqFuelMass = dryPlusCargo * Math.expm1(Math.min(4.0, dvNeeded / ve));
+        double deficitMass = Math.max(0.0, reqFuelMass - bp.fuelMass);
+        double avgMassPerUnit = (bp.totalFuelUnits > 0.1f && bp.fuelMass > 0.001f)
+            ? (bp.fuelMass / bp.totalFuelUnits) : 0.028;
+        float deficitUnits = (float)(deficitMass / Math.max(0.005, avgMassPerUnit));
+        return Math.min(20000f, Math.max(1f, deficitUnits));
+    }
+
+    /** Burns the proportional fuel fraction required for dvBurned out of all stored propellants on the ship. */
+    public static float consumeFuelForFlight(SpacecraftBlueprint bp, Planet fromPlanet, float dvBurned){
+        float gRel = PlanetaryGravitySystem.getGravity(fromPlanet);
+        double atmo = PlanetaryAtmosphereSystem.getPressureAtm(fromPlanet);
+        return consumeFuelAt(bp, gRel, Mathf.clamp((float)Math.min(2.0, atmo), 0f, 2f), dvBurned);
+    }
+
+    /**
+     * Burns the proportional fuel fraction required for dvBurned under explicit gravity & atmosphere.
+     * Uses double-precision expm1 so continuous per-frame burning has negligible numerical drift.
+     */
+    public static float consumeFuelAt(SpacecraftBlueprint bp, float gRel, float atmoFactor, float dvBurned){
+        computeBlueprintKinematics(bp, gRel, atmoFactor);
+        if(dvBurned <= 0.0001f) return 0f;
+        if(bp.wetMass <= 1f || bp.fuelMass <= 0.001f){
+            return estimateFuelDeficitAt(bp, gRel, atmoFactor, dvBurned);
+        }
+        if(dvBurned > bp.availableDeltaV + 0.001f){
+            float deficitUnits = estimateFuelDeficitAt(bp, gRel, atmoFactor, dvBurned);
+            for(SpacecraftTileData td : bp.tiles){
+                ObjectFloatMap<String> keep = new ObjectFloatMap<>();
+                for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                    Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                    if(liq != null && !isSupportedPropellant(liq) && e.value > 0.01f){
+                        keep.put(e.key, e.value);
+                    }
+                }
+                td.liquids.clear();
+                td.liquids.putAll(keep);
+            }
+            computeBlueprintKinematics(bp, gRel, atmoFactor);
+            return Math.max(1f, deficitUnits);
         }
 
-        // Required propellant mass from inverted Tsiolkovsky: m_post = wet * exp(-dv / (Isp * g0))
-        float ve = Math.max(100f, bp.effectiveIsp * G0);
-        float targetPostMass = bp.wetMass * (float)Math.exp(-dvBurned / ve);
-        float burnedFuelMass = Math.max(0f, Math.min(bp.fuelMass, bp.wetMass - targetPostMass));
-        float keepFrac = Mathf.clamp(1f - (burnedFuelMass / bp.fuelMass), 0f, 1f);
+        // Required propellant mass from inverted Tsiolkovsky using high-precision expm1 for tiny per-frame steps
+        double ve = Math.max(100.0, bp.effectiveIsp * G0);
+        double burnedFrac = -Math.expm1(-dvBurned / ve);
+        double targetPostMass = bp.wetMass * (1.0 - burnedFrac);
+        double burnedFuelMass = Math.max(0.0, Math.min(bp.fuelMass, bp.wetMass - targetPostMass));
+        float keepFrac = Mathf.clamp((float)(1.0 - (burnedFuelMass / bp.fuelMass)), 0f, 1f);
 
         for(SpacecraftTileData td : bp.tiles){
             ObjectFloatMap<String> next = new ObjectFloatMap<>();
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                if(liq != null && !isSupportedPropellant(liq)){
+                    if(e.value > 0.01f) next.put(e.key, e.value);
+                    continue;
+                }
                 float rem = e.value * keepFrac;
-                if(rem > 0.5f) next.put(e.key, rem);
+                if(rem > 0.01f) next.put(e.key, rem);
             }
             td.liquids.clear();
             td.liquids.putAll(next);
         }
-        computeBlueprintKinematics(bp, fromPlanet);
+        computeBlueprintKinematics(bp, gRel, atmoFactor);
         return 0f;
     }
 
