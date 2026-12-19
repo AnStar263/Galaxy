@@ -415,6 +415,7 @@ public class GalaxyBlocks{
             health = 320;
             consumePower(0.8f);
             heatOutput = 2;
+            drawer = makeHeaterDrawer(22f);
         }};
 
         largePowerHeater = new HeatProducer("large-power-heater") {{
@@ -427,6 +428,7 @@ public class GalaxyBlocks{
             health = 960;
             consumePower(7.2f);
             heatOutput = 18;
+            drawer = makeHeaterDrawer(54f);
         }};
 
         // ============================================================
@@ -1875,5 +1877,49 @@ public class GalaxyBlocks{
         ObjectMap<UnitType, ItemStack[]> map = new ObjectMap<>();
         map.put(from, customItems);
         rec.consume(new DynamicReconstructorConsume(defaults, map));
+    }
+
+    private static DrawBlock makeHeaterDrawer(float lightRadius){
+        return new DrawMulti(
+            new DrawDefault(),
+            new DrawHeatOutput(){{
+                heatColor = new Color(1f, 0.45f, 0.16f, 0.78f);
+                heatPulse = 0.22f;
+                heatPulseScl = 9f;
+            }},
+            new DrawBlock(){
+                TextureRegion heat;
+                final Color incandescent = Color.valueOf("ffd27d");
+                final Color lightCol = Color.valueOf("ff8533");
+
+                @Override
+                public void load(Block block){
+                    heat = Core.atlas.find(block.name + "-heat");
+                }
+
+                @Override
+                public void draw(Building build){
+                    if(heat == null || !heat.found()) return;
+                    float frac = build instanceof HeatProducer.HeatProducerBuild hb ? Mathf.clamp(hb.heatFrac(), 0f, 1f) : 0f;
+                    if(frac <= 0.01f) return;
+
+                    float pulse = 0.86f + 0.14f * Mathf.absin(9f, 1f);
+                    Draw.z(Layer.blockAdditive);
+                    Draw.blend(Blending.additive);
+                    Draw.color(incandescent, frac * 0.35f * pulse);
+                    Draw.rect(heat, build.x, build.y, build.rotdeg());
+                    Draw.blend();
+                    Draw.color();
+                    Draw.z(Layer.block);
+                }
+
+                @Override
+                public void drawLight(Building build){
+                    float frac = build instanceof HeatProducer.HeatProducerBuild hb ? Mathf.clamp(hb.heatFrac(), 0f, 1f) : 0f;
+                    if(frac <= 0.01f) return;
+                    Drawf.light(build.x, build.y, lightRadius * frac, lightCol, 0.5f * frac);
+                }
+            }
+        );
     }
 }
