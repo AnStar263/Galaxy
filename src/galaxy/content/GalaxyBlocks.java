@@ -26,6 +26,7 @@ import mindustry.world.*;
 import mindustry.world.blocks.defense.*;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.environment.*;
+import mindustry.world.blocks.heat.HeatProducer;
 import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.storage.*;
@@ -74,6 +75,11 @@ public class GalaxyBlocks{
         ultimateSolarPanel,
         psionicReactor,
         heavySteelBattery;
+
+    // Heat
+    public static Block
+        powerHeater,
+        largePowerHeater;
 
     // Crafters
     public static Block
@@ -396,6 +402,29 @@ public class GalaxyBlocks{
             health = 560;
             size = 3;
             consumePowerBuffered(600000f);
+        }};
+
+        // ============================================================
+        // Heat
+        // ============================================================
+        powerHeater = new HeatProducer("power-heater") {{
+            requirements(Category.crafting,with(GalaxyItems.bronzePlate,20,GalaxyItems.steelPlate,10,GalaxyItems.aluminum,8));
+            size = 1;
+            health = 320;
+            consumePower(0.8f);
+            heatOutput = 2;
+        }};
+
+        largePowerHeater = new HeatProducer("large-power-heater") {{
+            requirements(Category.crafting, with(
+                GalaxyItems.bronzePlate, 180,
+                GalaxyItems.steelPlate, 90,
+                GalaxyItems.aluminum, 72
+            ));
+            size = 3;
+            health = 960;
+            consumePower(7.2f);
+            heatOutput = 18;
         }};
 
         // ============================================================
