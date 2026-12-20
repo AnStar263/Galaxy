@@ -118,6 +118,18 @@ public class SpacecraftSpaceSceneSystem{
     private static @Nullable Slider throttleSlider = null;
     private static boolean syncingSlider = false;
 
+    /** Computes engine audio volume multiplier in [0.10, 1.0] from camera zoom scale (farthest zoom-out = quietest). */
+    public static float computeZoomVolumeFactor(float curScale, float minScale, float maxScale){
+        if(maxScale <= minScale + 0.001f || minScale <= 0.001f || curScale <= 0.001f) return 1f;
+        float frac = Mathf.clamp((float)(Math.log(curScale / minScale) / Math.log(maxScale / minScale)), 0f, 1f);
+        return Mathf.lerp(0.10f, 1.0f, frac * frac * 0.45f + frac * 0.55f);
+    }
+
+    private static float currentZoomVolumeFactor(){
+        if(Vars.renderer == null) return 1f;
+        return computeZoomVolumeFactor(Vars.renderer.getDisplayScale(), Vars.renderer.minScale(), Vars.renderer.maxScale());
+    }
+
     private static class EngineSoundChannel{
         final Prov<Sound> soundProv;
         int id = -1;
@@ -135,14 +147,15 @@ public class SpacecraftSpaceSceneSystem{
             if(Core.camera != null && Mathf.within(x, y, Core.camera.position.x, Core.camera.position.y, 600f)){
                 falloff = Math.max(0.35f, falloff);
             }
-            float desired = active ? Mathf.clamp(targetVol * falloff * baseSfx, 0f, 1f) : 0f;
+            float zoomVol = currentZoomVolumeFactor();
+            float desired = active ? Mathf.clamp(targetVol * falloff * zoomVol * baseSfx, 0f, 1f) : 0f;
             float speed = active ? 0.14f : 0.18f;
             curVol = Mathf.lerpDelta(curVol, desired, speed);
 
             float pan = sound.calcPan(x, y);
             float pitch = Mathf.clamp(targetPitch, 0.5f, 2.0f);
 
-            if(curVol > 0.01f){
+            if(curVol > 0.003f){
                 if(id <= 0 || !Core.audio.isPlaying(id)){
                     id = sound.loop(curVol, pitch, pan);
                     if(id > 0){

@@ -37,11 +37,18 @@ public class SpacecraftTransitEffect{
         Events.run(Trigger.draw, SpacecraftTransitEffect::drawAll);
     }
 
+    public static float verticalRocketDrawSize(@Nullable SpacecraftBlueprint bp){
+        if(bp == null) return 28f;
+        if(bp.commandTier >= 3) return 38f;
+        if(bp.commandTier == 2) return 34f;
+        return 28f;
+    }
+
     public static void spawnLaunch(SpacecraftBlueprint bp, int originTileX, int originTileY){
         if(Vars.headless || bp == null || bp.tiles.isEmpty()) return;
         float wx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
         float wy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
-        float drawSz = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+        float drawSz = verticalRocketDrawSize(bp);
         ActiveTransit tr = new ActiveTransit(bp.copy(), wx, wy, drawSz, true, false, false, null);
         active.add(tr);
         Sounds.padLaunch.at(tr.baseWorldX(), tr.baseWorldY(), 1.0f);
@@ -68,7 +75,7 @@ public class SpacecraftTransitEffect{
         }
         float wx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
         float wy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
-        float drawSz = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+        float drawSz = verticalRocketDrawSize(bp);
         ActiveTransit tr = new ActiveTransit(bp.copy(), wx, wy, drawSz, false, false, hasAtmosphere, onTouchdown);
         active.add(tr);
     }
@@ -346,7 +353,7 @@ public class SpacecraftTransitEffect{
             this.hasAtmosphere = hasAtmosphere;
             this.onTouchdown = onTouchdown;
             this.duration = launching ? 4.6f : 4.8f;
-            this.baseDrawSize = Math.max(40f, baseDrawSize);
+            this.baseDrawSize = Math.max(24f, baseDrawSize);
 
             boolean psi = false;
             if(Vars.content != null){

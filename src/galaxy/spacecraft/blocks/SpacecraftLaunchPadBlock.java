@@ -46,10 +46,7 @@ public class SpacecraftLaunchPadBlock extends Block{
         }
 
         public float rocketDrawSize(){
-            if(loadedShip == null) return 76f;
-            if(loadedShip.commandTier >= 3) return 116f;
-            if(loadedShip.commandTier == 2) return 96f;
-            return 76f;
+            return SpacecraftTransitEffect.verticalRocketDrawSize(loadedShip);
         }
 
         public void mountShip(SpacecraftBlueprint bp, String shipName){
@@ -95,25 +92,25 @@ public class SpacecraftLaunchPadBlock extends Block{
             float drawSz = rocketDrawSize() * ease;
             float zPrev = Draw.z();
 
+            // 4 pulsing corner standby beacon lights seated in the pad's corner sockets (under the rocket fairing)
+            float pulse = 0.55f + 0.45f * Mathf.absin(Time.time, 9f, 1f);
+            float off = size * Vars.tilesize * 0.415f;
+            Draw.z(Layer.blockOver - 0.15f);
+            Draw.color(mountAnim >= 0.99f ? Pal.heal : Pal.accent, 0.85f * pulse);
+            Fill.circle(x + off, y + off, 1.2f);
+            Fill.circle(x - off, y + off, 1.2f);
+            Fill.circle(x + off, y - off, 1.2f);
+            Fill.circle(x - off, y - off, 1.2f);
+
             if(rocket != null && rocket.found()){
                 Draw.z(Layer.blockOver - 0.1f);
                 Draw.color(0f, 0f, 0f, 0.28f * ease);
-                Draw.rect(rocket, x - 3f, y - 3f, drawSz, drawSz, 0f);
+                Draw.rect(rocket, x - 1.5f, y - 1.5f, drawSz, drawSz, 0f);
 
                 Draw.z(Layer.blockOver);
                 Draw.color(1f, 1f, 1f, Math.min(1f, 0.45f + 0.55f * ease));
                 Draw.rect(rocket, x, y, drawSz, drawSz, 0f);
             }
-
-            // 4 pulsing corner standby beacon lights
-            float pulse = 0.55f + 0.45f * Mathf.absin(Time.time, 9f, 1f);
-            float off = size * Vars.tilesize * 0.38f;
-            Draw.z(Layer.blockOver + 0.05f);
-            Draw.color(mountAnim >= 0.99f ? Pal.heal : Pal.accent, 0.85f * pulse);
-            Fill.circle(x + off, y + off, 2.2f);
-            Fill.circle(x - off, y + off, 2.2f);
-            Fill.circle(x + off, y - off, 2.2f);
-            Fill.circle(x - off, y - off, 2.2f);
 
             Draw.color();
             Draw.z(zPrev);

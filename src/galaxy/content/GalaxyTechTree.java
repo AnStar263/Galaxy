@@ -155,13 +155,10 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // 5. Resources Branch (Iron & Copper same tier -> Ilmenite -> Aluminum -> Tin)
+            // 5. Resources Branch (Iron -> Ilmenite -> Aluminum / Tin, Steel -> Advanced Chains)
             // ================================================================
             nodeProduce(GalaxyItems.iron, () -> {
-                // 1) Copper is same-tier starter companion alongside Iron
-                nodeProduce(Items.copper, () -> {});
-
-                // 2) Ilmenite — unlocked immediately after Iron; Aluminum & Tin unlock in parallel branches
+                // 1) Ilmenite — unlocked immediately after Iron; Aluminum & Tin unlock in parallel branches
                 nodeProduce(GalaxyItems.ilmenite, () -> {
                     nodeProduce(GalaxyItems.aluminum, () -> {});
                     nodeProduce(GalaxyItems.tin, () -> {
