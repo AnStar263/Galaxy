@@ -56,12 +56,14 @@ public class GalaxyMod extends Mod{
         PlanetaryAtmosphereSystem.init();
         galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator.registerDefaults();
         LunarDayNightSystem.init();
-        InterplanetaryLogisticsSystem.init();
         SpacecraftFleetSystem.init();
         SpacecraftSpaceSceneSystem.init();
         SpacecraftTransitEffect.init();
         SpacecraftLandingController.init();
         SpacecraftFleetDialog.installHud();
+
+        // Register Galaxy item/liquid icons as PUA font emojis for sector landing banners & text
+        GalaxyContentEmojis.register();
 
         // Allow Serpulo, shared, and other planet mod content on Moon (excluding Erekir-exclusive content)
         allowAllPlanetContentOnMoon();
@@ -88,9 +90,11 @@ public class GalaxyMod extends Mod{
         Class<?>[] preload = {
             galaxy.spacecraft.physics.SpacecraftAssembler.class,
             galaxy.spacecraft.physics.OrbitalMechanics.class,
+            galaxy.spacecraft.blocks.SpacecraftLaunchPadBlock.class,
             SpacecraftFleetSystem.class,
             SpacecraftSpaceSceneSystem.class,
             SpacecraftConsoleDialog.class,
+            SpacecraftLaunchPadDialog.class,
             SpacecraftFleetDialog.class,
             SpacecraftLandingController.class,
             SpacecraftTransitEffect.class

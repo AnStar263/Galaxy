@@ -8,7 +8,6 @@ import arc.math.geom.*;
 import arc.struct.*;
 import arc.util.*;
 import galaxy.graphics.*;
-import galaxy.world.blocks.campaign.*;
 import galaxy.world.blocks.defense.*;
 import galaxy.world.blocks.distribution.*;
 import galaxy.world.blocks.effect.*;
@@ -133,9 +132,7 @@ public class GalaxyBlocks{
         advancedForceProjector,
         advancedOverdriveProjector,
         changelogDatabase,
-        psionicWallUpgrader,
-        interplanetaryLaunchPad,
-        interplanetaryLandingPad;
+        psionicWallUpgrader;
 
     // Unit Factories
     public static Block
@@ -1908,43 +1905,6 @@ public class GalaxyBlocks{
 
         // Allow Bio-Gel to boost vanilla Cultivator efficiency by +240%
         CultivatorBioGelPatch.patch();
-
-        // ============================================================
-        // Interplanetary Logistics (5x5 Launch Pad & Landing Pad)
-        // Supports cross-planet item delivery across any captured bases.
-        // ============================================================
-        interplanetaryLaunchPad = new InterplanetaryLaunchPad("interplanetary-launch-pad"){{
-            requirements(Category.effect, with(
-                Items.titanium, 300,
-                Items.silicon, 350,
-                GalaxyItems.denseSteelPlate, 120,
-                GalaxyItems.steelCable, 120,
-                GalaxyItems.wafer, 80
-            ));
-            size = 5;
-            health = 1800;
-            itemCapacity = 250;
-            launchTime = 60f * 20f;
-            hasPower = true;
-            consumePower(12f);
-        }};
-
-        interplanetaryLandingPad = new InterplanetaryLandingPad("interplanetary-landing-pad"){{
-            requirements(Category.effect, with(
-                Items.titanium, 250,
-                Items.silicon, 250,
-                GalaxyItems.denseSteelPlate, 100,
-                GalaxyItems.steelCable, 80,
-                GalaxyItems.wafer, 80
-            ));
-            size = 5;
-            health = 1800;
-            itemCapacity = 250;
-            arrivalDuration = 150f;
-            cooldownTime = 120f;
-            hasPower = true;
-            consumePower(6f);
-        }};
     }
 
     private static void registerDynamicUpgrade(Reconstructor rec, UnitType from, UnitType to, ItemStack[] customItems){

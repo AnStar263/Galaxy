@@ -229,6 +229,7 @@ public class GalaxyPlacementFragment extends PlacementFragment{
     public static boolean isRocketBlock(Block block){
         return block instanceof SpacecraftModuleBlock
             || block instanceof SpacecraftDockyardBlock
+            || block instanceof SpacecraftLaunchPadBlock
             || block instanceof SpacecraftLandingBeaconBlock;
     }
 

@@ -95,12 +95,9 @@ public class GalaxyTechTree{
                         node(GalaxyBlocks.advancedForceProjector, () -> {});
                         node(GalaxyBlocks.advancedOverdriveProjector, () -> {});
                     });
-                    node(GalaxyBlocks.interplanetaryLaunchPad, () -> {
-                        node(GalaxyBlocks.interplanetaryLandingPad, () -> {});
-                        node(GalaxySpacecraftBlocks.spacecraftCommandT2, () -> {
-                            node(GalaxySpacecraftBlocks.spacecraftCommandT3, () -> {
-                                node(GalaxySpacecraftBlocks.spacecraftPsionicThruster, () -> {});
-                            });
+                    node(GalaxySpacecraftBlocks.spacecraftCommandT2, () -> {
+                        node(GalaxySpacecraftBlocks.spacecraftCommandT3, () -> {
+                            node(GalaxySpacecraftBlocks.spacecraftPsionicThruster, () -> {});
                         });
                     });
                 });
@@ -164,14 +161,13 @@ public class GalaxyTechTree{
                 // 1) Copper is same-tier starter companion alongside Iron
                 nodeProduce(Items.copper, () -> {});
 
-                // 2) Ilmenite — unlocked immediately after Iron; Tin pushed further back
+                // 2) Ilmenite — unlocked immediately after Iron; Aluminum & Tin unlock in parallel branches
                 nodeProduce(GalaxyItems.ilmenite, () -> {
-                    nodeProduce(GalaxyItems.aluminum, () -> {
-                        nodeProduce(GalaxyItems.tin, () -> {
-                            nodeProduce(GalaxyItems.tinPlate, () -> {});
-                            nodeProduce(GalaxyItems.bronze, () -> {
-                                nodeProduce(GalaxyItems.bronzePlate, () -> {});
-                            });
+                    nodeProduce(GalaxyItems.aluminum, () -> {});
+                    nodeProduce(GalaxyItems.tin, () -> {
+                        nodeProduce(GalaxyItems.tinPlate, () -> {});
+                        nodeProduce(GalaxyItems.bronze, () -> {
+                            nodeProduce(GalaxyItems.bronzePlate, () -> {});
                         });
                     });
                 });
@@ -223,66 +219,98 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // 5. Campaign Sectors Branch (Taiyin / Moon — 12-Sector Mainline)
+            // 5. Campaign Sectors Branch (Taiyin / Moon — 12-Sector Multi-Branch Network)
+            // Layout: 1 -> 2 -> 3 -> 3 -> 2 -> 1 with cross-branch convergence objectives
             // ================================================================
             node(GalaxySectors.tranquilLanding, Seq.with(
                 new SpacecraftLandedObjective(GalaxyPlanets.moon)
             ), () -> {
-                // Sector 2: Ilmenite unlocked immediately after Iron
+                // Western Industrial Trunk: Ilmenite Metallurgy -> Tin/Bronze & Petrochemical
                 node(GalaxySectors.ilmeniteFoundryYard, Seq.with(
-                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding)
+                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
+                    new Objectives.Research(GalaxyBlocks.steelSmelter),
+                    new Objectives.Produce(GalaxyItems.steel)
                 ), () -> {
-                    node(GalaxySectors.frostRidgeOutpost, Seq.with(
+                    // Branch A: Non-Ferrous Metallurgy & Nuclear Heavy Industry
+                    node(GalaxySectors.tinCraterBasin, Seq.with(
                         new Objectives.SectorComplete(GalaxySectors.ilmeniteFoundryYard),
-                        new Objectives.Produce(GalaxyItems.ilmenite)
+                        new Objectives.Produce(GalaxyItems.ilmenite),
+                        new Objectives.Research(GalaxyBlocks.ilmeniteReducer),
+                        new Objectives.Research(GalaxyBlocks.waferSlicer)
                     ), () -> {
-                        // Branch A: Petrochemical, Spore Bio-Polymers & Later Copper/Tin Track
-                        node(GalaxySectors.mareTarFlats, Seq.with(
-                            new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
-                            new Objectives.Produce(GalaxyItems.aluminum)
+                        node(GalaxySectors.thoriumCaldera, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.tinCraterBasin),
+                            new Objectives.SectorComplete(GalaxySectors.titaniumGorge),
+                            new Objectives.Produce(GalaxyItems.tin),
+                            new Objectives.Produce(GalaxyItems.bronzePlate),
+                            new Objectives.Research(GalaxyBlocks.ultimateSolarPanel)
                         ), () -> {
-                            node(GalaxySectors.sporeBiodomeRuins, Seq.with(
-                                new Objectives.SectorComplete(GalaxySectors.mareTarFlats),
-                                new Objectives.Produce(GalaxyLiquids.ethylene)
+                            // Endgame Convergence: requires BOTH Thorium Caldera & Psionic Abyss
+                            node(GalaxySectors.ringwallBastion, Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
+                                new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                                new Objectives.Produce(GalaxyLiquids.psionicFluid),
+                                new Objectives.Produce(GalaxyItems.psionicModule),
+                                new Objectives.Research(GalaxyBlocks.adaptiveArmorWall),
+                                new Objectives.Research(GalaxyUnits.psionicFortress)
                             ), () -> {
-                                node(GalaxySectors.tinCraterBasin, Seq.with(
-                                    new Objectives.SectorComplete(GalaxySectors.sporeBiodomeRuins)
-                                ), () -> {
-                                    // Convergence: Psionic Abyss -> Thorium Caldera -> Ringwall Bastion -> Taiyin Apex Citadel
-                                    node(GalaxySectors.psionicAbyss, Seq.with(
-                                        new Objectives.SectorComplete(GalaxySectors.tinCraterBasin),
-                                        new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower),
-                                        new Objectives.Produce(GalaxyItems.tin)
-                                    ), () -> {
-                                        node(GalaxySectors.thoriumCaldera, Seq.with(
-                                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
-                                            new Objectives.Produce(GalaxyLiquids.psionicFluid)
-                                        ), () -> {
-                                            node(GalaxySectors.ringwallBastion, Seq.with(
-                                                new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
-                                                new Objectives.Produce(GalaxyItems.psionicModule)
-                                            ), () -> {
-                                                node(GalaxySectors.taiyinApexCitadel, Seq.with(
-                                                    new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
-                                                    new Objectives.Research(GalaxyBlocks.heavySteelCore)
-                                                ), () -> {});
-                                            });
-                                        });
-                                    });
-                                });
+                                node(GalaxySectors.taiyinApexCitadel, Seq.with(
+                                    new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                                    new Objectives.Research(GalaxyBlocks.heavySteelCore),
+                                    new Objectives.Research(GalaxyBlocks.psionicReactor),
+                                    new Objectives.Research(GalaxyBlocks.ultimateInjector),
+                                    new Objectives.Research(GalaxySpacecraftBlocks.spacecraftCommandT3)
+                                ), () -> {});
                             });
                         });
+                    });
 
-                        // Branch B: Titanium Gorge & Shattered Watchtower Track
-                        node(GalaxySectors.titaniumGorge, Seq.with(
-                            new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
-                            new Objectives.Research(GalaxyBlocks.heavySteelDrill)
+                    // Branch B: Petrochemical, Spore Bio-Polymers & Psionic Convergence
+                    node(GalaxySectors.mareTarFlats, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.ilmeniteFoundryYard),
+                        new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
+                        new Objectives.Produce(GalaxyItems.aluminum),
+                        new Objectives.Research(GalaxyBlocks.highSpeedStampingPress)
+                    ), () -> {
+                        node(GalaxySectors.sporeBiodomeRuins, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.mareTarFlats),
+                            new Objectives.SectorComplete(GalaxySectors.tinCraterBasin),
+                            new Objectives.Produce(GalaxyLiquids.ethylene),
+                            new Objectives.Research(GalaxyBlocks.catalyticRefinery),
+                            new Objectives.Research(GalaxyBlocks.droneFactory)
                         ), () -> {
-                            node(GalaxySectors.shatteredWatchtower, Seq.with(
-                                new Objectives.SectorComplete(GalaxySectors.titaniumGorge),
-                                new Objectives.Produce(GalaxyItems.denseSteelPlate)
+                            node(GalaxySectors.psionicAbyss, Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.sporeBiodomeRuins),
+                                new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower),
+                                new Objectives.Research(GalaxyBlocks.biochemicalPlant),
+                                new Objectives.Research(GalaxyBlocks.compositeFabricWeaver),
+                                new Objectives.Research(GalaxyBlocks.psionicExtractor)
                             ), () -> {});
                         });
+                    });
+                });
+
+                // Eastern Polar & Orbital Assault Trunk: Aluminum/Ice -> Titanium Canyon -> Orbital Watchtower
+                node(GalaxySectors.frostRidgeOutpost, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
+                    new Objectives.Research(GalaxyBlocks.steelDrill),
+                    new Objectives.Research(GalaxyBlocks.stampingPress),
+                    new Objectives.Produce(GalaxyItems.steelPlate)
+                ), () -> {
+                    // Branch C: Cryo-Canyon Titanium & High-Ground Orbital Raid
+                    node(GalaxySectors.titaniumGorge, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
+                        new Objectives.Produce(GalaxyItems.aluminum),
+                        new Objectives.Research(GalaxyBlocks.lithographyMachine),
+                        new Objectives.Research(GalaxyTurrets.arcMk1)
+                    ), () -> {
+                        node(GalaxySectors.shatteredWatchtower, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.titaniumGorge),
+                            new Objectives.SectorComplete(GalaxySectors.tinCraterBasin),
+                            new Objectives.Produce(GalaxyItems.denseSteelPlate),
+                            new Objectives.Research(GalaxyBlocks.taianerPad),
+                            new Objectives.Research(GalaxyBlocks.lunarElectrolyzer)
+                        ), () -> {});
                     });
                 });
             });
@@ -391,9 +419,7 @@ public class GalaxyTechTree{
             }
         });
 
-        // Interplanetary logistics pads, Copper Heat Pipe & Coal Liquefaction Crucible are buildable on ALL planets
-        GalaxyBlocks.interplanetaryLaunchPad.shownPlanets.add(Planets.erekir);
-        GalaxyBlocks.interplanetaryLandingPad.shownPlanets.add(Planets.erekir);
+        // Copper Heat Pipe & Coal Liquefaction Crucible are buildable on ALL planets
         GalaxyBlocks.copperHeatPipe.shownPlanets.add(Planets.erekir);
         GalaxyBlocks.coalLiquefactionCrucible.shownPlanets.add(Planets.erekir);
 
@@ -436,23 +462,20 @@ public class GalaxyTechTree{
         }
         if(launchPadNode != null){
             TechNode dockNode = attachNode(launchPadNode, GalaxySpacecraftBlocks.spacecraftDockyard);
+            attachNode(dockNode, GalaxySpacecraftBlocks.rocketLaunchPad);
             attachNode(dockNode, GalaxySpacecraftBlocks.spacecraftLandingBeacon);
             TechNode cmd1 = attachNode(dockNode, GalaxySpacecraftBlocks.spacecraftCommandT1);
             attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftHull);
             attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftHeatShield);
-            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftFuelTank);
-            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftCargoBay);
-            TechNode thr1 = attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftChemThruster);
-            attachNode(thr1, GalaxySpacecraftBlocks.spacecraftRcsThruster);
+            attachNode(cmd1, GalaxySpacecraftBlocks.spacecraftChemThruster);
         }
 
-        // Ensure all 12 DIY Spacecraft blocks appear in Taiyin's build menu and Core Database tab
+        // Ensure all 10 DIY Spacecraft blocks appear in Taiyin's build menu and Core Database tab
         Block[] spaceBlocks = {
-            GalaxySpacecraftBlocks.spacecraftDockyard, GalaxySpacecraftBlocks.spacecraftLandingBeacon,
+            GalaxySpacecraftBlocks.spacecraftDockyard, GalaxySpacecraftBlocks.rocketLaunchPad, GalaxySpacecraftBlocks.spacecraftLandingBeacon,
             GalaxySpacecraftBlocks.spacecraftCommandT1, GalaxySpacecraftBlocks.spacecraftCommandT2, GalaxySpacecraftBlocks.spacecraftCommandT3,
             GalaxySpacecraftBlocks.spacecraftHull, GalaxySpacecraftBlocks.spacecraftHeatShield,
-            GalaxySpacecraftBlocks.spacecraftFuelTank, GalaxySpacecraftBlocks.spacecraftCargoBay,
-            GalaxySpacecraftBlocks.spacecraftChemThruster, GalaxySpacecraftBlocks.spacecraftRcsThruster, GalaxySpacecraftBlocks.spacecraftPsionicThruster
+            GalaxySpacecraftBlocks.spacecraftChemThruster, GalaxySpacecraftBlocks.spacecraftPsionicThruster
         };
         for(Block sb : spaceBlocks){
             sb.shownPlanets.add(GalaxyPlanets.moon);

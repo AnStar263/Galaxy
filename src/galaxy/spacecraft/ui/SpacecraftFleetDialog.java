@@ -104,14 +104,31 @@ public class SpacecraftFleetDialog{
                         }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
                             card.add(new Bar(
                                 () -> tr("galaxy.space.status.ambush", "UNDER ATTACK") + " · "
-                                    + SpacecraftSpaceViewDialog.formatDuration(ship.ambushRemainingSec)
-                                    + (ship.ambushEvaded ? " (EVADE)" : ""),
+                                    + SpacecraftSpaceViewDialog.formatDuration(ship.ambushRemainingSec),
                                 () -> Pal.remove,
                                 () -> Mathf.clamp(ship.ambushRemainingSec / Math.max(1f, ship.ambushTotalSec))
                             )).height(16f).growX().padTop(6f).row();
-                            card.add("[scarlet]" + tr("galaxy.space.fleet.ambush-hint", "Enemy raiders intercepted this vessel! Enter Space View to defend or trigger Evasive Burn.")).wrap().left().padTop(4f).row();
+                            card.add("[scarlet]" + tr("galaxy.space.fleet.ambush-hint", "Enemy raiders intercepted this vessel! Enter Space View to defend.")).wrap().left().padTop(4f).row();
                         }else if(ship.status == SpacecraftInstance.Status.STRANDED){
                             card.add("[scarlet]" + tr("galaxy.space.fleet.stranded-hint", "Out of fuel in deep space! Launch a rescue spacecraft targeting this ship.")).wrap().left().padTop(4f).row();
+                        }
+
+                        if(ship.status == SpacecraftInstance.Status.IN_TRANSIT
+                            || ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT
+                            || ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                            card.table(thrRow -> {
+                                thrRow.left();
+                                thrRow.label(() -> {
+                                    int pct = Math.round(ship.engineThrottle * 100f);
+                                    String col = pct <= 0 ? "[lightgray]" : (pct >= 80 ? "[accent]" : "[green]");
+                                    String extra = pct <= 0 ? " (" + tr("galaxy.space.throttle.hold", "HOLD") + ")" : "";
+                                    return "[lightgray]" + tr("galaxy.space.ui.throttle", "Engine Power") + ": " + col + pct + "%" + extra + "[]";
+                                }).minWidth(135f).left().padRight(8f);
+                                Slider sl = new Slider(0f, 100f, 5f, false);
+                                sl.setValue(Math.round(ship.engineThrottle * 100f));
+                                sl.changed(() -> SpacecraftFleetSystem.setEngineThrottle(ship, sl.getValue() / 100f));
+                                thrRow.add(sl).width(180f).left();
+                            }).left().padTop(6f).row();
                         }
 
                         card.table(btns -> {
@@ -120,12 +137,6 @@ public class SpacecraftFleetDialog{
                                 dialog.hide();
                                 SpacecraftSpaceSceneSystem.enterSpaceScene(ship);
                             }).width(145f);
-                            if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK && !ship.ambushEvaded){
-                                btns.button(tr("galaxy.space.btn.evade", "Evasive Burn"), Icon.upOpen, () -> {
-                                    SpacecraftFleetSystem.triggerEvasiveBurn(ship);
-                                    rebuildRef[0].run();
-                                }).width(155f);
-                            }
                             if(ship.status == SpacecraftInstance.Status.ORBITING){
                                 Planet curPlanet = Vars.state != null ? Vars.state.getPlanet() : null;
                                 Planet destPlanet = Vars.content.planet(ship.destPlanetName);

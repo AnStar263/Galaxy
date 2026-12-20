@@ -14,7 +14,7 @@ public class SpacecraftBlueprint{
 
     public float dryMass, fuelMass, cargoMass, wetMass;
     public float comX, comY, cotX;
-    public float rawTorqueOffset, rcsAuthority, torqueRatio;
+    public float rawTorqueOffset, torqueRatio;
 
     public float totalThrustKn;
     public float twr;
@@ -63,7 +63,6 @@ public class SpacecraftBlueprint{
         c.comY = comY;
         c.cotX = cotX;
         c.rawTorqueOffset = rawTorqueOffset;
-        c.rcsAuthority = rcsAuthority;
         c.torqueRatio = torqueRatio;
         c.totalThrustKn = totalThrustKn;
         c.twr = twr;
@@ -102,7 +101,6 @@ public class SpacecraftBlueprint{
         json.writeValue("comY", comY);
         json.writeValue("cotX", cotX);
         json.writeValue("tr", torqueRatio);
-        json.writeValue("rcs", rcsAuthority);
         json.writeValue("thr", totalThrustKn);
         json.writeValue("isp", effectiveIsp);
         json.writeValue("dv", availableDeltaV);
@@ -137,7 +135,6 @@ public class SpacecraftBlueprint{
         bp.comY = val.getFloat("comY", bp.height / 2f);
         bp.cotX = val.getFloat("cotX", bp.comX);
         bp.torqueRatio = val.getFloat("tr", 0f);
-        bp.rcsAuthority = val.getFloat("rcs", 0f);
         bp.totalThrustKn = val.getFloat("thr", 0f);
         bp.effectiveIsp = val.getFloat("isp", 260f);
         bp.availableDeltaV = val.getFloat("dv", 0f);

@@ -1,7 +1,9 @@
 package galaxy.spacecraft.system;
 
 import arc.*;
+import arc.audio.*;
 import arc.files.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.math.*;
@@ -13,6 +15,7 @@ import arc.util.*;
 import galaxy.content.*;
 import galaxy.spacecraft.blocks.*;
 import galaxy.spacecraft.model.*;
+import galaxy.spacecraft.physics.*;
 import galaxy.spacecraft.ui.*;
 import galaxy.world.systems.*;
 import mindustry.*;
@@ -53,7 +56,7 @@ public class SpacecraftSpaceSceneSystem{
     private static final Color[] PSIONIC_PLUME_COLORS = {
         Color.valueOf("4db8ff55"), Color.valueOf("66d4ffaa"), Color.valueOf("b3ecff"), Color.white
     };
-    private static final Color[] RCS_PLUME_COLORS = {
+    private static final Color[] BRAKE_PLUME_COLORS = {
         Color.valueOf("9ad8ff44"), Color.valueOf("b8e6ff99"), Color.valueOf("e6f7ff"), Color.white
     };
 
@@ -105,6 +108,74 @@ public class SpacecraftSpaceSceneSystem{
     private static final Color[] beamCol = new Color[BEAM_POOL];
     private static int beamCursor = 0;
 
+    // Dedicated Core.audio-backed thruster loops (immune to SoundControl.ambientThread overwrites)
+    private static final EngineSoundChannel chemLoop = new EngineSoundChannel(() -> Sounds.loopThruster);
+    private static final EngineSoundChannel chemRumbleLoop = new EngineSoundChannel(() -> Sounds.loopCombustion);
+    private static final EngineSoundChannel psionicLoop = new EngineSoundChannel(() -> Sounds.loopFlux);
+    private static final EngineSoundChannel brakeLoop = new EngineSoundChannel(() -> Sounds.loopHover);
+
+    // HUD throttle slider sync state
+    private static @Nullable Slider throttleSlider = null;
+    private static boolean syncingSlider = false;
+
+    private static class EngineSoundChannel{
+        final Prov<Sound> soundProv;
+        int id = -1;
+        float curVol = 0f;
+
+        EngineSoundChannel(Prov<Sound> soundProv){
+            this.soundProv = soundProv;
+        }
+
+        void update(float x, float y, boolean active, float targetVol, float targetPitch){
+            Sound sound = soundProv != null ? soundProv.get() : null;
+            if(Vars.headless || Core.audio == null || sound == null || sound == Sounds.none) return;
+            float baseSfx = Core.audio.sfxVolume;
+            float falloff = sound.calcFalloff(x, y);
+            if(Core.camera != null && Mathf.within(x, y, Core.camera.position.x, Core.camera.position.y, 600f)){
+                falloff = Math.max(0.35f, falloff);
+            }
+            float desired = active ? Mathf.clamp(targetVol * falloff * baseSfx, 0f, 1f) : 0f;
+            float speed = active ? 0.14f : 0.18f;
+            curVol = Mathf.lerpDelta(curVol, desired, speed);
+
+            float pan = sound.calcPan(x, y);
+            float pitch = Mathf.clamp(targetPitch, 0.5f, 2.0f);
+
+            if(curVol > 0.01f){
+                if(id <= 0 || !Core.audio.isPlaying(id)){
+                    id = sound.loop(curVol, pitch, pan);
+                    if(id > 0){
+                        Core.audio.protect(id, true);
+                    }
+                }else{
+                    Core.audio.set(id, pan, curVol);
+                    Core.audio.setPitch(id, pitch);
+                }
+            }else if(id >= 0){
+                stop();
+            }
+        }
+
+        void stop(){
+            if(id >= 0 && Core.audio != null){
+                try{
+                    Core.audio.protect(id, false);
+                    Core.audio.stop(id);
+                }catch(Throwable ignored){}
+            }
+            id = -1;
+            curVol = 0f;
+        }
+    }
+
+    public static void stopEngineAudio(){
+        chemLoop.stop();
+        chemRumbleLoop.stop();
+        psionicLoop.stop();
+        brakeLoop.stop();
+    }
+
     public static void init(){
         if(initialized) return;
         initialized = true;
@@ -129,12 +200,14 @@ public class SpacecraftSpaceSceneSystem{
 
         Events.on(StateChangeEvent.class, e -> {
             if(e.to == GameState.State.menu && !loadingSpaceWorld){
+                stopEngineAudio();
                 inSpaceScene = false;
                 activeShip = null;
                 ambushWaveSpawned = false;
                 activeRaiders.clear();
             }
         });
+        Events.on(ResetEvent.class, e -> stopEngineAudio());
 
         Events.on(ClientLoadEvent.class, e -> installHud());
 
@@ -200,6 +273,7 @@ public class SpacecraftSpaceSceneSystem{
     /** Exits the deep-space map and restores the player's previous sector or custom map cleanly. */
     public static void exitSpaceScene(){
         if(!inSpaceScene || Vars.headless) return;
+        stopEngineAudio();
         despawnRaiders();
         inSpaceScene = false;
         activeShip = null;
@@ -358,7 +432,10 @@ public class SpacecraftSpaceSceneSystem{
     }
 
     private static void updateScene(){
-        if(!isInSpaceScene()) return;
+        if(!isInSpaceScene()){
+            stopEngineAudio();
+            return;
+        }
 
         // Keep no player unit present
         if(Vars.player != null && !Vars.player.dead()){
@@ -375,7 +452,10 @@ public class SpacecraftSpaceSceneSystem{
             activeShip = fleet.first();
         }
 
-        if(Vars.state.isPaused()) return;
+        if(Vars.state.isPaused()){
+            stopEngineAudio();
+            return;
+        }
         float dt = Time.delta / 60f;
         sceneTime += dt;
 
@@ -395,18 +475,22 @@ public class SpacecraftSpaceSceneSystem{
             sparkY[i] += sparkVy[i] * dt;
         }
 
-        if(activeShip.design != null && activeShip.status != SpacecraftInstance.Status.STRANDED){
-            float rate = activeShip.status == SpacecraftInstance.Status.ORBITING
-                ? 5f
-                : (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
-                    ? 48f
-                    : (activeShip.progress() > 0.80f ? 22f : 42f));
-            sparkAccum += rate * dt;
-            while(sparkAccum >= 1f){
-                sparkAccum -= 1f;
-                spawnNozzleMicroSpark(activeShip);
+        float throttle = activeShip.effectiveThrottle();
+        if(activeShip.design != null && activeShip.status != SpacecraftInstance.Status.STRANDED
+            && activeShip.status != SpacecraftInstance.Status.ORBITING){
+            float rate = (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
+                ? 48f
+                : (activeShip.progress() > 0.80f ? 22f : 42f)) * throttle;
+            if(rate > 0.05f){
+                sparkAccum += rate * dt;
+                while(sparkAccum >= 1f){
+                    sparkAccum -= 1f;
+                    spawnNozzleMicroSpark(activeShip);
+                }
             }
         }
+
+        updateEngineAudio(activeShip);
 
         for(int i = 0; i < BEAM_POOL; i++){
             if(beamLife[i] > 0f) beamLife[i] -= dt;
@@ -449,8 +533,7 @@ public class SpacecraftSpaceSceneSystem{
             pdcAutoCooldown -= dt;
             if(pdcAutoCooldown <= 0f && !activeRaiders.isEmpty()){
                 if(fireCommandPdcAuto(activeShip, tier)){
-                    float baseCd = Math.max(0.85f, 1.35f - (tier - 1) * 0.22f);
-                    pdcAutoCooldown = activeShip.ambushEvaded ? baseCd * 0.80f : baseCd;
+                    pdcAutoCooldown = Math.max(0.85f, 1.35f - (tier - 1) * 0.22f);
                 }else{
                     pdcAutoCooldown = 0.25f;
                 }
@@ -550,7 +633,16 @@ public class SpacecraftSpaceSceneSystem{
 
         for(SpacecraftTileData td : ship.design.tiles){
             Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
-            if(!(blk instanceof SpacecraftTankBlock)) continue;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(blk)) continue;
+            boolean hasNonPropellant = false;
+            for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                Liquid l = Vars.content.liquid(e.key);
+                if(l != null && e.value > 0.001f && !OrbitalMechanics.isSupportedPropellant(l)){
+                    hasNonPropellant = true;
+                    break;
+                }
+            }
+            if(hasNonPropellant) continue;
             Building b = Vars.world.build(ox + td.dx, oy + td.dy);
             if(b == null || b.dead || b.liquids == null) continue;
             b.liquids.clear();
@@ -691,15 +783,14 @@ public class SpacecraftSpaceSceneSystem{
     private static void spawnNozzleMicroSpark(SpacecraftInstance ship){
         SpacecraftBlueprint bp = ship.design;
         if(bp == null || bp.tiles.isEmpty() || Vars.content == null) return;
+        if(ship.status == SpacecraftInstance.Status.ORBITING) return;
 
         SpacecraftTileData picked = null;
         Block pickedBlk = null;
         int seen = 0;
-        boolean orbiting = ship.status == SpacecraftInstance.Status.ORBITING;
         for(SpacecraftTileData td : bp.tiles){
             Block blk = Vars.content.block(td.blockName);
-            if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
-            if(orbiting && tb.thrusterType != SpacecraftThrusterBlock.ThrusterType.RCS) continue;
+            if(!(blk instanceof SpacecraftThrusterBlock)) continue;
             seen++;
             if(Mathf.random(seen) < 1f){
                 picked = td;
@@ -713,28 +804,81 @@ public class SpacecraftSpaceSceneSystem{
         float wx = (shipOriginX + picked.dx + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f) * Vars.tilesize;
         float wy = (shipOriginY + picked.dy + pickedBlk.sizeOffset - 0.55f) * Vars.tilesize;
 
-        boolean rcs = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS;
-        sparkX[idx] = wx + Mathf.range(rcs ? 1.8f : 4.2f);
+        sparkX[idx] = wx + Mathf.range(4.2f);
         sparkY[idx] = wy;
-        sparkVx[idx] = Mathf.range(rcs ? 14f : 22f);
-        sparkVy[idx] = rcs ? -Mathf.random(45f, 80f) : -Mathf.random(95f, 155f);
-        sparkMaxLife[idx] = rcs ? 0.30f : 0.48f;
+        sparkVx[idx] = Mathf.range(22f);
+        sparkVy[idx] = -Mathf.random(95f, 155f);
+        sparkMaxLife[idx] = 0.48f;
         sparkLife[idx] = sparkMaxLife[idx];
 
         if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
             sparkCol[idx].set(Color.valueOf("7de2ff"));
-        }else if(rcs){
-            sparkCol[idx].set(Color.valueOf("d8f2ff"));
         }else{
             sparkCol[idx].set(Color.valueOf("ff9c5a"));
         }
+    }
+
+    private static void updateEngineAudio(SpacecraftInstance ship){
+        if(Vars.headless || ship == null || ship.design == null){
+            stopEngineAudio();
+            return;
+        }
+        if(ship.status == SpacecraftInstance.Status.STRANDED){
+            stopEngineAudio();
+            return;
+        }
+
+        boolean hasChem = false, hasPsionic = false;
+        float sumX = 0f, sumY = 0f;
+        int cnt = 0;
+        if(Vars.content != null){
+            for(SpacecraftTileData td : ship.design.tiles){
+                Block blk = Vars.content.block(td.blockName);
+                if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
+                float wx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
+                float wy = (shipOriginY + td.dy + blk.sizeOffset) * Vars.tilesize;
+                sumX += wx;
+                sumY += wy;
+                cnt++;
+                if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.CHEMICAL) hasChem = true;
+                else if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC) hasPsionic = true;
+            }
+        }
+        float ex = cnt > 0 ? sumX / cnt : shipCenterWorldX;
+        float ey = cnt > 0 ? sumY / cnt : shipCenterWorldY;
+
+        if(ship.status == SpacecraftInstance.Status.ORBITING){
+            chemLoop.update(ex, ey, false, 0f, 1f);
+            chemRumbleLoop.update(ex, ey, false, 0f, 1f);
+            psionicLoop.update(ex, ey, false, 0f, 1f);
+            brakeLoop.update(ex, ey, false, 0f, 1f);
+            return;
+        }
+
+        float throttle = ship.effectiveThrottle();
+        if(throttle <= 0.005f){
+            chemLoop.update(ex, ey, false, 0f, 1f);
+            chemRumbleLoop.update(ex, ey, false, 0f, 1f);
+            psionicLoop.update(ex, ey, false, 0f, 1f);
+            brakeLoop.update(ex, ey, false, 0f, 1f);
+            return;
+        }
+
+        boolean braking = ship.status != SpacecraftInstance.Status.UNDER_ATTACK && ship.progress() > 0.80f;
+        float phaseMul = braking ? 0.65f : 1.0f;
+
+        chemLoop.update(ex, ey, hasChem, Mathf.lerp(0.22f, 0.85f, throttle) * phaseMul, Mathf.lerp(0.62f, 1.18f, throttle));
+        chemRumbleLoop.update(ex, ey, hasChem, Mathf.lerp(0.12f, 0.48f, throttle) * phaseMul, Mathf.lerp(0.58f, 1.08f, throttle));
+        psionicLoop.update(ex, ey, hasPsionic, Mathf.lerp(0.20f, 0.78f, throttle) * phaseMul, Mathf.lerp(0.76f, 1.34f, throttle));
+        brakeLoop.update(ex, ey, braking || (!hasChem && !hasPsionic),
+            Mathf.lerp(0.16f, 0.42f, throttle), Mathf.lerp(0.85f, 1.15f, throttle));
     }
 
     /** Draws a vanilla Meltdown-style multi-layered plasma exhaust beam with rounded root & tapered flame tip. */
     private static void drawMeltdownPlume(
         float x, float y, float rotDeg,
         float totalLen, float baseWidth, float backLen, float frontLen,
-        int divisions, Color[] colors, float phaseOffset
+        int divisions, Color[] colors, float phaseOffset, float lightIntensity
     ){
         float t = Time.time + phaseOffset;
         float strokeFrom = 1.95f;
@@ -763,7 +907,7 @@ public class SpacecraftSpaceSceneSystem{
         }
 
         Tmp.v1.trns(rotDeg, totalLen * 1.1f);
-        Drawf.light(x, y, x + Tmp.v1.x, y + Tmp.v1.y, baseWidth * 4.5f, colors[Math.min(2, colors.length - 1)], 0.55f);
+        Drawf.light(x, y, x + Tmp.v1.x, y + Tmp.v1.y, baseWidth * 4.5f, colors[Math.min(2, colors.length - 1)], 0.55f * Mathf.clamp(lightIntensity));
         Draw.color();
     }
 
@@ -805,55 +949,56 @@ public class SpacecraftSpaceSceneSystem{
         // 2. Meltdown-style layered plasma thruster beams & retro-braking jets (Bloom pass under normal blend)
         if(activeShip.design != null && activeShip.status != SpacecraftInstance.Status.STRANDED){
             float p = activeShip.progress();
-            boolean mainBurn = activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
-                || ((activeShip.status == SpacecraftInstance.Status.IN_TRANSIT || activeShip.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT) && p <= 0.80f);
-            boolean brakeBurn = (activeShip.status == SpacecraftInstance.Status.IN_TRANSIT || activeShip.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT) && p > 0.80f;
+            boolean orbiting = activeShip.status == SpacecraftInstance.Status.ORBITING;
+            float throttle = orbiting ? 0f : activeShip.effectiveThrottle();
+            boolean enginesOn = !orbiting && throttle > 0.01f;
+            boolean mainBurn = enginesOn && (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
+                || ((activeShip.status == SpacecraftInstance.Status.IN_TRANSIT || activeShip.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT) && p <= 0.80f));
+            boolean brakeBurn = enginesOn
+                && (activeShip.status == SpacecraftInstance.Status.IN_TRANSIT || activeShip.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT) && p > 0.80f;
 
-            Draw.z(Layer.bullet + 1f);
-            int maxDy = Integer.MIN_VALUE;
-            for(SpacecraftTileData td : activeShip.design.tiles){
-                if(td.dy > maxDy) maxDy = td.dy;
-            }
-            float shipMidX = shipOriginX + (activeShip.design.width - 1) * 0.5f;
+            float lenScale = Mathf.lerp(0.24f, 1.0f, throttle);
+            float widScale = Mathf.lerp(0.45f, 1.0f, throttle);
 
-            for(SpacecraftTileData td : activeShip.design.tiles){
-                Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
-                if(blk == null) continue;
-
-                // Retrograde braking jets (+Y) fire forward from top-edge modules and RCS nozzles during final approach
-                if(brakeBurn && (td.dy == maxDy || (blk instanceof SpacecraftThrusterBlock tb && tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS))){
-                    float rx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
-                    float ry = (shipOriginY + td.dy + blk.sizeOffset + blk.size - 0.5f) * Vars.tilesize + 0.5f;
-                    float rot = 90f - Math.signum((shipOriginX + td.dx) - shipMidX) * 14f;
-                    drawMeltdownPlume(rx, ry, rot, 18f, 1.7f, 1.3f, 12f, 9, RCS_PLUME_COLORS, td.dx * 13f);
+            if(enginesOn){
+                Draw.z(Layer.bullet + 1f);
+                int maxDy = Integer.MIN_VALUE;
+                for(SpacecraftTileData td : activeShip.design.tiles){
+                    if(td.dy > maxDy) maxDy = td.dy;
                 }
+                float shipMidX = shipOriginX + (activeShip.design.width - 1) * 0.5f;
 
-                if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
-                boolean rcs = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS;
-                if(activeShip.status == SpacecraftInstance.Status.ORBITING && !rcs) continue;
-                if(!mainBurn && !brakeBurn && !rcs) continue;
+                for(SpacecraftTileData td : activeShip.design.tiles){
+                    Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+                    if(blk == null) continue;
 
-                float wx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
-                float wy = (shipOriginY + td.dy + blk.sizeOffset - 0.5f) * Vars.tilesize + 0.5f;
+                    // Retrograde braking jets (+Y) fire forward from top-edge modules during final approach
+                    if(brakeBurn && td.dy == maxDy){
+                        float rx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
+                        float ry = (shipOriginY + td.dy + blk.sizeOffset + blk.size - 0.5f) * Vars.tilesize + 0.5f;
+                        float rot = 90f - Math.signum((shipOriginX + td.dx) - shipMidX) * 14f;
+                        drawMeltdownPlume(rx, ry, rot, 18f * lenScale, 1.7f * widScale, 1.3f * lenScale, 12f * lenScale, 9, BRAKE_PLUME_COLORS, td.dx * 13f, throttle);
+                    }
 
-                if(rcs){
-                    float len = activeShip.status == SpacecraftInstance.Status.ORBITING ? 9f : 15f;
-                    float wid = activeShip.status == SpacecraftInstance.Status.ORBITING ? 1.4f : 1.8f;
-                    float back = activeShip.status == SpacecraftInstance.Status.ORBITING ? 1.1f : 1.4f;
-                    float front = activeShip.status == SpacecraftInstance.Status.ORBITING ? 6.5f : 10f;
-                    drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 9, RCS_PLUME_COLORS, td.dx * 9f);
-                }else if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
-                    float len = mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 62f : 54f) : 24f;
-                    float wid = mainBurn ? 3.8f : 2.5f;
-                    float back = mainBurn ? 3.0f : 2.0f;
-                    float front = mainBurn ? 36f : 16f;
-                    drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, PSIONIC_PLUME_COLORS, td.dx * 11f);
-                }else{
-                    float len = mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 54f : 46f) : 20f;
-                    float wid = mainBurn ? 4.2f : 2.8f;
-                    float back = mainBurn ? 3.0f : 2.0f;
-                    float front = mainBurn ? 30f : 14f;
-                    drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, CHEM_PLUME_COLORS, td.dx * 7f);
+                    if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
+                    if(!mainBurn && !brakeBurn) continue;
+
+                    float wx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
+                    float wy = (shipOriginY + td.dy + blk.sizeOffset - 0.5f) * Vars.tilesize + 0.5f;
+
+                    if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
+                        float len = (mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 62f : 54f) : 24f) * lenScale;
+                        float wid = (mainBurn ? 3.8f : 2.5f) * widScale;
+                        float back = (mainBurn ? 3.0f : 2.0f) * lenScale;
+                        float front = (mainBurn ? 36f : 16f) * lenScale;
+                        drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, PSIONIC_PLUME_COLORS, td.dx * 11f, throttle);
+                    }else{
+                        float len = (mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 54f : 46f) : 20f) * lenScale;
+                        float wid = (mainBurn ? 4.2f : 2.8f) * widScale;
+                        float back = (mainBurn ? 3.0f : 2.0f) * lenScale;
+                        float front = (mainBurn ? 30f : 14f) * lenScale;
+                        drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, CHEM_PLUME_COLORS, td.dx * 7f, throttle);
+                    }
                 }
             }
         }
@@ -947,8 +1092,7 @@ public class SpacecraftSpaceSceneSystem{
                         + Math.max(1, activeShip.ambushWavesSpawned) + "/" + activeShip.ambushTotalWaves;
                     return orig + " -> " + dest + " · " + tr("galaxy.space.status.ambush", "UNDER ATTACK")
                         + " · " + waveTxt + " · " + activeRaiders.size + " · "
-                        + SpacecraftSpaceViewDialog.formatDuration(activeShip.ambushRemainingSec)
-                        + (activeShip.ambushEvaded ? " (EVADE)" : "");
+                        + SpacecraftSpaceViewDialog.formatDuration(activeShip.ambushRemainingSec);
                 }
                 return orig + " -> " + dest + " · " + Math.round(activeShip.progress() * 100f) + "% · "
                     + SpacecraftSpaceViewDialog.formatDuration(activeShip.remainingSec()) + " · "
@@ -974,7 +1118,7 @@ public class SpacecraftSpaceSceneSystem{
             Label infoLbl = bot.label(() -> {
                 if(activeShip == null || activeShip.design == null) return "";
                 String ctrl = activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
-                    ? tr("galaxy.space.view.controls-ambush", "Click enemy raiders to fire Command PDC or burn fuel to evade!")
+                    ? tr("galaxy.space.view.controls-ambush", "Mounted turrets auto-defend the Command Core · Left-click raiders for weak emergency PDC!")
                     : tr("galaxy.space.view.controls-map", "WASD / Drag / Scroll · Hover module to inspect");
                 String fuelTxt = Math.round(activeShip.design.totalFuelUnits)
                     + (activeShip.initialFuelUnits > 0.1f ? " (" + Math.round(activeShip.fuelRatio() * 100f) + "%)" : "");
@@ -984,18 +1128,11 @@ public class SpacecraftSpaceSceneSystem{
             }).left().minWidth(0f).growX().get();
             infoLbl.setEllipsis(true);
 
-            bot.button(tr("galaxy.space.btn.evade", "Evasive Burn"), Icon.upOpen, () -> {
-                if(activeShip != null){
-                    SpacecraftFleetSystem.triggerEvasiveBurn(activeShip);
-                }
-            }).height(34f).width(150f).padLeft(8f).visible(() -> activeShip != null
-                && activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK
-                && !activeShip.ambushEvaded);
-
             bot.button(tr("galaxy.space.btn.travel-land", "Travel & Land"), Icon.planet, () -> {
                 if(activeShip == null || activeShip.status != SpacecraftInstance.Status.ORBITING) return;
                 Sector destSec = InterplanetaryLogisticsSystem.resolveSector(activeShip.destSectorKey);
                 if(destSec != null){
+                    stopEngineAudio();
                     inSpaceScene = false;
                     returnSector = null;
                     SpacecraftFleetSystem.colonizeSectorWithShip(activeShip, destSec);
@@ -1003,7 +1140,44 @@ public class SpacecraftSpaceSceneSystem{
             }).height(34f).width(160f).padLeft(8f).visible(() -> activeShip != null
                 && activeShip.status == SpacecraftInstance.Status.ORBITING
                 && InterplanetaryLogisticsSystem.resolveSector(activeShip.destSectorKey) != null);
-        }).growX().padTop(6f);
+        }).growX().padTop(6f).row();
+
+        // Engine Throttle Control Row (0% - 100%)
+        Table thrPanel = new Table();
+        thrPanel.left();
+        thrPanel.label(() -> {
+            if(activeShip == null) return "";
+            int pct = Math.round(activeShip.engineThrottle * 100f);
+            String col = pct <= 0 ? "[lightgray]" : (pct >= 80 ? "[accent]" : "[green]");
+            String extra = pct <= 0 ? " (" + tr("galaxy.space.throttle.hold", "HOLD") + ")" : "";
+            return "[lightgray]" + tr("galaxy.space.ui.throttle", "Engine Power") + ": " + col + pct + "%" + extra + "[]";
+        }).minWidth(135f).left().padRight(8f);
+
+        throttleSlider = new Slider(0f, 100f, 5f, false);
+        throttleSlider.changed(() -> {
+            if(syncingSlider || activeShip == null) return;
+            SpacecraftFleetSystem.setEngineThrottle(activeShip, throttleSlider.getValue() / 100f);
+        });
+        throttleSlider.update(() -> {
+            if(activeShip == null || throttleSlider == null) return;
+            float want = Math.round(activeShip.engineThrottle * 100f);
+            if(!throttleSlider.isDragging() && Math.abs(throttleSlider.getValue() - want) > 0.5f){
+                syncingSlider = true;
+                throttleSlider.setValue(want);
+                syncingSlider = false;
+            }
+        });
+        thrPanel.add(throttleSlider).growX().minWidth(160f).padRight(8f);
+        thrPanel.defaults().height(28f).width(52f).padLeft(4f);
+        thrPanel.button("0%", Styles.cleart, () -> { if(activeShip != null) SpacecraftFleetSystem.setEngineThrottle(activeShip, 0f); });
+        thrPanel.button("50%", Styles.cleart, () -> { if(activeShip != null) SpacecraftFleetSystem.setEngineThrottle(activeShip, 0.5f); });
+        thrPanel.button("100%", Styles.cleart, () -> { if(activeShip != null) SpacecraftFleetSystem.setEngineThrottle(activeShip, 1f); });
+
+        bar.collapser(thrPanel, false, () -> activeShip != null
+            && (activeShip.status == SpacecraftInstance.Status.IN_TRANSIT
+                || activeShip.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT
+                || activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK))
+            .growX().padTop(5f);
 
         // Dock cleanly at bottom-center so top-center toast notifications never overlap it
         Vars.ui.hudGroup.fill(container -> {
@@ -1042,8 +1216,12 @@ public class SpacecraftSpaceSceneSystem{
             case UNDER_ATTACK -> "[scarlet]" + tr("galaxy.space.phase.ambush", "Deep-Space Ambush!");
             case ORBITING -> "[green]" + tr("galaxy.space.phase.orbiting", "Orbital Standby");
             case STRANDED -> "[scarlet]" + tr("galaxy.space.phase.stranded", "Deep Space Adrift (SOS)");
-            case RESCUE_IN_TRANSIT -> "[sky]" + tr("galaxy.space.phase.rescue", "Rescue Intercept Burn");
+            case RESCUE_IN_TRANSIT -> {
+                if(ship.effectiveThrottle() <= 0.005f) yield "[lightgray]" + tr("galaxy.space.phase.cutoff", "Engines Cut Off (Coasting)");
+                yield "[sky]" + tr("galaxy.space.phase.rescue", "Rescue Intercept Burn");
+            }
             case IN_TRANSIT -> {
+                if(ship.effectiveThrottle() <= 0.005f) yield "[lightgray]" + tr("galaxy.space.phase.cutoff", "Engines Cut Off (Coasting)");
                 float p = ship.progress();
                 if(p < 0.18f) yield "[accent]" + tr("galaxy.space.phase.burn", "Departure Acceleration Burn");
                 if(p <= 0.80f) yield "[sky]" + tr("galaxy.space.phase.cruise", "Deep-Space Transfer Cruise");

@@ -29,11 +29,33 @@ import mindustry.world.meta.*;
 public class SpacecraftAssembler{
     private static final int MAX_FLOOD_TILES = 625;
     private static final int MAX_EQUIP_HOPS = 2;
+    private static final int MAX_EXTERIOR_MARGIN = 8;
+
+    /** True for solid liquid storage blocks (Liquid Container, Liquid Tank, Reinforced variants, etc.) usable as spacecraft fuel tanks. */
+    public static boolean isLiquidStorageBlock(@Nullable Block b){
+        if(b == null || !b.hasBuilding() || b.privileged) return false;
+        if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLaunchPadBlock
+            || b instanceof SpacecraftLandingBeaconBlock || b instanceof SpacecraftModuleBlock
+            || b instanceof CoreBlock || b instanceof Pump){
+            return false;
+        }
+        return b instanceof LiquidRouter && b.solid && b.liquidCapacity >= 200f;
+    }
+
+    /** True for item storage blocks (Container, Vault, Reinforced variants, Heavy Steel Vault, etc.) usable as spacecraft cargo holds. */
+    public static boolean isItemStorageBlock(@Nullable Block b){
+        if(b == null || !b.hasBuilding() || b.privileged) return false;
+        if(b instanceof CoreBlock || b instanceof SpacecraftModuleBlock){
+            return false;
+        }
+        return b instanceof StorageBlock && b.itemCapacity > 0;
+    }
 
     /** True for defense, power, support, and storage blocks players can DIY-mount onto a ship hull. */
     public static boolean isMountableDefenseOrPower(@Nullable Block b){
         if(b == null || !b.hasBuilding() || b.privileged) return false;
-        if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLandingBeaconBlock
+        if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLaunchPadBlock
+            || b instanceof SpacecraftLandingBeaconBlock
             || b instanceof SpacecraftModuleBlock || b instanceof CoreBlock
             || b instanceof LaunchPad || b instanceof LandingPad
             || b instanceof Drill || b instanceof Pump
@@ -49,13 +71,15 @@ public class SpacecraftAssembler{
             || b instanceof RegenProjector
             || b instanceof Radar
             || b instanceof BuildTurret
-            || b instanceof StorageBlock;
+            || isItemStorageBlock(b)
+            || isLiquidStorageBlock(b);
     }
 
     /** True for logistics blocks allowed ONLY when enclosed strictly inside the hull bounding box. */
     public static boolean isInternalLogisticsBlock(@Nullable Block b){
         if(b == null || !b.hasBuilding() || b.privileged) return false;
-        if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLandingBeaconBlock
+        if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLaunchPadBlock
+            || b instanceof SpacecraftLandingBeaconBlock
             || b instanceof SpacecraftModuleBlock || b instanceof LaunchPad
             || b instanceof LandingPad || b instanceof Pump){
             return false;
@@ -77,6 +101,10 @@ public class SpacecraftAssembler{
         // Pass 1: Collect unique SpacecraftModuleBlock buildings adjacent to any edge tile of the dockyard
         OrderedSet<Building> found = new OrderedSet<>();
         OrderedSet<Building> hullModules = new OrderedSet<>();
+        Seq<Building> equipQueue = new Seq<>();
+        ObjectIntMap<Building> hopMap = new ObjectIntMap<>();
+        int[] hullBounds = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+
         IntSet visitedPos = new IntSet();
         IntQueue queue = new IntQueue();
 
@@ -92,97 +120,124 @@ public class SpacecraftAssembler{
             }
         }
 
-        while(!queue.isEmpty() && hullModules.size < MAX_FLOOD_TILES){
-            int packed = queue.removeFirst();
-            Tile tile = Vars.world.tile(packed);
-            if(tile == null || tile.build == null || tile.build.team != dock.team) continue;
-            if(!(tile.build.block instanceof SpacecraftModuleBlock)) continue;
-            Building b = tile.build;
-            if(hullModules.add(b)){
-                found.add(b);
-                int bMin = b.block.sizeOffset;
-                int bMax = bMin + b.block.size - 1;
+        // Fallback: if dockyard only touches a vanilla liquid/item storage block, look up to 2 hops through mountable blocks for a hull module
+        if(queue.isEmpty()){
+            OrderedSet<Building> seedVisited = new OrderedSet<>();
+            Seq<Building> seedQueue = new Seq<>();
+            ObjectIntMap<Building> seedHop = new ObjectIntMap<>();
+            for(int dx = minD - 1; dx <= maxD + 1; dx++){
+                for(int dy = minD - 1; dy <= maxD + 1; dy++){
+                    boolean inX = dx >= minD && dx <= maxD;
+                    boolean inY = dy >= minD && dy <= maxD;
+                    if(inX && inY) continue;
+                    if(!inX && !inY) continue;
+                    Tile st = Vars.world.tile(dock.tileX() + dx, dock.tileY() + dy);
+                    if(st == null || st.build == null || st.build == dock || st.build.team != dock.team) continue;
+                    Building sb = st.build;
+                    if((isLiquidStorageBlock(sb.block) || isItemStorageBlock(sb.block)) && seedVisited.add(sb)){
+                        seedQueue.add(sb);
+                        seedHop.put(sb, 0);
+                    }
+                }
+            }
+            for(int si = 0; si < seedQueue.size; si++){
+                Building cur = seedQueue.get(si);
+                int curHop = seedHop.get(cur, 0);
+                int bMin = cur.block.sizeOffset;
+                int bMax = bMin + cur.block.size - 1;
                 for(int dx = bMin - 1; dx <= bMax + 1; dx++){
                     for(int dy = bMin - 1; dy <= bMax + 1; dy++){
                         boolean inX = dx >= bMin && dx <= bMax;
                         boolean inY = dy >= bMin && dy <= bMax;
                         if(inX && inY) continue;
                         if(!inX && !inY) continue;
-                        enqueueIfModule(b.tileX() + dx, b.tileY() + dy, dock.team, visitedPos, queue);
+                        Tile nt = Vars.world.tile(cur.tileX() + dx, cur.tileY() + dy);
+                        if(nt == null || nt.build == null || nt.build == dock || nt.build.team != dock.team) continue;
+                        Building nb = nt.build;
+                        if(nb.block instanceof SpacecraftModuleBlock){
+                            int bpos = nb.pos();
+                            if(visitedPos.add(bpos)){
+                                queue.addLast(bpos);
+                            }
+                        }else if(curHop < MAX_EQUIP_HOPS && isMountableDefenseOrPower(nb.block) && seedVisited.add(nb)){
+                            seedQueue.add(nb);
+                            seedHop.put(nb, curHop + 1);
+                        }
                     }
                 }
             }
         }
+
+        floodModules(queue, visitedPos, dock.team, hullModules, found, equipQueue, hopMap, hullBounds);
 
         if(hullModules.isEmpty()){
             bp.errors.add(tr("galaxy.space.err.no-modules", "No spacecraft modules adjacent to dockyard."));
             return bp;
         }
 
-        // Compute structural hull bounds (used to scope mounted armor/turrets and enclose internal logistics)
-        int hullMinX = Integer.MAX_VALUE, hullMinY = Integer.MAX_VALUE;
-        int hullMaxX = Integer.MIN_VALUE, hullMaxY = Integer.MIN_VALUE;
-        for(Building b : hullModules){
-            int bx0 = b.tileX() + b.block.sizeOffset;
-            int by0 = b.tileY() + b.block.sizeOffset;
-            int bx1 = bx0 + b.block.size - 1;
-            int by1 = by0 + b.block.size - 1;
-            if(bx0 < hullMinX) hullMinX = bx0;
-            if(by0 < hullMinY) hullMinY = by0;
-            if(bx1 > hullMaxX) hullMaxX = bx1;
-            if(by1 > hullMaxY) hullMaxY = by1;
-        }
+        // Pass 2: Convergent scan attaching DIY mounted defenses/storage/power, enclosed logistics,
+        // AND any interior SpacecraftModuleBlock (such as a Command Pod) isolated inside mounted equipment!
+        boolean expanded;
+        do{
+            expanded = false;
+            for(int qi = 0; qi < equipQueue.size && found.size < MAX_FLOOD_TILES; qi++){
+                Building cur = equipQueue.get(qi);
+                int curHop = hopMap.get(cur, 0);
+                int bMin = cur.block.sizeOffset;
+                int bMax = bMin + cur.block.size - 1;
 
-        // Pass 2: Attach player DIY mounted defenses, walls, power & enclosed internal logistics
-        Seq<Building> equipQueue = new Seq<>();
-        ObjectIntMap<Building> hopMap = new ObjectIntMap<>();
-        for(Building hm : hullModules){
-            equipQueue.add(hm);
-            hopMap.put(hm, 0);
-        }
+                for(int dx = bMin - 1; dx <= bMax + 1; dx++){
+                    for(int dy = bMin - 1; dy <= bMax + 1; dy++){
+                        boolean inX = dx >= bMin && dx <= bMax;
+                        boolean inY = dy >= bMin && dy <= bMax;
+                        if(inX && inY) continue;
+                        if(!inX && !inY) continue;
 
-        for(int qi = 0; qi < equipQueue.size && found.size < MAX_FLOOD_TILES; qi++){
-            Building cur = equipQueue.get(qi);
-            int curHop = hopMap.get(cur, 0);
-            int bMin = cur.block.sizeOffset;
-            int bMax = bMin + cur.block.size - 1;
+                        Tile nt = Vars.world.tile(cur.tileX() + dx, cur.tileY() + dy);
+                        if(nt == null || nt.build == null || nt.build == dock || nt.build.team != dock.team) continue;
+                        Building nb = nt.build;
+                        if(found.contains(nb)) continue;
 
-            for(int dx = bMin - 1; dx <= bMax + 1; dx++){
-                for(int dy = bMin - 1; dy <= bMax + 1; dy++){
-                    boolean inX = dx >= bMin && dx <= bMax;
-                    boolean inY = dy >= bMin && dy <= bMax;
-                    if(inX && inY) continue;
-                    if(!inX && !inY) continue;
+                        int nMinX = nb.tileX() + nb.block.sizeOffset;
+                        int nMinY = nb.tileY() + nb.block.sizeOffset;
+                        int nMaxX = nMinX + nb.block.size - 1;
+                        int nMaxY = nMinY + nb.block.size - 1;
+                        boolean enclosed = nMinX >= hullBounds[0] && nMaxX <= hullBounds[2]
+                            && nMinY >= hullBounds[1] && nMaxY <= hullBounds[3];
 
-                    Tile nt = Vars.world.tile(cur.tileX() + dx, cur.tileY() + dy);
-                    if(nt == null || nt.build == null || nt.build == dock || nt.build.team != dock.team) continue;
-                    Building nb = nt.build;
-                    if(found.contains(nb)) continue;
-
-                    int nMinX = nb.tileX() + nb.block.sizeOffset;
-                    int nMinY = nb.tileY() + nb.block.sizeOffset;
-                    int nMaxX = nMinX + nb.block.size - 1;
-                    int nMaxY = nMinY + nb.block.size - 1;
-
-                    if(isMountableDefenseOrPower(nb.block)){
-                        if(curHop < MAX_EQUIP_HOPS
-                            && nMinX >= hullMinX - MAX_EQUIP_HOPS && nMaxX <= hullMaxX + MAX_EQUIP_HOPS
-                            && nMinY >= hullMinY - MAX_EQUIP_HOPS && nMaxY <= hullMaxY + MAX_EQUIP_HOPS){
-                            found.add(nb);
-                            equipQueue.add(nb);
-                            hopMap.put(nb, curHop + 1);
-                        }
-                    }else if(isInternalLogisticsBlock(nb.block)){
-                        // Strictly inside the structural hull frame so base conveyors/pipes never lift off
-                        if(nMinX >= hullMinX && nMaxX <= hullMaxX && nMinY >= hullMinY && nMaxY <= hullMaxY){
-                            found.add(nb);
-                            equipQueue.add(nb);
-                            hopMap.put(nb, curHop);
+                        if(nb.block instanceof SpacecraftModuleBlock){
+                            // Always accept connected spacecraft modules (even isolated interior Command Pods!)
+                            if(visitedPos.add(nb.pos())){
+                                queue.addLast(nb.pos());
+                                if(floodModules(queue, visitedPos, dock.team, hullModules, found, equipQueue, hopMap, hullBounds)){
+                                    expanded = true;
+                                }
+                            }
+                        }else if(isMountableDefenseOrPower(nb.block)){
+                            if(enclosed){
+                                // No hop penalty inside hull bounds so large ships always reach interior Command Pods
+                                found.add(nb);
+                                equipQueue.add(nb);
+                                hopMap.put(nb, curHop);
+                            }else if(curHop < MAX_EQUIP_HOPS
+                                && nMinX >= hullBounds[0] - MAX_EXTERIOR_MARGIN && nMaxX <= hullBounds[2] + MAX_EXTERIOR_MARGIN
+                                && nMinY >= hullBounds[1] - MAX_EXTERIOR_MARGIN && nMaxY <= hullBounds[3] + MAX_EXTERIOR_MARGIN){
+                                found.add(nb);
+                                equipQueue.add(nb);
+                                hopMap.put(nb, curHop + 1);
+                            }
+                        }else if(isInternalLogisticsBlock(nb.block)){
+                            // Strictly inside the structural hull frame so base conveyors/pipes never lift off
+                            if(enclosed){
+                                found.add(nb);
+                                equipQueue.add(nb);
+                                hopMap.put(nb, curHop);
+                            }
                         }
                     }
                 }
             }
-        }
+        }while(expanded && found.size < MAX_FLOOD_TILES);
 
         // Compute exact bounding box over all occupied tile cells (hull + mounted equipment)
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
@@ -235,18 +290,23 @@ public class SpacecraftAssembler{
                         td.items.put(ie.item.name, td.items.get(ie.item.name, 0) + itemsAmt);
                     }
                 }
+            }else if(b instanceof StorageBlock.StorageBuild sb && sb.linkedCore != null){
+                // Do not duplicate or lift off the planet Core's shared inventory
             }else if(b.items != null){
                 b.items.each((item, amt) -> {
                     if(amt > 0) td.items.put(item.name, amt);
                 });
             }
             if(b.liquids != null){
+                boolean countFuel = isLiquidStorageBlock(b.block);
                 for(Liquid liq : Vars.content.liquids()){
                     float amt = b.liquids.get(liq);
                     if(amt > 0.001f){
                         td.liquids.put(liq.name, amt);
-                        OrbitalMechanics.PropellantSpec sp = OrbitalMechanics.getPropellantSpec(liq);
-                        if(sp != null) tileFuelMass += amt * sp.massPerUnit;
+                        if(countFuel){
+                            OrbitalMechanics.PropellantSpec sp = OrbitalMechanics.getPropellantSpec(liq);
+                            if(sp != null) tileFuelMass += amt * sp.massPerUnit;
+                        }
                     }
                 }
             }
@@ -270,8 +330,16 @@ public class SpacecraftAssembler{
                 blockHeatResist = mb.heatResist;
             }else{
                 float area = b.block.size * b.block.size;
-                blockDryMass = area * (b.block instanceof Turret ? 2.4f : (b.block instanceof Wall ? 1.8f : 1.4f));
-                blockHeatResist = b.block instanceof Wall ? Math.min(45f, b.block.health / 30f) : 12f;
+                if(isLiquidStorageBlock(b.block)){
+                    blockDryMass = area * 1.25f;
+                    blockHeatResist = area * 8.5f;
+                }else if(isItemStorageBlock(b.block)){
+                    blockDryMass = area * 1.15f;
+                    blockHeatResist = area * 9.5f;
+                }else{
+                    blockDryMass = area * (b.block instanceof Turret ? 2.4f : (b.block instanceof Wall ? 1.8f : 1.4f));
+                    blockHeatResist = b.block instanceof Wall ? Math.min(45f, b.block.health / 30f) : 12f;
+                }
             }
 
             if(b.block instanceof Turret){
@@ -307,9 +375,7 @@ public class SpacecraftAssembler{
             }
 
             if(mb instanceof SpacecraftThrusterBlock tb){
-                if(tb.thrusterType != SpacecraftThrusterBlock.ThrusterType.RCS){
-                    thrusterCount++;
-                }
+                thrusterCount++;
                 int bx0 = b.tileX() + mb.sizeOffset;
                 int bx1 = bx0 + mb.size - 1;
                 int by0 = b.tileY() + mb.sizeOffset;
@@ -377,7 +443,7 @@ public class SpacecraftAssembler{
         OrbitalMechanics.computeBlueprintKinematics(bp, fromPlanet);
 
         if(bp.torqueRatio > OrbitalMechanics.MAX_TORQUE_RATIO){
-            bp.errors.add(tr("galaxy.space.err.torque", "Severe CoM/CoT imbalance! Realign engines or add RCS thrusters."));
+            bp.errors.add(tr("galaxy.space.err.torque", "Severe CoM/CoT imbalance! Realign engines symmetrically around the Center of Mass."));
         }else if(bp.torqueRatio > OrbitalMechanics.WARN_TORQUE_RATIO){
             bp.warnings.add(tr("galaxy.space.warn.torque", "Moderate torque imbalance (+12% delta-v penalty)."));
         }
@@ -391,6 +457,48 @@ public class SpacecraftAssembler{
         }
 
         return bp;
+    }
+
+    private static boolean floodModules(
+        IntQueue queue, IntSet visitedPos, mindustry.game.Team team,
+        OrderedSet<Building> hullModules, OrderedSet<Building> found,
+        Seq<Building> equipQueue, ObjectIntMap<Building> hopMap, int[] hullBounds
+    ){
+        boolean expanded = false;
+        while(!queue.isEmpty() && found.size < MAX_FLOOD_TILES){
+            int packed = queue.removeFirst();
+            Tile tile = Vars.world.tile(packed);
+            if(tile == null || tile.build == null || tile.build.team != team) continue;
+            if(!(tile.build.block instanceof SpacecraftModuleBlock)) continue;
+            Building b = tile.build;
+            if(hullModules.add(b)){
+                if(found.add(b)){
+                    equipQueue.add(b);
+                    hopMap.put(b, 0);
+                }
+                int bx0 = b.tileX() + b.block.sizeOffset;
+                int by0 = b.tileY() + b.block.sizeOffset;
+                int bx1 = bx0 + b.block.size - 1;
+                int by1 = by0 + b.block.size - 1;
+                if(bx0 < hullBounds[0]){ hullBounds[0] = bx0; expanded = true; }
+                if(by0 < hullBounds[1]){ hullBounds[1] = by0; expanded = true; }
+                if(bx1 > hullBounds[2]){ hullBounds[2] = bx1; expanded = true; }
+                if(by1 > hullBounds[3]){ hullBounds[3] = by1; expanded = true; }
+
+                int bMin = b.block.sizeOffset;
+                int bMax = bMin + b.block.size - 1;
+                for(int dx = bMin - 1; dx <= bMax + 1; dx++){
+                    for(int dy = bMin - 1; dy <= bMax + 1; dy++){
+                        boolean inX = dx >= bMin && dx <= bMax;
+                        boolean inY = dy >= bMin && dy <= bMax;
+                        if(inX && inY) continue;
+                        if(!inX && !inY) continue;
+                        enqueueIfModule(b.tileX() + dx, b.tileY() + dy, team, visitedPos, queue);
+                    }
+                }
+            }
+        }
+        return expanded;
     }
 
     private static void enqueueIfModule(int x, int y, mindustry.game.Team team, IntSet visitedPos, IntQueue queue){

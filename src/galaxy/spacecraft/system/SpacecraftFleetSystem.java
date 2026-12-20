@@ -109,6 +109,16 @@ public class SpacecraftFleetSystem{
         }
     }
 
+    /** Adjusts the ship's in-flight main engine throttle in [0.0, 1.0]. */
+    public static void setEngineThrottle(@Nullable SpacecraftInstance ship, float throttle){
+        if(ship == null) return;
+        float clamped = Mathf.clamp(throttle, 0f, 1f);
+        if(Math.abs(ship.engineThrottle - clamped) > 0.001f){
+            ship.engineThrottle = clamped;
+            markDirty();
+        }
+    }
+
     /** Advances all active flights, ambushes & rescue missions cleanly in real time. */
     public static void updateFlights(float dtSec){
         if(dtSec <= 0f) return;
@@ -123,9 +133,13 @@ public class SpacecraftFleetSystem{
             changed = true;
 
             if(ship.status == SpacecraftInstance.Status.IN_TRANSIT){
+                float throttle = ship.effectiveThrottle();
+                float effectiveDt = dtSec * throttle;
+                if(effectiveDt <= 0f) continue;
+
                 float prevElapsed = ship.flightElapsedSec;
                 float prevP = ship.progress();
-                float nextElapsed = Math.min(ship.flightDurationSec, prevElapsed + dtSec);
+                float nextElapsed = Math.min(ship.flightDurationSec, prevElapsed + effectiveDt);
                 float nextP = ship.flightDurationSec > 0.01f ? Mathf.clamp(nextElapsed / ship.flightDurationSec) : 1f;
 
                 boolean willAmbush = ship.ambushPlanned && !ship.ambushTriggered && nextP >= ship.ambushTriggerFrac;
@@ -152,12 +166,15 @@ public class SpacecraftFleetSystem{
                     save();
                 }
             }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
+                float throttle = ship.effectiveThrottle();
                 float prevP = ship.progress();
-                ship.flightElapsedSec = Math.min(ship.flightDurationSec * 0.96f,
-                    ship.flightElapsedSec + dtSec * (ship.ambushEvaded ? 0.65f : 0.25f));
-                float nextP = ship.progress();
-                if(nextP > prevP){
-                    burnFlightFuelStep(ship, prevP, nextP, false);
+                if(throttle > 0f){
+                    ship.flightElapsedSec = Math.min(ship.flightDurationSec * 0.96f,
+                        ship.flightElapsedSec + dtSec * 0.25f * throttle);
+                    float nextP = ship.progress();
+                    if(nextP > prevP){
+                        burnFlightFuelStep(ship, prevP, nextP, false);
+                    }
                 }
                 ship.ambushRemainingSec -= dtSec;
 
@@ -177,8 +194,12 @@ public class SpacecraftFleetSystem{
                     resolveAmbushSurvived(ship);
                 }
             }else if(ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT){
+                float throttle = ship.effectiveThrottle();
+                float effectiveDt = dtSec * throttle;
+                if(effectiveDt <= 0f) continue;
+
                 float prevP = ship.progress();
-                float nextElapsed = Math.min(ship.flightDurationSec, ship.flightElapsedSec + dtSec);
+                float nextElapsed = Math.min(ship.flightDurationSec, ship.flightElapsedSec + effectiveDt);
                 float nextP = ship.flightDurationSec > 0.01f ? Mathf.clamp(nextElapsed / ship.flightDurationSec) : 1f;
 
                 if(burnFlightFuelStep(ship, prevP, nextP, true)){
@@ -225,11 +246,10 @@ public class SpacecraftFleetSystem{
         ship.ambushNextWaveSec = 0f;
         ship.ambushTotalSec = ship.ambushTotalWaves * 13f + 8f;
         ship.ambushRemainingSec = ship.ambushTotalSec;
-        ship.ambushEvaded = false;
         ship.ambushModulesLost = 0;
         ship.ambushSimTickAccum = 0f;
         notifyPlayer(trFmt("galaxy.space.msg.ambush-start",
-            "ALERT: Spacecraft {0} is under enemy ambush in deep space! Enter Space View to defend or burn fuel to evade!",
+            "ALERT: Spacecraft {0} is under enemy ambush in deep space! Enter Space View to defend!",
             ship.name));
         save();
     }
@@ -315,38 +335,7 @@ public class SpacecraftFleetSystem{
         return orig != null ? orig.planet : GalaxyPlanets.moon;
     }
 
-    /** Consumes 12% stored fuel for an emergency evasive burn, sharply reducing raid duration & background damage. */
-    public static boolean triggerEvasiveBurn(SpacecraftInstance ship){
-        if(ship == null || ship.status != SpacecraftInstance.Status.UNDER_ATTACK || ship.ambushEvaded) return false;
-        if(ship.design != null){
-            ObjectFloatMap<String> next = new ObjectFloatMap<>();
-            for(SpacecraftTileData td : ship.design.tiles){
-                next.clear();
-                for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
-                    float rem = Math.max(0f, e.value * 0.88f);
-                    if(rem > 0.01f) next.put(e.key, rem);
-                }
-                td.liquids.clear();
-                td.liquids.putAll(next);
-            }
-            recalcFuelUnits(ship.design, resolveOriginPlanet(ship));
-            if(!Vars.headless
-                && SpacecraftSpaceSceneSystem.isInSpaceScene()
-                && SpacecraftSpaceSceneSystem.getActiveShip() == ship){
-                SpacecraftSpaceSceneSystem.syncFuelToWorld(ship);
-            }
-        }
-        ship.ambushEvaded = true;
-        ship.ambushWavesSpawned = ship.ambushTotalWaves;
-        ship.ambushRemainingSec = Math.max(4f, ship.ambushRemainingSec * 0.40f);
-        notifyPlayer(trFmt("galaxy.space.msg.ambush-evade",
-            "{0} executed emergency evasive burn! Raiders are losing lock.",
-            ship.name));
-        save();
-        return true;
-    }
-
-    /** Resolves ambush victory / escape and resumes interplanetary cruise. */
+    /** Resolves ambush victory and resumes interplanetary cruise. */
     public static void resolveAmbushSurvived(SpacecraftInstance ship){
         if(ship == null || ship.status != SpacecraftInstance.Status.UNDER_ATTACK) return;
         ship.status = SpacecraftInstance.Status.IN_TRANSIT;
@@ -407,9 +396,8 @@ public class SpacecraftFleetSystem{
         SpacecraftTileData target = pool.random();
         float dr = ship.design != null ? ship.design.defenseRating : 0f;
         float defenseMul = dr <= 5f ? 0.55f : (0.70f + Math.min(3.5f, dr / 25f));
-        float evadeMul = ship.ambushEvaded ? 0.45f : 1.0f;
         float sev = Math.max(0.4f, ship.ambushSeverity);
-        float dmgFrac = Mathf.random(0.16f, 0.34f) * sev * evadeMul / defenseMul;
+        float dmgFrac = Mathf.random(0.16f, 0.34f) * sev / defenseMul;
         if(dr > 5f){
             // Mounted turrets & defenses actively speed up repelling raiders in background combat
             ship.ambushRemainingSec = Math.max(0f, ship.ambushRemainingSec - Math.min(2.2f, dr / 35f));
@@ -444,8 +432,13 @@ public class SpacecraftFleetSystem{
         if(bp == null) return;
         float sum = 0f;
         for(SpacecraftTileData td : bp.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(blk)) continue;
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
-                sum += Math.max(0f, e.value);
+                Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                if(OrbitalMechanics.isSupportedPropellant(liq)){
+                    sum += Math.max(0f, e.value);
+                }
             }
         }
         bp.totalFuelUnits = sum;
@@ -461,7 +454,11 @@ public class SpacecraftFleetSystem{
         String emergencyLiquid = Liquids.oil.name;
         float transferred = 0f;
         for(SpacecraftTileData td : rescuer.design.tiles){
+            Block b = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(b)) continue;
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                if(!OrbitalMechanics.isSupportedPropellant(liq)) continue;
                 if(e.value > 20f){
                     float give = e.value * 0.45f;
                     e.value -= give;
@@ -473,32 +470,118 @@ public class SpacecraftFleetSystem{
         float emergencyCredit = Math.max(transferred, Math.max(300f, stranded.fuelDeficitUnits * 0.5f));
         for(SpacecraftTileData td : stranded.design.tiles){
             Block b = Vars.content != null ? Vars.content.block(td.blockName) : null;
-            if(b instanceof SpacecraftTankBlock){
-                float add = Math.min(b.liquidCapacity, emergencyCredit);
-                if(add > 0f){
-                    td.liquids.put(emergencyLiquid, add);
-                    emergencyCredit -= add;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(b)) continue;
+            boolean hasNonPropellant = false;
+            for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
+                Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                if(liq != null && e.value > 0.01f && !OrbitalMechanics.isSupportedPropellant(liq)){
+                    hasNonPropellant = true;
+                    break;
                 }
+            }
+            if(hasNonPropellant) continue;
+            float existing = td.liquids.get(emergencyLiquid, 0f);
+            float space = Math.max(0f, b.liquidCapacity - existing);
+            float add = Math.min(space, emergencyCredit);
+            if(add > 0f){
+                td.liquids.put(emergencyLiquid, existing + add);
+                emergencyCredit -= add;
             }
         }
         recalcFuelUnits(rescuer.design);
         recalcFuelUnits(stranded.design);
     }
 
+    /** Finds all empty valid 5x5 Rocket Launch Pads on the same team, sorted nearest first. */
+    public static Seq<SpacecraftLaunchPadBlock.LaunchPadBuild> findAvailableLaunchPads(Building reference){
+        Seq<SpacecraftLaunchPadBlock.LaunchPadBuild> out = new Seq<>();
+        if(reference == null || reference.team == null || reference.team.data() == null) return out;
+        for(Building b : reference.team.data().buildings){
+            if(b instanceof SpacecraftLaunchPadBlock.LaunchPadBuild pad && pad.isValid() && !pad.hasLoadedShip()){
+                out.add(pad);
+            }
+        }
+        out.sort((a, b) -> Float.compare(Mathf.dst2(reference.x, reference.y, a.x, a.y),
+            Mathf.dst2(reference.x, reference.y, b.x, b.y)));
+        return out;
+    }
+
+    /** Finds all valid Spacecraft Dockyards on the same team, sorted nearest first. */
+    public static Seq<SpacecraftDockyardBlock.DockyardBuild> findDockyards(Building reference){
+        Seq<SpacecraftDockyardBlock.DockyardBuild> out = new Seq<>();
+        if(reference == null || reference.team == null || reference.team.data() == null) return out;
+        for(Building b : reference.team.data().buildings){
+            if(b instanceof SpacecraftDockyardBlock.DockyardBuild db && db.isValid()){
+                out.add(db);
+            }
+        }
+        out.sort((a, b) -> Float.compare(Mathf.dst2(reference.x, reference.y, a.x, a.y),
+            Mathf.dst2(reference.x, reference.y, b.x, b.y)));
+        return out;
+    }
+
     /**
-     * Atomically launches a scanned DIY spacecraft from its dockyard:
-     * burns flight propellant, removes all ship blocks from the ground, registers the instance in fleet,
-     * spawns the ascending launch visual, and immediately persists Core.settings.
+     * Transfers an assembled spacecraft from a Dockyard onto an empty 5x5 Rocket Launch Pad
+     * in upright top-down vertical configuration, removing the ground ship blocks cleanly.
      */
-    public static @Nullable SpacecraftInstance launchFromDockyard(
+    public static boolean mountShipToPad(
         Building dock,
+        SpacecraftLaunchPadBlock.LaunchPadBuild pad,
         SpacecraftBlueprint bp,
+        String shipName
+    ){
+        if(dock == null || pad == null || pad.hasLoadedShip() || bp == null || !bp.isValidDesign()) return false;
+        SpacecraftBlueprint snap = bp.copy();
+        String cleanName = (shipName != null && !shipName.trim().isEmpty())
+            ? shipName.trim()
+            : ("Galaxy-" + (fleet.size + 1));
+
+        if(Vars.world != null && Vars.world.tiles != null){
+            for(SpacecraftTileData td : bp.tiles){
+                Tile t = Vars.world.tile(bp.originX + td.dx, bp.originY + td.dy);
+                if(t != null && t.build != null && t.build != dock && t.build != pad && t.build.block.name.equals(td.blockName)){
+                    t.remove();
+                }
+            }
+        }
+
+        pad.mountShip(snap, cleanName);
+        if(!Vars.headless){
+            Fx.upgradeCore.at(pad.x, pad.y);
+            Sounds.door.at(pad.x, pad.y);
+        }
+        return true;
+    }
+
+    /** Unloads a mounted spacecraft from a Rocket Launch Pad back onto nearby clear ground. */
+    public static boolean unmountShipFromPad(SpacecraftLaunchPadBlock.LaunchPadBuild pad){
+        if(pad == null || !pad.hasLoadedShip()) return false;
+        SpacecraftBlueprint bp = pad.loadedShip;
+        Point2 spot = findClearLandingOrigin(bp, pad.tileX(), pad.tileY());
+        if(spot == null) return false;
+
+        placeShipModulesOnWorld(bp, spot.x, spot.y, pad.team);
+        pad.clearShip();
+        if(!Vars.headless){
+            Fx.placeBlock.at(pad.x, pad.y, pad.block.size);
+        }
+        return true;
+    }
+
+    /**
+     * Launches a spacecraft currently mounted upright on a 5x5 Rocket Launch Pad:
+     * registers the instance in fleet with full onboard fuel intact, clears the pad,
+     * persists Core.settings, and plays a seamless top-down vertical liftoff animation.
+     */
+    public static @Nullable SpacecraftInstance launchFromPad(
+        SpacecraftLaunchPadBlock.LaunchPadBuild pad,
         String shipName,
         Sector destSector,
         boolean forceLaunch,
         @Nullable SpacecraftInstance rescueTarget
     ){
-        if(dock == null || bp == null || !bp.isValidDesign() || destSector == null) return null;
+        if(pad == null || !pad.hasLoadedShip() || destSector == null) return null;
+        SpacecraftBlueprint bp = pad.loadedShip;
         Planet fromPlanet = Vars.state != null && Vars.state.getPlanet() != null ? Vars.state.getPlanet() : GalaxyPlanets.moon;
         Planet toPlanet = destSector.planet != null ? destSector.planet : fromPlanet;
 
@@ -506,7 +589,29 @@ public class SpacecraftFleetSystem{
         if(!route.canForceLaunch()) return null;
         if(!forceLaunch && !route.isReadyForSafeLaunch()) return null;
 
-        // 1. Copy snapshot WITH full onboard fuel intact — propellant burns continuously in real time during flight!
+        String finalName = (shipName != null && !shipName.trim().isEmpty()) ? shipName.trim() : pad.loadedShipName;
+        SpacecraftInstance inst = createFlightInstance(bp, finalName, fromPlanet, toPlanet, destSector, route, rescueTarget);
+        float startDrawSize = pad.rocketDrawSize();
+        float padX = pad.x;
+        float padY = pad.y;
+
+        fleet.add(inst);
+        pad.clearShipForLaunch();
+        save();
+
+        SpacecraftTransitEffect.spawnLaunchFromPad(inst.design, padX, padY, startDrawSize);
+        return inst;
+    }
+
+    private static SpacecraftInstance createFlightInstance(
+        SpacecraftBlueprint bp,
+        String shipName,
+        Planet fromPlanet,
+        Planet toPlanet,
+        Sector destSector,
+        OrbitalMechanics.RouteAnalysis route,
+        @Nullable SpacecraftInstance rescueTarget
+    ){
         SpacecraftBlueprint snap = bp.copy();
         OrbitalMechanics.computeBlueprintKinematics(snap, fromPlanet);
         float baseDvSum = Math.max(0.01f, route.ascentDv + route.transferDv + route.landingDv);
@@ -535,6 +640,7 @@ public class SpacecraftFleetSystem{
         inst.colonizedLaunch = !destSector.hasBase();
         inst.ambushRisk = route.ambushRisk;
         inst.ambushSeverity = Mathf.lerp(1.45f, 0.65f, route.routeCaptureRatio);
+        inst.engineThrottle = 1.0f;
         inst.design = snap;
 
         if(rescueTarget != null && rescueTarget.status == SpacecraftInstance.Status.STRANDED){
@@ -556,8 +662,30 @@ public class SpacecraftFleetSystem{
                 }
             }
         }
+        return inst;
+    }
 
-        // 2. Atomically add to persistent ledger and clear physical blocks from map
+    /**
+     * Atomically launches a scanned DIY spacecraft directly from its dockyard (legacy/test helper).
+     */
+    public static @Nullable SpacecraftInstance launchFromDockyard(
+        Building dock,
+        SpacecraftBlueprint bp,
+        String shipName,
+        Sector destSector,
+        boolean forceLaunch,
+        @Nullable SpacecraftInstance rescueTarget
+    ){
+        if(dock == null || bp == null || !bp.isValidDesign() || destSector == null) return null;
+        Planet fromPlanet = Vars.state != null && Vars.state.getPlanet() != null ? Vars.state.getPlanet() : GalaxyPlanets.moon;
+        Planet toPlanet = destSector.planet != null ? destSector.planet : fromPlanet;
+
+        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet);
+        if(!route.canForceLaunch()) return null;
+        if(!forceLaunch && !route.isReadyForSafeLaunch()) return null;
+
+        SpacecraftInstance inst = createFlightInstance(bp, shipName, fromPlanet, toPlanet, destSector, route, rescueTarget);
+
         fleet.add(inst);
         if(Vars.world != null && Vars.world.tiles != null){
             for(SpacecraftTileData td : bp.tiles){
@@ -569,8 +697,7 @@ public class SpacecraftFleetSystem{
         }
         save();
 
-        // 3. Spawn ascending entity animation
-        SpacecraftTransitEffect.spawnLaunch(snap, bp.originX, bp.originY);
+        SpacecraftTransitEffect.spawnLaunch(inst.design, bp.originX, bp.originY);
         return inst;
     }
 
@@ -678,10 +805,15 @@ public class SpacecraftFleetSystem{
                         }
                     }
                 }else if(tile.build.items != null){
+                    boolean coreLinked = tile.build instanceof StorageBlock.StorageBuild sb && sb.linkedCore != null;
                     for(ObjectIntMap.Entry<String> e : td.items.entries()){
                         Item item = Vars.content.item(e.key);
                         if(item != null && e.value > 0){
-                            tile.build.items.set(item, e.value);
+                            if(coreLinked){
+                                tile.build.items.add(item, e.value);
+                            }else{
+                                tile.build.items.set(item, e.value);
+                            }
                         }
                     }
                 }

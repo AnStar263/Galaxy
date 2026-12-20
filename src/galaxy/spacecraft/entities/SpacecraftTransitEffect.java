@@ -39,10 +39,22 @@ public class SpacecraftTransitEffect{
 
     public static void spawnLaunch(SpacecraftBlueprint bp, int originTileX, int originTileY){
         if(Vars.headless || bp == null || bp.tiles.isEmpty()) return;
-        ActiveTransit tr = new ActiveTransit(bp.copy(), originTileX, originTileY, true, false, null);
+        float wx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
+        float wy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+        float drawSz = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+        ActiveTransit tr = new ActiveTransit(bp.copy(), wx, wy, drawSz, true, false, false, null);
         active.add(tr);
         Sounds.padLaunch.at(tr.baseWorldX(), tr.baseWorldY(), 1.0f);
         Effect.shake(6f, 26f, tr.baseWorldX(), tr.baseWorldY());
+    }
+
+    /** Seamless top-down vertical liftoff starting directly from the Rocket Launch Pad at exact draw size & position. */
+    public static void spawnLaunchFromPad(SpacecraftBlueprint bp, float worldX, float worldY, float startDrawSize){
+        if(Vars.headless || bp == null || bp.tiles.isEmpty()) return;
+        ActiveTransit tr = new ActiveTransit(bp.copy(), worldX, worldY, startDrawSize, true, true, false, null);
+        active.add(tr);
+        Sounds.padLaunch.at(worldX, worldY, 1.0f);
+        Effect.shake(6f, 26f, worldX, worldY);
     }
 
     public static void spawnLanding(SpacecraftBlueprint bp, int originTileX, int originTileY, boolean hasAtmosphere, Runnable onTouchdown){
@@ -54,7 +66,10 @@ public class SpacecraftTransitEffect{
             if(onTouchdown != null) onTouchdown.run();
             return;
         }
-        ActiveTransit tr = new ActiveTransit(bp.copy(), originTileX, originTileY, false, hasAtmosphere, onTouchdown);
+        float wx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
+        float wy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+        float drawSz = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+        ActiveTransit tr = new ActiveTransit(bp.copy(), wx, wy, drawSz, false, false, hasAtmosphere, onTouchdown);
         active.add(tr);
     }
 
@@ -151,8 +166,8 @@ public class SpacecraftTransitEffect{
     }
 
     private static void drawLaunch(ActiveTransit tr, float f){
-        float ign = Mathf.clamp(f / 0.24f);
-        float emerge = Mathf.clamp(f / 0.16f);
+        float ign = Mathf.clamp(f / 0.22f);
+        float emerge = tr.fromPad ? 1f : Mathf.clamp(f / 0.16f);
         float lift = Mathf.clamp((f - 0.22f) / 0.78f);
         float zProg = Interp.pow3In.apply(lift);
 
@@ -241,7 +256,7 @@ public class SpacecraftTransitEffect{
         }
     }
 
-    private static TextureRegion resolveVerticalRocketRegion(SpacecraftBlueprint bp){
+    public static TextureRegion resolveVerticalRocketRegion(SpacecraftBlueprint bp){
         if(Core.atlas == null) return null;
         String name = bp.commandTier >= 3 ? "galaxy-rocket-vertical-t3"
             : (bp.commandTier == 2 ? "galaxy-rocket-vertical-t2" : "galaxy-rocket-vertical-t1");
@@ -310,8 +325,9 @@ public class SpacecraftTransitEffect{
 
     private static class ActiveTransit{
         final SpacecraftBlueprint bp;
-        final int originTileX, originTileY;
+        final float originWorldX, originWorldY;
         final boolean launching;
+        final boolean fromPad;
         final boolean hasAtmosphere;
         final Runnable onTouchdown;
         final float duration;
@@ -320,15 +336,17 @@ public class SpacecraftTransitEffect{
         final Interval smokeInterval = new Interval();
         float elapsed;
 
-        ActiveTransit(SpacecraftBlueprint bp, int originTileX, int originTileY, boolean launching, boolean hasAtmosphere, Runnable onTouchdown){
+        ActiveTransit(SpacecraftBlueprint bp, float originWorldX, float originWorldY, float baseDrawSize,
+                      boolean launching, boolean fromPad, boolean hasAtmosphere, Runnable onTouchdown){
             this.bp = bp;
-            this.originTileX = originTileX;
-            this.originTileY = originTileY;
+            this.originWorldX = originWorldX;
+            this.originWorldY = originWorldY;
             this.launching = launching;
+            this.fromPad = fromPad;
             this.hasAtmosphere = hasAtmosphere;
             this.onTouchdown = onTouchdown;
             this.duration = launching ? 4.6f : 4.8f;
-            this.baseDrawSize = Math.max(40f, Math.max(bp.width, bp.height) * Vars.tilesize * 1.15f);
+            this.baseDrawSize = Math.max(40f, baseDrawSize);
 
             boolean psi = false;
             if(Vars.content != null){
@@ -344,11 +362,11 @@ public class SpacecraftTransitEffect{
         }
 
         float baseWorldX(){
-            return (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
+            return originWorldX;
         }
 
         float baseWorldY(){
-            return (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+            return originWorldY;
         }
 
         float shipWorldX(float lift, boolean launch){

@@ -243,8 +243,11 @@ public class SpacecraftSpaceViewDialog{
         return fleet.first();
     }
 
-    /** Formats remaining flight time concisely as m:ss (e.g. 90s -> "1:30"). */
+    /** Formats remaining flight time concisely as m:ss (e.g. 90s -> "1:30"), or HOLD when engines are cut off. */
     public static String formatDuration(float seconds){
+        if(seconds < 0f || !Float.isFinite(seconds)){
+            return tr("galaxy.space.throttle.hold", "HOLD");
+        }
         int total = Math.max(0, Mathf.ceil(seconds));
         int min = total / 60;
         int sec = total % 60;
@@ -256,20 +259,22 @@ public class SpacecraftSpaceViewDialog{
         if(ship == null) return 0f;
         if(ship.status == SpacecraftInstance.Status.STRANDED) return 0.4f;
         if(ship.status == SpacecraftInstance.Status.ORBITING) return 7.8f;
-        if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK) return ship.ambushEvaded ? 22.0f : 14.5f;
+        if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK) return 14.5f * ship.effectiveThrottle();
 
         int tier = ship.design != null ? ship.design.commandTier : 1;
         float peak = ship.status == SpacecraftInstance.Status.RESCUE_IN_TRANSIT
             ? 38.5f
             : (tier >= 3 ? 64.0f : (tier == 2 ? 36.0f : 18.5f));
         float p = ship.progress();
+        float base;
         if(p < 0.18f){
-            return Mathf.lerp(2.2f, peak, Mathf.clamp(p / 0.18f));
+            base = Mathf.lerp(2.2f, peak, Mathf.clamp(p / 0.18f));
+        }else if(p <= 0.80f){
+            base = peak + Mathf.sin(p * 12f) * 0.4f;
+        }else{
+            base = Mathf.lerp(peak, 7.8f, Mathf.clamp((p - 0.80f) / 0.20f));
         }
-        if(p <= 0.80f){
-            return peak + Mathf.sin(p * 12f) * 0.4f;
-        }
-        return Mathf.lerp(peak, 7.8f, Mathf.clamp((p - 0.80f) / 0.20f));
+        return base * ship.effectiveThrottle();
     }
 
     private static String phaseLabel(@Nullable SpacecraftInstance ship){
@@ -321,7 +326,7 @@ public class SpacecraftSpaceViewDialog{
 
     /**
      * Custom Arc 2D canvas rendering deep-space starfields, dynamic receding/approaching planets,
-     * 1:1 assembled multi-block spacecraft hull, live chemical/psionic/RCS exhaust plumes, and pan/zoom camera.
+     * 1:1 assembled multi-block spacecraft hull, live chemical/psionic exhaust plumes, and pan/zoom camera.
      */
     private static class SpaceSceneElement extends Element{
         private static final int STAR_COUNT = 160;
@@ -505,8 +510,7 @@ public class SpacecraftSpaceViewDialog{
             }
             if(picked == null || !(pickedBlk instanceof SpacecraftThrusterBlock tb)) return;
 
-            boolean orbiting = ship.status == SpacecraftInstance.Status.ORBITING;
-            if(orbiting && tb.thrusterType != SpacecraftThrusterBlock.ThrusterType.RCS) return;
+            if(ship.status == SpacecraftInstance.Status.ORBITING) return;
 
             float cxTile = picked.dx + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f;
             float cyTile = picked.dy + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f;
@@ -521,16 +525,14 @@ public class SpacecraftSpaceViewDialog{
 
             // Exhaust shoots opposite to ship nose (-Y rotated by angle)
             tmpVec.set(0f, -1f).rotate(angle + Mathf.range(10f));
-            float speed = (tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS ? 75f : 155f) * zoom;
+            float speed = 155f * zoom;
             pVx[idx] = tmpVec.x * speed;
             pVy[idx] = tmpVec.y * speed;
-            pMaxLife[idx] = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS ? 0.35f : 0.55f;
+            pMaxLife[idx] = 0.55f;
             pLife[idx] = pMaxLife[idx];
-            pSize[idx] = (tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS ? 3.2f : 5.5f) * zoom;
+            pSize[idx] = 5.5f * zoom;
             if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
                 pCol[idx].set(Color.valueOf("9be7ff"));
-            }else if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS){
-                pCol[idx].set(Color.white);
             }else{
                 pCol[idx].set(Pal.lightPyraFlame);
             }
@@ -685,15 +687,12 @@ public class SpacecraftSpaceViewDialog{
                 && p > 0.82f;
 
             // 1. Thruster flame cones behind hull
-            if(ship.status != SpacecraftInstance.Status.STRANDED){
+            if(ship.status != SpacecraftInstance.Status.STRANDED && ship.status != SpacecraftInstance.Status.ORBITING){
                 Draw.blend(Blending.additive);
                 for(SpacecraftTileData td : bp.tiles){
                     Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
                     if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
-
-                    boolean rcs = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS;
-                    if(ship.status == SpacecraftInstance.Status.ORBITING && !rcs) continue;
-                    if(!firingMain && !firingBrake && !rcs) continue;
+                    if(!firingMain && !firingBrake) continue;
 
                     float cxTile = td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f;
                     float cyTile = td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f;
@@ -703,25 +702,19 @@ public class SpacecraftSpaceViewDialog{
                     float nx = shipCx + tmpVec.x;
                     float ny = shipCy + tmpVec.y;
 
-                    float plumeLen;
-                    if(rcs){
-                        float pulse = 0.5f + 0.5f * Mathf.sin(sceneTime * 11f + td.dx);
-                        plumeLen = tileStep * (firingBrake ? 1.1f : 0.65f) * pulse;
-                    }else{
-                        float mul = firingBrake ? 0.45f : 1.0f;
-                        plumeLen = tileStep * (1.8f + Mathf.sin(sceneTime * 28f + td.dx) * 0.35f) * mul;
-                    }
+                    float mul = firingBrake ? 0.45f : 1.0f;
+                    float plumeLen = tileStep * (1.8f + Mathf.sin(sceneTime * 28f + td.dx) * 0.35f) * mul;
 
                     tmpVec.set(0f, -plumeLen).rotate(angle);
                     float tipX = nx + tmpVec.x;
                     float tipY = ny + tmpVec.y;
 
-                    float hw = tileStep * (rcs ? 0.16f : 0.34f);
+                    float hw = tileStep * 0.34f;
                     tmpVec.set(hw, 0f).rotate(angle);
 
                     Color outer = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC
                         ? Color.valueOf("7fd8ff")
-                        : (rcs ? Color.lightGray : Pal.lightPyraFlame);
+                        : Pal.lightPyraFlame;
                     Draw.color(outer, 0.72f * parentAlpha);
                     Fill.tri(nx - tmpVec.x, ny - tmpVec.y, nx + tmpVec.x, ny + tmpVec.y, tipX, tipY);
 

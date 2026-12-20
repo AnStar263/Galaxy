@@ -8,21 +8,19 @@ import mindustry.world.*;
 import static mindustry.type.ItemStack.*;
 
 /**
- * Registry for all 12 DIY Spacecraft modules, dockyard, and landing beacon blocks.
+ * Registry for all 10 DIY Spacecraft modules, dockyard, rocket launch pad, and landing beacon blocks.
  */
 public class GalaxySpacecraftBlocks{
     public static Block
         spacecraftDockyard,
+        rocketLaunchPad,
         spacecraftLandingBeacon,
         spacecraftCommandT1,
         spacecraftCommandT2,
         spacecraftCommandT3,
         spacecraftHull,
         spacecraftHeatShield,
-        spacecraftFuelTank,
-        spacecraftCargoBay,
         spacecraftChemThruster,
-        spacecraftRcsThruster,
         spacecraftPsionicThruster;
 
     public static void load(){
@@ -37,6 +35,17 @@ public class GalaxySpacecraftBlocks{
                 Items.surgeAlloy, 40
             ));
             health = 1200;
+        }};
+
+        rocketLaunchPad = new SpacecraftLaunchPadBlock("rocket-launch-pad"){{
+            requirements(Category.effect, with(
+                Items.titanium, 150,
+                Items.silicon, 120,
+                Items.plastanium, 90,
+                Items.surgeAlloy, 50,
+                Items.metaglass, 60
+            ));
+            health = 1800;
         }};
 
         spacecraftLandingBeacon = new SpacecraftLandingBeaconBlock("spacecraft-landing-beacon"){{
@@ -90,32 +99,6 @@ public class GalaxySpacecraftBlocks{
             heatResist = 110f;
         }};
 
-        spacecraftFuelTank = new SpacecraftTankBlock("spacecraft-fuel-tank"){{
-            requirements(Category.effect, with(
-                Items.titanium, 45,
-                Items.metaglass, 35,
-                Items.plastanium, 25
-            ));
-            size = 2;
-            health = 620;
-            liquidCapacity = 600f;
-            dryMass = 5.0f;
-            heatResist = 35f;
-        }};
-
-        spacecraftCargoBay = new SpacecraftCargoBlock("spacecraft-cargo-bay"){{
-            requirements(Category.effect, with(
-                Items.titanium, 50,
-                Items.plastanium, 35,
-                Items.silicon, 30
-            ));
-            size = 2;
-            health = 680;
-            itemCapacity = 1200;
-            dryMass = 4.5f;
-            heatResist = 40f;
-        }};
-
         spacecraftChemThruster = new SpacecraftThrusterBlock("spacecraft-chem-thruster"){{
             requirements(Category.effect, with(
                 Items.titanium, 60,
@@ -130,22 +113,6 @@ public class GalaxySpacecraftBlocks{
             nozzleClearance = 3;
             dryMass = 7.0f;
             heatResist = 55f;
-        }};
-
-        spacecraftRcsThruster = new SpacecraftThrusterBlock("spacecraft-rcs-thruster"){{
-            requirements(Category.effect, with(
-                Items.titanium, 20,
-                Items.silicon, 20,
-                Items.metaglass, 12
-            ));
-            thrusterType = ThrusterType.RCS;
-            size = 1;
-            health = 280;
-            baseThrustKn = 120f;
-            torqueAssist = 650f;
-            nozzleClearance = 1;
-            dryMass = 2.0f;
-            heatResist = 30f;
         }};
 
         // ============================================================
@@ -199,10 +166,10 @@ public class GalaxySpacecraftBlocks{
         }};
 
         Block[] all = {
-            spacecraftDockyard, spacecraftLandingBeacon,
+            spacecraftDockyard, rocketLaunchPad, spacecraftLandingBeacon,
             spacecraftCommandT1, spacecraftCommandT2, spacecraftCommandT3,
-            spacecraftHull, spacecraftHeatShield, spacecraftFuelTank, spacecraftCargoBay,
-            spacecraftChemThruster, spacecraftRcsThruster, spacecraftPsionicThruster
+            spacecraftHull, spacecraftHeatShield,
+            spacecraftChemThruster, spacecraftPsionicThruster
         };
         for(Block b : all){
             b.shownPlanets.addAll(Planets.serpulo, Planets.erekir);

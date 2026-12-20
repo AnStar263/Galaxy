@@ -110,6 +110,8 @@ public class OrbitalMechanics{
             for(ObjectIntMap.Entry<String> e : td.items.entries()){
                 cargoM += Math.max(0, e.value) * 0.0018f;
             }
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(blk)) continue;
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
                 float amt = Math.max(0f, e.value);
                 if(amt <= 0.001f) continue;
@@ -135,7 +137,6 @@ public class OrbitalMechanics{
         float totalThrust = 0f;
         float weightedIsp = 0f;
         float cotWeightedSum = 0f;
-        float rcsAuth = 0f;
 
         for(SpacecraftTileData td : bp.tiles){
             Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
@@ -155,12 +156,6 @@ public class OrbitalMechanics{
                     effThrust = tb.baseThrustKn * atmoThrottle * td.healthFrac;
                     thrIsp = Mathf.lerp(1420f, 360f, Math.min(1f, atmoFactor));
                 }
-            }else if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.RCS){
-                rcsAuth += tb.torqueAssist * td.healthFrac;
-                if(fuelUnits > 0.01f){
-                    effThrust = tb.baseThrustKn * 0.9f * td.healthFrac;
-                    thrIsp = chemFuelUnits > 0.01f ? Math.max(460f, chemIsp * 0.9f) : 520f;
-                }
             }
 
             if(effThrust > 0f){
@@ -175,16 +170,13 @@ public class OrbitalMechanics{
         bp.wetMass = Math.max(1f, bp.dryMass + fuelM + cargoM);
         bp.totalFuelUnits = fuelUnits;
         bp.totalThrustKn = totalThrust;
-        bp.rcsAuthority = rcsAuth;
         bp.effectiveIsp = totalThrust > 0.01f ? (weightedIsp / totalThrust) : 0f;
 
         if(totalThrust > 0.01f){
             bp.cotX = cotWeightedSum / totalThrust;
             float rawOffset = Math.abs(bp.cotX - bp.comX);
             bp.rawTorqueOffset = rawOffset;
-            float compensation = (rcsAuth / Math.max(1f, totalThrust)) * 2.5f;
-            float effectiveOffset = Math.max(0f, rawOffset - compensation);
-            bp.torqueRatio = effectiveOffset / Math.max(1f, bp.width * 0.5f);
+            bp.torqueRatio = rawOffset / Math.max(1f, bp.width * 0.5f);
         }else{
             bp.cotX = bp.comX;
             bp.rawTorqueOffset = 0f;
@@ -402,6 +394,8 @@ public class OrbitalMechanics{
         if(dvBurned > bp.availableDeltaV + 0.001f){
             float deficitUnits = estimateFuelDeficitAt(bp, gRel, atmoFactor, dvBurned);
             for(SpacecraftTileData td : bp.tiles){
+                Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+                if(!SpacecraftAssembler.isLiquidStorageBlock(blk)) continue;
                 ObjectFloatMap<String> keep = new ObjectFloatMap<>();
                 for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
                     Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
@@ -424,6 +418,8 @@ public class OrbitalMechanics{
         float keepFrac = Mathf.clamp((float)(1.0 - (burnedFuelMass / bp.fuelMass)), 0f, 1f);
 
         for(SpacecraftTileData td : bp.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            if(!SpacecraftAssembler.isLiquidStorageBlock(blk)) continue;
             ObjectFloatMap<String> next = new ObjectFloatMap<>();
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
                 Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;

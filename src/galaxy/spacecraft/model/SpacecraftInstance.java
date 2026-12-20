@@ -41,13 +41,19 @@ public class SpacecraftInstance{
     public float ambushRemainingSec = 0f;
     public float ambushTotalSec = 25f;
     public float ambushSeverity = 1f;
-    public boolean ambushEvaded = false;
     public int ambushModulesLost = 0;
     public float ambushSimTickAccum = 0f;
     public int ambushTotalWaves = 2;
     public int ambushWavesSpawned = 0;
     public float ambushNextWaveSec = 0f;
+    /** Player-controlled main engine throttle in [0.0, 1.0]. 0 = engine cutoff & zero fuel burn. */
+    public float engineThrottle = 1.0f;
     public SpacecraftBlueprint design = new SpacecraftBlueprint();
+
+    public float effectiveThrottle(){
+        if(status == Status.STRANDED || status == Status.ORBITING) return 0f;
+        return Math.max(0f, Math.min(1f, engineThrottle));
+    }
 
     public float progress(){
         if(flightDurationSec <= 0.01f) return 1f;
@@ -55,7 +61,13 @@ public class SpacecraftInstance{
     }
 
     public float remainingSec(){
-        return Math.max(0f, flightDurationSec - flightElapsedSec);
+        float rem = Math.max(0f, flightDurationSec - flightElapsedSec);
+        if(status == Status.IN_TRANSIT || status == Status.RESCUE_IN_TRANSIT){
+            float thr = effectiveThrottle();
+            if(thr <= 0.005f) return -1f;
+            return rem / thr;
+        }
+        return rem;
     }
 
     public float fuelRatio(){
@@ -92,11 +104,11 @@ public class SpacecraftInstance{
         json.writeValue("arem", ambushRemainingSec);
         json.writeValue("atot", ambushTotalSec);
         json.writeValue("asev", ambushSeverity);
-        json.writeValue("aev", ambushEvaded);
         json.writeValue("alost", ambushModulesLost);
         json.writeValue("atw", ambushTotalWaves);
         json.writeValue("aws", ambushWavesSpawned);
         json.writeValue("anw", ambushNextWaveSec);
+        json.writeValue("thr", engineThrottle);
         design.writeJson(json, "bp");
         json.writeObjectEnd();
     }
@@ -148,11 +160,12 @@ public class SpacecraftInstance{
         s.ambushRemainingSec = val.getFloat("arem", 0f);
         s.ambushTotalSec = Math.max(1f, val.getFloat("atot", 25f));
         s.ambushSeverity = Math.max(0.25f, val.getFloat("asev", 1f));
-        s.ambushEvaded = val.getBoolean("aev", false);
+        // Note: legacy "aev" (ambushEvaded) is intentionally ignored for backward save compatibility
         s.ambushModulesLost = Math.max(0, val.getInt("alost", 0));
         s.ambushTotalWaves = Math.max(1, val.getInt("atw", 2));
         s.ambushWavesSpawned = Math.max(0, val.getInt("aws", 0));
         s.ambushNextWaveSec = Math.max(0f, val.getFloat("anw", 0f));
+        s.engineThrottle = Math.max(0f, Math.min(1f, val.getFloat("thr", 1.0f)));
         return s;
     }
 }

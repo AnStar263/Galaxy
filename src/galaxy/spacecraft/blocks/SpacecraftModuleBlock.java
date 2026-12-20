@@ -6,12 +6,12 @@ import mindustry.world.*;
 import mindustry.world.meta.*;
 
 /**
- * Base class for all DIY spacecraft structural, command, tank, cargo, heat-shield, and thruster blocks.
+ * Base class for all DIY spacecraft structural, command, heat-shield, and thruster blocks.
  * Dockyards scan connected SpacecraftModuleBlocks and compute spacecraft mass, aerodynamics, and balance.
  */
 public class SpacecraftModuleBlock extends Block{
     public enum ModuleCategory{
-        COMMAND, HULL, HEAT_SHIELD, TANK, CARGO, THRUSTER
+        COMMAND, HULL, HEAT_SHIELD, THRUSTER
     }
 
     /** Custom stat for spacecraft dry mass. */
