@@ -27,8 +27,8 @@ import mindustry.world.*;
 public class SpacecraftAssemblyEffect{
     private static final float T_TETHER = 0.65f;
     private static final float T_GLOW = 0.80f;
-    private static final float T_LIFT = 0.75f;
-    private static final float T_SHRINK = 0.90f;
+    private static final float T_LIFT = 0.85f;
+    private static final float T_SHRINK = 1.00f;
     private static final float T_REVEAL = 1.05f;
     private static final float LIFT_Z = 26f;
 
@@ -291,26 +291,24 @@ public class SpacecraftAssemblyEffect{
             float x1 = Mathf.lerp(x0, a.shipCornersX[k], reachFrac);
             float y1 = Mathf.lerp(y0, a.shipCornersY[k], reachFrac);
 
-            Draw.color(GLOW_TETHER, 0.72f * alpha);
-            Lines.stroke(3.2f);
-            Lines.line(x0, y0, x1, y1);
+            Draw.color(GLOW_TETHER, 0.48f * alpha);
+            Lines.stroke(1.0f);
+            Lines.line(x0, y0, x1, y1, false);
 
             Draw.color(GLOW_WHITE, 0.95f * alpha);
-            Lines.stroke(1.3f);
-            Lines.line(x0, y0, x1, y1);
-
-            // Glowing anchor spark at beam origin & advancing tip
-            Draw.color(GLOW_TETHER, 0.85f * alpha);
-            Fill.circle(x0, y0, 2.2f);
-            Draw.color(GLOW_WHITE, alpha);
-            Fill.circle(x1, y1, 2.4f);
+            Lines.stroke(0.45f);
+            Lines.line(x0, y0, x1, y1, false);
 
             if(ripple){
-                float p = (Time.time * 0.045f + k * 0.25f) % 1f;
-                float px = Mathf.lerp(x0, x1, p);
-                float py = Mathf.lerp(y0, y1, p);
+                float p0 = (Time.time * 0.045f + k * 0.25f) % 1f;
+                float p1 = Math.min(1f, p0 + 0.14f);
                 Draw.color(GLOW_WHITE, alpha);
-                Fill.circle(px, py, 2.1f);
+                Lines.stroke(0.65f);
+                Lines.line(
+                    Mathf.lerp(x0, x1, p0), Mathf.lerp(y0, y1, p0),
+                    Mathf.lerp(x0, x1, p1), Mathf.lerp(y0, y1, p1),
+                    false
+                );
             }
         }
 
@@ -322,7 +320,7 @@ public class SpacecraftAssemblyEffect{
         Draw.z(Layer.effect + 0.1f);
         Draw.blend(Blending.additive);
         Draw.color(GLOW_TETHER, 0.75f * alpha);
-        Lines.stroke(1.8f);
+        Lines.stroke(0.9f);
         Lines.rect(a.shipX0, a.shipY0, a.shipW, a.shipH);
         Draw.blend();
         Draw.color();
@@ -409,7 +407,7 @@ public class SpacecraftAssemblyEffect{
             shipCornersX[3] = shipX0;         shipCornersY[3] = shipY0 + shipH;
 
             float dst = Mathf.dst(shipCx, shipCy, padX, padY);
-            this.tMove = Mathf.clamp(0.75f + dst / 320f, 0.85f, 1.65f);
+            this.tMove = Mathf.clamp(1.65f + dst / 180f, 1.85f, 3.20f);
             this.tTetherEnd = T_TETHER;
             this.tGlowEnd = tTetherEnd + T_GLOW;
             this.tLiftEnd = tGlowEnd + T_LIFT;

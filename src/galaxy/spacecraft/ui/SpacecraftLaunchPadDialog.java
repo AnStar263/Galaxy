@@ -32,6 +32,7 @@ public class SpacecraftLaunchPadDialog{
         Planet[] selectedPlanet = {defaultTargetPlanet(fromPlanet)};
         Sector[] selectedSector = {defaultTargetSector(selectedPlanet[0])};
         SpacecraftInstance[] rescueTarget = {null};
+        boolean[] boardWithPlayer = {false};
         String[] shipName = {
             pad.loadedShipName != null && !pad.loadedShipName.isEmpty()
                 ? pad.loadedShipName
@@ -92,11 +93,12 @@ public class SpacecraftLaunchPadDialog{
             // Case 2: Loaded upright spacecraft ready for route planning & ignition
             SpacecraftBlueprint bp = pad.loadedShip;
             Planet destPlanet = selectedPlanet[0];
+            boolean isRescue = rescueTarget[0] != null && rescueTarget[0].status == SpacecraftInstance.Status.STRANDED;
             if(rescueTarget[0] != null){
                 Planet rp = Vars.content.planet(rescueTarget[0].destPlanetName);
                 if(rp != null) destPlanet = rp;
             }
-            OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, destPlanet);
+            OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, destPlanet, isRescue);
 
             body.table(Tex.pane, top -> {
                 top.margin(10f).left();
@@ -148,6 +150,9 @@ public class SpacecraftLaunchPadDialog{
                 for(String warn : bp.warnings){
                     top.add("[accent]* " + warn).wrap().left().padTop(3f).row();
                 }
+                if(!route.interplanetaryOk){
+                    top.add("[scarlet]! " + route.blockReason).wrap().left().padTop(3f).row();
+                }
                 if(!route.navRangeOk){
                     top.add("[scarlet]! " + tr("galaxy.space.err.nav", "Higher Command Tier required for this planet!")).wrap().left().padTop(3f).row();
                 }
@@ -164,10 +169,12 @@ public class SpacecraftLaunchPadDialog{
                 mid.margin(10f).left();
                 mid.add("[accent]" + tr("galaxy.space.ui.dest-select", "Destination Planet & Landing Zone")).left().row();
 
+                boolean[] anyDestPlanet = {false};
                 mid.table(plRow -> {
                     plRow.left().defaults().height(34f).pad(3f);
                     for(Planet p : Vars.content.planets()){
-                        if(!p.accessible || p.sectors == null || p.sectors.isEmpty()) continue;
+                        if(p == fromPlanet || !p.accessible || p.sectors == null || p.sectors.isEmpty()) continue;
+                        anyDestPlanet[0] = true;
                         String pn = p.localizedName != null ? p.localizedName : p.name;
                         boolean sel = selectedPlanet[0] == p && rescueTarget[0] == null;
                         plRow.button(sel ? "[accent]" + pn : pn, Styles.togglet, () -> {
@@ -178,6 +185,9 @@ public class SpacecraftLaunchPadDialog{
                         }).checked(sel).minWidth(100f);
                     }
                 }).left().padTop(4f).row();
+                if(!anyDestPlanet[0] && rescueTarget[0] == null){
+                    mid.add("[scarlet]" + tr("galaxy.space.err.same-planet", "Same-planet flights are disabled; select another planet.")).wrap().left().padTop(4f).row();
+                }
 
                 if(selectedPlanet[0] != null && rescueTarget[0] == null){
                     Seq<Sector> cand = collectCandidateSectors(selectedPlanet[0]);
@@ -213,6 +223,24 @@ public class SpacecraftLaunchPadDialog{
                         }
                     }).left().padTop(4f).row();
                 }
+
+                if(campaignMode){
+                    boolean canBoard = SpacecraftFleetSystem.canBoardOnCurrentPlanet();
+                    if(!canBoard){
+                        boardWithPlayer[0] = false;
+                        mid.add("[lightgray]* " + tr("galaxy.space.pad.remote-unmanned",
+                            "Remote Oversight Mode: your mech is not on this planet; only unmanned launches are available here."))
+                            .wrap().left().padTop(8f).row();
+                    }else{
+                        String boardLbl = boardWithPlayer[0]
+                            ? "[sky]" + tr("galaxy.space.pad.board-selected", "Boarding: Your mech will ride this spacecraft to the destination")
+                            : tr("galaxy.space.pad.board-toggle", "Board Spacecraft (Bring Your Mech)");
+                        mid.button(boardLbl, Icon.units, Styles.togglet, () -> {
+                            boardWithPlayer[0] = !boardWithPlayer[0];
+                            refresh[0].run();
+                        }).checked(boardWithPlayer[0]).height(38f).minWidth(290f).left().padTop(8f).row();
+                    }
+                }
             }).growX().padTop(8f).row();
 
             // Launch & Unmount Action Buttons
@@ -233,14 +261,14 @@ public class SpacecraftLaunchPadDialog{
                             ? tr("galaxy.space.btn.launch-rescue", "Launch Rescue")
                             : tr("galaxy.space.btn.launch", "Launch Spacecraft");
                         acts.button(btnTxt, Icon.upOpen, () -> {
-                            SpacecraftInstance launched = SpacecraftFleetSystem.launchFromPad(pad, shipName[0], launchTarget, false, rescueTarget[0]);
+                            SpacecraftInstance launched = SpacecraftFleetSystem.launchFromPad(pad, shipName[0], launchTarget, false, rescueTarget[0], boardWithPlayer[0]);
                             dialog.hide();
                             showLaunchToast(launched);
                         }).width(210f);
                     }else if(route.canForceLaunch() && launchTarget != null){
                         acts.button("[scarlet]" + tr("galaxy.space.btn.force-launch", "Emergency Force Launch"), Icon.warning, () -> {
                             Vars.ui.showConfirm(tr("galaxy.space.confirm.force", "Risky launch! Insufficient fuel will strand the ship in deep space; missing heat shields will burn modules on reentry. Proceed?"), () -> {
-                                SpacecraftInstance launched = SpacecraftFleetSystem.launchFromPad(pad, shipName[0], launchTarget, true, rescueTarget[0]);
+                                SpacecraftInstance launched = SpacecraftFleetSystem.launchFromPad(pad, shipName[0], launchTarget, true, rescueTarget[0], boardWithPlayer[0]);
                                 dialog.hide();
                                 showLaunchToast(launched);
                             });
@@ -256,14 +284,8 @@ public class SpacecraftLaunchPadDialog{
                 }
 
                 acts.button(tr("galaxy.space.btn.unmount-pad", "Unload to Ground"), Icon.downOpen, () -> {
-                    if(SpacecraftFleetSystem.unmountShipFromPad(pad)){
-                        dialog.hide();
-                        if(Vars.ui != null && Vars.ui.hudfrag != null){
-                            Vars.ui.hudfrag.showToast(Icon.downOpen, tr("galaxy.space.msg.unmounted", "Spacecraft unloaded onto nearby open ground."));
-                        }
-                    }else{
-                        Vars.ui.showInfo(tr("galaxy.space.err.unmount-no-space", "No clear space around the launch pad to unload this spacecraft."));
-                    }
+                    dialog.hide();
+                    SpacecraftLandingController.startManualPadUnload(pad);
                 }).width(170f);
             }).left().row();
         };
@@ -274,12 +296,18 @@ public class SpacecraftLaunchPadDialog{
     }
 
     private static Planet defaultTargetPlanet(Planet current){
+        Planet firstOther = null;
         for(Planet p : Vars.content.planets()){
-            if(p.accessible && p != current && p.sectors != null && !p.sectors.isEmpty()){
+            if(p != current && p.accessible && p.sectors != null && !p.sectors.isEmpty()){
                 if(p == galaxy.content.GalaxyPlanets.moon) return p;
+                if(firstOther == null) firstOther = p;
             }
         }
-        return current != null ? current : mindustry.content.Planets.serpulo;
+        if(current != mindustry.content.Planets.serpulo && mindustry.content.Planets.serpulo.accessible
+            && mindustry.content.Planets.serpulo.sectors != null && !mindustry.content.Planets.serpulo.sectors.isEmpty()){
+            return mindustry.content.Planets.serpulo;
+        }
+        return firstOther;
     }
 
     private static Sector defaultTargetSector(Planet p){
@@ -304,9 +332,10 @@ public class SpacecraftLaunchPadDialog{
 
     private static void showLaunchToast(SpacecraftInstance launched){
         if(launched == null || Vars.ui == null || Vars.ui.hudfrag == null) return;
-        String msg = Core.bundle != null && Core.bundle.has("galaxy.space.msg.launched")
-            ? Core.bundle.format("galaxy.space.msg.launched", launched.name)
-            : launched.name + " launched!";
+        String msg = launched.carriesPlayer
+            ? trFmt("galaxy.space.msg.launched-manned",
+                "Boarded {0} and lifted off! Your mech will deploy upon landing.", launched.name)
+            : trFmt("galaxy.space.msg.launched", "{0} launched!", launched.name);
         Vars.ui.hudfrag.showToast(Icon.upOpen, msg);
     }
 

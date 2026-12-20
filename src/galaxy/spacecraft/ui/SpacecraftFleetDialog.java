@@ -56,6 +56,26 @@ public class SpacecraftFleetDialog{
                 wavesTable.row();
                 wavesTable.collapser(pill, true, () -> SpacecraftFleetSystem.isCampaignActive() && Vars.ui.hudfrag.shown)
                     .fillX().left().padTop(4f);
+
+                Table remotePill = new Table();
+                remotePill.button("", Icon.eye, Styles.clearTogglet, SpacecraftFleetDialog::show)
+                    .update(b -> {
+                        SpacecraftInstance aboard = SpacecraftFleetSystem.getPlayerAboardShip();
+                        if(aboard != null){
+                            b.setText("[sky]" + trFmt("galaxy.space.hud.remote-ship",
+                                "Remote Oversight · Mech aboard {0}", aboard.name));
+                        }else{
+                            String locName = SpacecraftFleetSystem.planetDisplayName(SpacecraftFleetSystem.getPlayerLocationPlanet());
+                            b.setText("[accent]" + trFmt("galaxy.space.hud.remote-planet",
+                                "Remote Oversight · Mech at {0}", locName));
+                        }
+                    })
+                    .tooltip(tr("galaxy.space.hud.remote-tooltip",
+                        "Your mech is not on this planet. Board a spacecraft to travel here with your mech."))
+                    .height(32f).growX().left();
+                wavesTable.row();
+                wavesTable.collapser(remotePill, true, () -> SpacecraftFleetSystem.isRemoteOversightActive() && Vars.ui.hudfrag.shown)
+                    .fillX().left().padTop(3f);
             }
         });
     }
@@ -82,7 +102,10 @@ public class SpacecraftFleetDialog{
                         card.margin(10f).left();
                         card.table(hdr -> {
                             hdr.left();
-                            hdr.add("[accent]" + ship.name + "[]  [lightgray](" + ship.id + ")").left().growX();
+                            String aboardBadge = ship.carriesPlayer
+                                ? "  [sky][" + tr("galaxy.space.badge.mech-aboard", "MECH ABOARD") + "][]"
+                                : "";
+                            hdr.add("[accent]" + ship.name + "[]  [lightgray](" + ship.id + ")" + aboardBadge).left().growX();
                             hdr.add(statusBadge(ship)).right();
                         }).growX().row();
 
@@ -167,7 +190,11 @@ public class SpacecraftFleetDialog{
                             }
 
                             btns.button(tr("galaxy.space.btn.abandon", "Scrap"), Icon.trash, () -> {
-                                Vars.ui.showConfirm(tr("galaxy.space.confirm.abandon", "Confirm abandoning/scrapping this spacecraft?"), () -> {
+                                String confirmMsg = ship.carriesPlayer
+                                    ? tr("galaxy.space.confirm.abandon-manned",
+                                        "Your mech is aboard this spacecraft! Scrapping will trigger the emergency escape pod and return your mech to its origin planet. Proceed?")
+                                    : tr("galaxy.space.confirm.abandon", "Confirm abandoning/scrapping this spacecraft?");
+                                Vars.ui.showConfirm(confirmMsg, () -> {
                                     SpacecraftFleetSystem.abandonShip(ship);
                                     rebuildRef[0].run();
                                 });
@@ -210,5 +237,16 @@ public class SpacecraftFleetDialog{
 
     private static String tr(String key, String fallback){
         return Core.bundle != null && Core.bundle.has(key) ? Core.bundle.get(key) : fallback;
+    }
+
+    private static String trFmt(String key, String fallback, Object... args){
+        if(Core.bundle != null && Core.bundle.has(key)){
+            return Core.bundle.format(key, args);
+        }
+        String s = fallback;
+        for(int i = 0; i < args.length; i++){
+            s = s.replace("{" + i + "}", String.valueOf(args[i]));
+        }
+        return s;
     }
 }

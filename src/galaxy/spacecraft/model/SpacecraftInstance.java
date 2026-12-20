@@ -48,6 +48,8 @@ public class SpacecraftInstance{
     public float ambushNextWaveSec = 0f;
     /** Player-controlled main engine throttle in [0.0, 1.0]. 0 = engine cutoff & zero fuel burn. */
     public float engineThrottle = 1.0f;
+    /** True if the player's physical mech is riding aboard this spacecraft. */
+    public boolean carriesPlayer = false;
     public SpacecraftBlueprint design = new SpacecraftBlueprint();
 
     public float effectiveThrottle(){
@@ -109,6 +111,7 @@ public class SpacecraftInstance{
         json.writeValue("aws", ambushWavesSpawned);
         json.writeValue("anw", ambushNextWaveSec);
         json.writeValue("thr", engineThrottle);
+        json.writeValue("cp", carriesPlayer);
         design.writeJson(json, "bp");
         json.writeObjectEnd();
     }
@@ -166,6 +169,7 @@ public class SpacecraftInstance{
         s.ambushWavesSpawned = Math.max(0, val.getInt("aws", 0));
         s.ambushNextWaveSec = Math.max(0f, val.getFloat("anw", 0f));
         s.engineThrottle = Math.max(0f, Math.min(1f, val.getFloat("thr", 1.0f)));
+        s.carriesPlayer = val.getBoolean("cp", false);
         return s;
     }
 }

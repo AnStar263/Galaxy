@@ -178,6 +178,14 @@ public final class GalaxyDevTools{
                             Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.reset-taiyin-tech.done", count));
                         });
                     }).width(320f).height(50f).padTop(6f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.dev.recall-mech", "Recall Mech to Current Planet"), Icon.units, () -> {
+                        Planet target = (Vars.state != null && Vars.state.isCampaign() && Vars.state.getPlanet() != null)
+                            ? Vars.state.getPlanet() : Planets.serpulo;
+                        SpacecraftFleetSystem.setPlayerPlanet(target);
+                        Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.recall-mech.done",
+                            SpacecraftFleetSystem.planetDisplayName(target)));
+                    }).width(320f).height(50f).padTop(6f).row();
                 }).left().padTop(4f).row();
             }
         });
@@ -342,6 +350,9 @@ public final class GalaxyDevTools{
             count++;
         }
 
+        if(moon.name.equals(SpacecraftFleetSystem.getPlayerLocationPlanetName())){
+            SpacecraftFleetSystem.setPlayerPlanet(Planets.serpulo);
+        }
         if(Core.settings != null){
             Core.settings.forceSave();
         }

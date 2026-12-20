@@ -7,6 +7,9 @@ import arc.struct.*;
 import arc.util.*;
 import galaxy.spacecraft.blocks.*;
 import galaxy.spacecraft.model.*;
+import galaxy.world.blocks.defense.*;
+import galaxy.world.blocks.distribution.*;
+import galaxy.world.blocks.liquid.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.type.*;
@@ -14,7 +17,10 @@ import mindustry.world.*;
 import mindustry.world.blocks.campaign.*;
 import mindustry.world.blocks.defense.*;
 import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.blocks.distribution.*;
+import mindustry.world.blocks.heat.*;
 import mindustry.world.blocks.liquid.*;
+import mindustry.world.blocks.logic.*;
 import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.storage.*;
@@ -51,31 +57,45 @@ public class SpacecraftAssembler{
         return b instanceof StorageBlock && b.itemCapacity > 0;
     }
 
-    /** True for defense, power, support, and storage blocks players can DIY-mount onto a ship hull. */
+    /** True for defense, power, support, utility, logic, and storage blocks players can DIY-mount onto a ship hull. */
     public static boolean isMountableDefenseOrPower(@Nullable Block b){
         if(b == null || !b.hasBuilding() || b.privileged) return false;
         if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLaunchPadBlock
             || b instanceof SpacecraftLandingBeaconBlock
             || b instanceof SpacecraftModuleBlock || b instanceof CoreBlock
-            || b instanceof LaunchPad || b instanceof LandingPad
-            || b instanceof Drill || b instanceof Pump
-            || b instanceof UnitFactory || b instanceof Reconstructor){
+            || b instanceof LaunchPad || b instanceof LandingPad || b instanceof Accelerator
+            || b instanceof Drill || b instanceof BeamDrill || b instanceof Pump || b instanceof WallCrafter
+            || b instanceof UnitBlock || b instanceof UnitAssemblerModule
+            || b instanceof GenericCrafter || b instanceof Separator){
             return false;
         }
-        return b instanceof Turret
+        return b instanceof BaseTurret
             || b instanceof Wall
             || b instanceof PowerBlock
+            || b instanceof PowerDiode
+            || b instanceof LightBlock
             || b instanceof MendProjector
             || b instanceof ForceProjector
             || b instanceof OverdriveProjector
             || b instanceof RegenProjector
             || b instanceof Radar
-            || b instanceof BuildTurret
+            || b instanceof ShockMine
+            || b instanceof ShockwaveTower
+            || b instanceof RepairTurret
+            || b instanceof RepairTower
+            || b instanceof PsionicWallUpgrader
+            || b instanceof LiquidDistributionTower
+            || b instanceof LogicBlock
+            || b instanceof LogicDisplay
+            || b instanceof MemoryBlock
+            || b instanceof MessageBlock
+            || b instanceof SwitchBlock
+            || b instanceof CanvasBlock
             || isItemStorageBlock(b)
             || isLiquidStorageBlock(b);
     }
 
-    /** True for logistics blocks allowed ONLY when enclosed strictly inside the hull bounding box. */
+    /** True for logistics, heat, and disposal blocks allowed ONLY when enclosed strictly inside the hull bounding box. */
     public static boolean isInternalLogisticsBlock(@Nullable Block b){
         if(b == null || !b.hasBuilding() || b.privileged) return false;
         if(b instanceof SpacecraftDockyardBlock || b instanceof SpacecraftLaunchPadBlock
@@ -85,7 +105,13 @@ public class SpacecraftAssembler{
             return false;
         }
         return b instanceof Unloader
+            || b instanceof DirectionalUnloader
             || b instanceof LiquidRouter
+            || b instanceof HeatConductor
+            || b instanceof UndirectedHeatBlock
+            || b instanceof PowerDiode
+            || b instanceof Incinerator
+            || b instanceof ItemIncinerator
             || b.group == BlockGroup.transportation
             || b.group == BlockGroup.liquids;
     }
@@ -316,6 +342,15 @@ public class SpacecraftAssembler{
             if(b.config() instanceof Item ci){
                 td.configItem = ci.name;
             }
+            if(b instanceof PowerNode.PowerNodeBuild pnb && pnb.power != null){
+                for(int li = 0; li < pnb.power.links.size; li++){
+                    Building target = Vars.world.build(pnb.power.links.get(li));
+                    if(target != null && found.contains(target)){
+                        td.powerLinks.add(target.tileX() - b.tileX());
+                        td.powerLinks.add(target.tileY() - b.tileY());
+                    }
+                }
+            }
 
             float tileCargoMass = (b instanceof ItemTurret.ItemTurretBuild)
                 ? td.totalItems() * 0.0005f
@@ -337,12 +372,12 @@ public class SpacecraftAssembler{
                     blockDryMass = area * 1.15f;
                     blockHeatResist = area * 9.5f;
                 }else{
-                    blockDryMass = area * (b.block instanceof Turret ? 2.4f : (b.block instanceof Wall ? 1.8f : 1.4f));
+                    blockDryMass = area * (b.block instanceof BaseTurret ? 2.4f : (b.block instanceof Wall ? 1.8f : 1.4f));
                     blockHeatResist = b.block instanceof Wall ? Math.min(45f, b.block.health / 30f) : 12f;
                 }
             }
 
-            if(b.block instanceof Turret){
+            if(b.block instanceof BaseTurret){
                 bp.turretCount++;
                 boolean hasAmmoOrPower = !(b instanceof ItemTurret.ItemTurretBuild itb) || itb.totalAmmo > 0;
                 bp.defenseRating += b.block.size * b.block.size * (hasAmmoOrPower ? 18f : 6f);
@@ -350,6 +385,9 @@ public class SpacecraftAssembler{
                 bp.defenseRating += Math.min(18f, b.block.health / 160f);
             }else if(b.block instanceof MendProjector || b.block instanceof ForceProjector || b.block instanceof RegenProjector){
                 bp.defenseRating += 15f;
+            }else if(b.block instanceof ShockwaveTower || b.block instanceof RepairTower
+                || b.block instanceof RepairTurret || b.block instanceof PsionicWallUpgrader){
+                bp.defenseRating += 12f;
             }
 
             drySum += blockDryMass;

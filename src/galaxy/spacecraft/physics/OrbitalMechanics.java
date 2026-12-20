@@ -1,5 +1,6 @@
 package galaxy.spacecraft.physics;
 
+import arc.*;
 import arc.math.*;
 import arc.struct.*;
 import arc.util.*;
@@ -54,6 +55,7 @@ public class OrbitalMechanics{
         public float routeCaptureRatio;
         public float ambushRisk;
 
+        public boolean interplanetaryOk = true;
         public boolean navRangeOk;
         public boolean twrOk;
         public boolean dvOk;
@@ -62,12 +64,12 @@ public class OrbitalMechanics{
         public String blockReason = "";
 
         public boolean isReadyForSafeLaunch(){
-            return navRangeOk && twrOk && torqueOk && dvOk && heatOk;
+            return interplanetaryOk && navRangeOk && twrOk && torqueOk && dvOk && heatOk;
         }
 
         /** Even if delta-v or heat shield is insufficient, strong-arm emergency launch is allowed if TWR/nav/torque pass! */
         public boolean canForceLaunch(){
-            return navRangeOk && twrOk && torqueOk;
+            return interplanetaryOk && navRangeOk && twrOk && torqueOk;
         }
     }
 
@@ -196,8 +198,14 @@ public class OrbitalMechanics{
 
     /** Analyzes route delta-v, duration, torque stability, and atmospheric reentry heating from A -> B. */
     public static RouteAnalysis analyzeRoute(SpacecraftBlueprint bp, Planet fromPlanet, Planet toPlanet){
+        return analyzeRoute(bp, fromPlanet, toPlanet, false);
+    }
+
+    /** Analyzes route delta-v, duration, torque stability, and atmospheric reentry heating from A -> B. */
+    public static RouteAnalysis analyzeRoute(SpacecraftBlueprint bp, Planet fromPlanet, Planet toPlanet, boolean isRescue){
         computeBlueprintKinematics(bp, fromPlanet);
         RouteAnalysis r = new RouteAnalysis();
+        r.interplanetaryOk = isRescue || (fromPlanet != null && toPlanet != null && fromPlanet != toPlanet);
 
         float gFrom = PlanetaryGravitySystem.getGravity(fromPlanet);
         double pFrom = PlanetaryAtmosphereSystem.getPressureAtm(fromPlanet);
@@ -207,9 +215,13 @@ public class OrbitalMechanics{
         float atmoFrom = Mathf.clamp((float)Math.min(2.0, pFrom), 0f, 2f);
         r.ascentDv = gFrom * 1500f + atmoFrom * 500f;
 
-        if(fromPlanet == toPlanet){
-            r.transferDv = 350f;
-            r.flightTimeSec = 120f;
+        if(!r.interplanetaryOk){
+            r.transferDv = 0f;
+            r.flightTimeSec = 0f;
+            r.requiredNavTier = 1;
+        }else if(fromPlanet == toPlanet){
+            r.transferDv = 800f;
+            r.flightTimeSec = 150f;
             r.requiredNavTier = 1;
         }else if(fromPlanet != null && toPlanet != null && (fromPlanet.parent == toPlanet || toPlanet.parent == fromPlanet)){
             r.transferDv = 800f;
@@ -261,6 +273,10 @@ public class OrbitalMechanics{
 
         if(!bp.isValidDesign()){
             r.blockReason = bp.errors.size > 0 ? bp.errors.first() : "Invalid design";
+        }else if(!r.interplanetaryOk){
+            r.blockReason = Core.bundle != null && Core.bundle.has("galaxy.space.err.same-planet")
+                ? Core.bundle.get("galaxy.space.err.same-planet")
+                : "Same-planet flights are disabled; select another planet";
         }else if(!r.navRangeOk){
             r.blockReason = "Nav tier T" + r.requiredNavTier + " required";
         }else if(!r.twrOk){

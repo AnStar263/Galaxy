@@ -15,6 +15,7 @@ public class SpacecraftTileData{
     public float healthFrac = 1f;
     public float powerStored = 0f;
     public String configItem = "";
+    public final IntSeq powerLinks = new IntSeq();
     public final ObjectIntMap<String> items = new ObjectIntMap<>();
     public final ObjectFloatMap<String> liquids = new ObjectFloatMap<>();
 
@@ -48,6 +49,7 @@ public class SpacecraftTileData{
         SpacecraftTileData c = new SpacecraftTileData(dx, dy, blockName, rotation, healthFrac);
         c.powerStored = powerStored;
         c.configItem = configItem != null ? configItem : "";
+        c.powerLinks.addAll(powerLinks);
         for(ObjectIntMap.Entry<String> e : items.entries()){
             c.items.put(e.key, e.value);
         }
@@ -69,6 +71,13 @@ public class SpacecraftTileData{
         }
         if(configItem != null && !configItem.isEmpty()){
             json.writeValue("ci", configItem);
+        }
+        if(powerLinks.size >= 2){
+            json.writeArrayStart("pl");
+            for(int i = 0; i < powerLinks.size; i++){
+                json.writeValue(powerLinks.get(i));
+            }
+            json.writeArrayEnd();
         }
         if(items.size > 0){
             json.writeObjectStart("it");
@@ -97,6 +106,12 @@ public class SpacecraftTileData{
         d.healthFrac = Math.max(0.05f, Math.min(1f, val.getFloat("hp", 1f)));
         d.powerStored = Math.max(0f, Math.min(1f, val.getFloat("pw", 0f)));
         d.configItem = val.getString("ci", "");
+        JsonValue pl = val.get("pl");
+        if(pl != null){
+            for(JsonValue c = pl.child; c != null; c = c.next){
+                d.powerLinks.add(c.asInt());
+            }
+        }
         JsonValue it = val.get("it");
         if(it != null){
             for(JsonValue c = it.child; c != null; c = c.next){

@@ -56,9 +56,6 @@ public class SpacecraftSpaceSceneSystem{
     private static final Color[] PSIONIC_PLUME_COLORS = {
         Color.valueOf("4db8ff55"), Color.valueOf("66d4ffaa"), Color.valueOf("b3ecff"), Color.white
     };
-    private static final Color[] BRAKE_PLUME_COLORS = {
-        Color.valueOf("9ad8ff44"), Color.valueOf("b8e6ff99"), Color.valueOf("e6f7ff"), Color.white
-    };
 
     private static boolean initialized = false;
     private static boolean inSpaceScene = false;
@@ -112,11 +109,14 @@ public class SpacecraftSpaceSceneSystem{
     private static final EngineSoundChannel chemLoop = new EngineSoundChannel(() -> Sounds.loopThruster);
     private static final EngineSoundChannel chemRumbleLoop = new EngineSoundChannel(() -> Sounds.loopCombustion);
     private static final EngineSoundChannel psionicLoop = new EngineSoundChannel(() -> Sounds.loopFlux);
-    private static final EngineSoundChannel brakeLoop = new EngineSoundChannel(() -> Sounds.loopHover);
+
+    // Cached interior deck floor mask drawn above space vacuum fill (Layer.block - 0.25f)
+    private static @Nullable boolean[][] activeDeckMask = null;
 
     // HUD throttle slider sync state
     private static @Nullable Slider throttleSlider = null;
     private static boolean syncingSlider = false;
+    private static final ObjectFloatMap<SpacecraftTileData> lastSyncedFuel = new ObjectFloatMap<>();
 
     /** Computes engine audio volume multiplier in [0.10, 1.0] from camera zoom scale (farthest zoom-out = quietest). */
     public static float computeZoomVolumeFactor(float curScale, float minScale, float maxScale){
@@ -186,7 +186,6 @@ public class SpacecraftSpaceSceneSystem{
         chemLoop.stop();
         chemRumbleLoop.stop();
         psionicLoop.stop();
-        brakeLoop.stop();
     }
 
     public static void init(){
@@ -218,9 +217,15 @@ public class SpacecraftSpaceSceneSystem{
                 activeShip = null;
                 ambushWaveSpawned = false;
                 activeRaiders.clear();
+                activeDeckMask = null;
+                lastSyncedFuel.clear();
             }
         });
-        Events.on(ResetEvent.class, e -> stopEngineAudio());
+        Events.on(ResetEvent.class, e -> {
+            stopEngineAudio();
+            activeDeckMask = null;
+            lastSyncedFuel.clear();
+        });
 
         Events.on(ClientLoadEvent.class, e -> installHud());
 
@@ -290,6 +295,8 @@ public class SpacecraftSpaceSceneSystem{
         despawnRaiders();
         inSpaceScene = false;
         activeShip = null;
+        activeDeckMask = null;
+        lastSyncedFuel.clear();
 
         if(returnSector != null && Vars.control != null){
             Sector sec = returnSector;
@@ -356,7 +363,82 @@ public class SpacecraftSpaceSceneSystem{
         return rules;
     }
 
-    /** Populates a space grid with transparent Blocks.empty and places every spacecraft module entity at (ox, oy). */
+    /**
+     * Computes which local tiles in [0..w-1, 0..h-1] should receive metallic deck flooring
+     * inside the Space Scene: fills all enclosed interior holes (making multiply-connected hulls
+     * simply connected) and backs strictly interior non-thruster tiles, while keeping outer edges,
+     * open exterior notches, and thrusters on Blocks.empty so zero floor bleeds outside the hull.
+     */
+    public static @Nullable boolean[][] computeEnclosedDeckMask(@Nullable SpacecraftBlueprint bp){
+        if(bp == null || bp.width <= 0 || bp.height <= 0 || bp.tiles.isEmpty()) return null;
+        int w = bp.width;
+        int h = bp.height;
+        boolean[][] occupied = new boolean[w][h];
+        boolean[][] thruster = new boolean[w][h];
+
+        for(SpacecraftTileData td : bp.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            int size = blk != null ? blk.size : 1;
+            int off = blk != null ? blk.sizeOffset : 0;
+            boolean isThr = blk instanceof SpacecraftThrusterBlock;
+            int x0 = Math.max(0, td.dx + off);
+            int y0 = Math.max(0, td.dy + off);
+            int x1 = Math.min(w - 1, td.dx + off + size - 1);
+            int y1 = Math.min(h - 1, td.dy + off + size - 1);
+            for(int tx = x0; tx <= x1; tx++){
+                for(int ty = y0; ty <= y1; ty++){
+                    occupied[tx][ty] = true;
+                    if(isThr) thruster[tx][ty] = true;
+                }
+            }
+        }
+
+        int pw = w + 2;
+        int ph = h + 2;
+        boolean[][] outside = new boolean[pw][ph];
+        IntQueue q = new IntQueue();
+        outside[0][0] = true;
+        q.addLast(0);
+        int[] dx4 = {1, -1, 0, 0};
+        int[] dy4 = {0, 0, 1, -1};
+        while(!q.isEmpty()){
+            int packed = q.removeFirst();
+            int cx = packed % pw;
+            int cy = packed / pw;
+            for(int k = 0; k < 4; k++){
+                int nx = cx + dx4[k];
+                int ny = cy + dy4[k];
+                if(nx < 0 || ny < 0 || nx >= pw || ny >= ph || outside[nx][ny]) continue;
+                boolean isRim = nx == 0 || ny == 0 || nx == pw - 1 || ny == ph - 1;
+                if(isRim || !occupied[nx - 1][ny - 1]){
+                    outside[nx][ny] = true;
+                    q.addLast(ny * pw + nx);
+                }
+            }
+        }
+
+        boolean[][] deck = new boolean[w][h];
+        for(int tx = 0; tx < w; tx++){
+            for(int ty = 0; ty < h; ty++){
+                if(!occupied[tx][ty] && !outside[tx + 1][ty + 1]){
+                    // Enclosed interior cavity -> fill with deck floor so hull is simply connected
+                    deck[tx][ty] = true;
+                }else if(occupied[tx][ty] && !thruster[tx][ty]){
+                    // Strictly interior non-thruster block -> back chamfered corners with deck floor
+                    boolean nOk = (ty + 1 < h) && (occupied[tx][ty + 1] || !outside[tx + 1][ty + 2]);
+                    boolean sOk = (ty - 1 >= 0) && (occupied[tx][ty - 1] || !outside[tx + 1][ty]);
+                    boolean eOk = (tx + 1 < w) && (occupied[tx + 1][ty] || !outside[tx + 2][ty + 1]);
+                    boolean wOk = (tx - 1 >= 0) && (occupied[tx - 1][ty] || !outside[tx][ty + 1]);
+                    if(nOk && sOk && eOk && wOk){
+                        deck[tx][ty] = true;
+                    }
+                }
+            }
+        }
+        return deck;
+    }
+
+    /** Populates a space grid with transparent Blocks.empty, fills interior holes with metallic deck, and places every spacecraft module entity at (ox, oy). */
     public static void populateSpaceTiles(Tiles tiles, @Nullable SpacecraftBlueprint bp, int ox, int oy){
         for(int x = 0; x < tiles.width; x++){
             for(int y = 0; y < tiles.height; y++){
@@ -364,6 +446,20 @@ public class SpacecraftSpaceSceneSystem{
             }
         }
         if(bp != null){
+            boolean[][] deck = computeEnclosedDeckMask(bp);
+            Block deckFloor = Blocks.metalFloor != null ? Blocks.metalFloor : Blocks.darkPanel3;
+            if(deck != null && deckFloor != null){
+                for(int tx = 0; tx < bp.width; tx++){
+                    for(int ty = 0; ty < bp.height; ty++){
+                        if(!deck[tx][ty]) continue;
+                        int wx = ox + tx;
+                        int wy = oy + ty;
+                        if(wx >= 0 && wy >= 0 && wx < tiles.width && wy < tiles.height){
+                            tiles.set(wx, wy, new Tile(wx, wy, deckFloor, Blocks.air, Blocks.air));
+                        }
+                    }
+                }
+            }
             SpacecraftFleetSystem.placeShipModulesOnWorld(bp, ox, oy, Team.sharded);
         }
     }
@@ -392,6 +488,8 @@ public class SpacecraftSpaceSceneSystem{
         Vars.ui.loadAnd(() -> runSpaceWorldLoad(ship, () -> {
             ambushWaveSpawned = false;
             activeRaiders.clear();
+            activeDeckMask = computeEnclosedDeckMask(bp);
+            lastSyncedFuel.clear();
             pdcAutoCooldown = 0f;
             pdcManualCooldown = 0f;
             for(int i = 0; i < SPARK_POOL; i++){
@@ -658,11 +756,26 @@ public class SpacecraftSpaceSceneSystem{
             if(hasNonPropellant) continue;
             Building b = Vars.world.build(ox + td.dx, oy + td.dy);
             if(b == null || b.dead || b.liquids == null) continue;
-            b.liquids.clear();
+            if(td.liquids.isEmpty()){
+                b.liquids.clear();
+                lastSyncedFuel.put(td, 0f);
+                continue;
+            }
+            for(Liquid l : Vars.content.liquids()){
+                if(!td.liquids.containsKey(l.name) && b.liquids.get(l) > 0f){
+                    b.liquids.set(l, 0f);
+                }
+            }
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
                 Liquid liq = Vars.content.liquid(e.key);
-                if(liq != null && e.value > 0.001f){
-                    b.liquids.add(liq, Math.min(blk.liquidCapacity, e.value));
+                if(liq == null) continue;
+                float target = e.value > 0.001f ? Math.min(blk.liquidCapacity, e.value) : 0f;
+                float prevLogical = lastSyncedFuel.get(td, target);
+                float burned = Math.max(0f, prevLogical - target);
+                lastSyncedFuel.put(td, target);
+                b.liquids.set(liq, target);
+                if(burned > 0.0001f){
+                    b.liquids.handleFlow(liq, burned);
                 }
             }
         }
@@ -864,7 +977,6 @@ public class SpacecraftSpaceSceneSystem{
             chemLoop.update(ex, ey, false, 0f, 1f);
             chemRumbleLoop.update(ex, ey, false, 0f, 1f);
             psionicLoop.update(ex, ey, false, 0f, 1f);
-            brakeLoop.update(ex, ey, false, 0f, 1f);
             return;
         }
 
@@ -873,7 +985,6 @@ public class SpacecraftSpaceSceneSystem{
             chemLoop.update(ex, ey, false, 0f, 1f);
             chemRumbleLoop.update(ex, ey, false, 0f, 1f);
             psionicLoop.update(ex, ey, false, 0f, 1f);
-            brakeLoop.update(ex, ey, false, 0f, 1f);
             return;
         }
 
@@ -883,8 +994,6 @@ public class SpacecraftSpaceSceneSystem{
         chemLoop.update(ex, ey, hasChem, Mathf.lerp(0.22f, 0.85f, throttle) * phaseMul, Mathf.lerp(0.62f, 1.18f, throttle));
         chemRumbleLoop.update(ex, ey, hasChem, Mathf.lerp(0.12f, 0.48f, throttle) * phaseMul, Mathf.lerp(0.58f, 1.08f, throttle));
         psionicLoop.update(ex, ey, hasPsionic, Mathf.lerp(0.20f, 0.78f, throttle) * phaseMul, Mathf.lerp(0.76f, 1.34f, throttle));
-        brakeLoop.update(ex, ey, braking || (!hasChem && !hasPsionic),
-            Mathf.lerp(0.16f, 0.42f, throttle), Mathf.lerp(0.85f, 1.15f, throttle));
     }
 
     /** Draws a vanilla Meltdown-style multi-layered plasma exhaust beam with rounded root & tapered flame tip. */
@@ -959,7 +1068,30 @@ public class SpacecraftSpaceSceneSystem{
             }
         }
 
-        // 2. Meltdown-style layered plasma thruster beams & retro-braking jets (Bloom pass under normal blend)
+        // 1.5 Metallic interior deck plating drawn above space vacuum fill (Layer.block - 0.25f)
+        //     so enclosed ship cavities & interior corners never show black void underneath.
+        if(activeDeckMask == null && activeShip.design != null){
+            activeDeckMask = computeEnclosedDeckMask(activeShip.design);
+        }
+        if(activeDeckMask != null && activeShip.design != null){
+            TextureRegion floorReg = (Blocks.metalFloor != null && Blocks.metalFloor.region != null && Blocks.metalFloor.region.found())
+                ? Blocks.metalFloor.region
+                : (Blocks.darkPanel3 != null ? Blocks.darkPanel3.region : null);
+            if(floorReg != null && floorReg.found()){
+                Draw.z(Layer.block - 0.25f);
+                Draw.color();
+                int ox = Math.round(shipOriginX);
+                int oy = Math.round(shipOriginY);
+                for(int tx = 0; tx < activeDeckMask.length; tx++){
+                    for(int ty = 0; ty < activeDeckMask[tx].length; ty++){
+                        if(!activeDeckMask[tx][ty]) continue;
+                        Draw.rect(floorReg, (ox + tx) * Vars.tilesize, (oy + ty) * Vars.tilesize, Vars.tilesize, Vars.tilesize);
+                    }
+                }
+            }
+        }
+
+        // 2. Meltdown-style layered plasma thruster beams (Bloom pass under normal blend)
         if(activeShip.design != null && activeShip.status != SpacecraftInstance.Status.STRANDED){
             float p = activeShip.progress();
             boolean orbiting = activeShip.status == SpacecraftInstance.Status.ORBITING;
@@ -975,24 +1107,8 @@ public class SpacecraftSpaceSceneSystem{
 
             if(enginesOn){
                 Draw.z(Layer.bullet + 1f);
-                int maxDy = Integer.MIN_VALUE;
-                for(SpacecraftTileData td : activeShip.design.tiles){
-                    if(td.dy > maxDy) maxDy = td.dy;
-                }
-                float shipMidX = shipOriginX + (activeShip.design.width - 1) * 0.5f;
-
                 for(SpacecraftTileData td : activeShip.design.tiles){
                     Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
-                    if(blk == null) continue;
-
-                    // Retrograde braking jets (+Y) fire forward from top-edge modules during final approach
-                    if(brakeBurn && td.dy == maxDy){
-                        float rx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
-                        float ry = (shipOriginY + td.dy + blk.sizeOffset + blk.size - 0.5f) * Vars.tilesize + 0.5f;
-                        float rot = 90f - Math.signum((shipOriginX + td.dx) - shipMidX) * 14f;
-                        drawMeltdownPlume(rx, ry, rot, 18f * lenScale, 1.7f * widScale, 1.3f * lenScale, 12f * lenScale, 9, BRAKE_PLUME_COLORS, td.dx * 13f, throttle);
-                    }
-
                     if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
                     if(!mainBurn && !brakeBurn) continue;
 

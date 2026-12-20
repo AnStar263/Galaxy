@@ -36,6 +36,9 @@ public class SpacecraftFleetSystem{
     private static final Seq<SpacecraftInstance> fleet = new Seq<>();
     private static final ObjectSet<String> landedPlanets = new ObjectSet<>();
     private static String pendingColonizeShipId = "";
+    private static String playerPlanetName = "";
+    private static String playerAboardShipId = "";
+    private static float lastRemoteWarnTime = -999f;
     private static String lastNotice = "";
     private static int nextIdSeq = 1;
 
@@ -49,11 +52,28 @@ public class SpacecraftFleetSystem{
 
         load();
 
-        Events.on(WorldLoadEvent.class, e -> handleWorldLoadColonize());
+        Events.on(WorldLoadEvent.class, e -> {
+            // Colonization disembark MUST run before the remote oversight check
+            handleWorldLoadColonize();
+            handleWorldLoadPlayerPresence();
+        });
+        Events.on(UnitControlEvent.class, e -> {
+            if(e.player == Vars.player && isRemoteOversightActive()){
+                suppressPlayerMechForRemoteOversight();
+                if(!Vars.headless && Time.time - lastRemoteWarnTime > 180f){
+                    lastRemoteWarnTime = Time.time;
+                    notifyPlayer(trFmt("galaxy.space.remote.no-control",
+                        "Remote Oversight Mode: Your mech is not on this planet. Board a spacecraft to travel here."));
+                }
+            }
+        });
         Events.on(SaveWriteEvent.class, e -> flushIfDirty());
         Events.on(StateChangeEvent.class, e -> flushIfDirty());
 
         Events.run(Trigger.update, () -> {
+            if(isRemoteOversightActive()){
+                suppressPlayerMechForRemoteOversight();
+            }
             if(isCampaignActive() && Vars.state != null && !Vars.state.isPaused()){
                 updateFlights(Time.delta / 60f);
             }
@@ -64,6 +84,176 @@ public class SpacecraftFleetSystem{
                 }
             }
         });
+    }
+
+    /** True only when actively inside a real Campaign sector map (never Space Scene, Custom, Sandbox, or Editor). */
+    public static boolean isInCampaignSector(){
+        return Vars.state != null && Vars.state.isGame()
+            && Vars.state.isCampaign()
+            && !SpacecraftSpaceSceneSystem.isInSpaceScene()
+            && Vars.state.getPlanet() != null;
+    }
+
+    /** Ensures the player's physical mech location is initialized on first campaign load without moving an already-placed mech. */
+    public static void ensurePlayerPlanetInitialized(@Nullable Planet fallbackPlanet){
+        validatePlayerPresenceIntegrity();
+        if(playerAboardShipId.isEmpty() && playerPlanetName.isEmpty()){
+            playerPlanetName = fallbackPlanet != null ? fallbackPlanet.name : Planets.serpulo.name;
+            markDirty();
+        }
+    }
+
+    public static String getPlayerLocationPlanetName(){
+        validatePlayerPresenceIntegrity();
+        return playerPlanetName;
+    }
+
+    public static @Nullable Planet getPlayerLocationPlanet(){
+        validatePlayerPresenceIntegrity();
+        if(!playerAboardShipId.isEmpty() || playerPlanetName.isEmpty()) return null;
+        return Vars.content != null ? Vars.content.planet(playerPlanetName) : null;
+    }
+
+    public static @Nullable SpacecraftInstance getPlayerAboardShip(){
+        validatePlayerPresenceIntegrity();
+        return playerAboardShipId.isEmpty() ? null : getById(playerAboardShipId);
+    }
+
+    public static boolean isPlayerAboardAnyShip(){
+        return getPlayerAboardShip() != null;
+    }
+
+    public static boolean isRemoteOversightOnPlanet(@Nullable Planet planet){
+        if(planet == null) return false;
+        validatePlayerPresenceIntegrity();
+        if(!playerAboardShipId.isEmpty()) return true;
+        if(playerPlanetName.isEmpty()) return false;
+        return !planet.name.equals(playerPlanetName);
+    }
+
+    public static boolean isRemoteOversightActive(){
+        return isInCampaignSector() && isRemoteOversightOnPlanet(Vars.state.getPlanet());
+    }
+
+    public static boolean canBoardOnCurrentPlanet(){
+        if(!isInCampaignSector()) return false;
+        Planet cur = Vars.state.getPlanet();
+        ensurePlayerPlanetInitialized(cur);
+        return !isRemoteOversightOnPlanet(cur);
+    }
+
+    /** Moves the player's physical mech directly to the target planet (used by Dev Tools and safe resets). */
+    public static void setPlayerPlanet(@Nullable Planet planet){
+        playerAboardShipId = "";
+        for(SpacecraftInstance s : fleet){
+            s.carriesPlayer = false;
+        }
+        playerPlanetName = planet != null ? planet.name : Planets.serpulo.name;
+        save();
+        if(isInCampaignSector() && Vars.state.getPlanet() == planet && Vars.player != null && Vars.player.dead()){
+            Vars.player.checkSpawn();
+        }
+    }
+
+    public static String planetDisplayName(@Nullable Planet p){
+        if(p == null) return "Planet";
+        return p.localizedName != null && !p.localizedName.isEmpty() ? p.localizedName : p.name;
+    }
+
+    private static void validatePlayerPresenceIntegrity(){
+        if(!playerAboardShipId.isEmpty() && getById(playerAboardShipId) == null){
+            playerAboardShipId = "";
+            if(playerPlanetName.isEmpty()){
+                playerPlanetName = Planets.serpulo.name;
+            }
+        }
+        if(playerAboardShipId.isEmpty()){
+            for(SpacecraftInstance s : fleet){
+                if(s != null && s.carriesPlayer){
+                    playerAboardShipId = s.id;
+                    playerPlanetName = "";
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void handleWorldLoadPlayerPresence(){
+        if(!isInCampaignSector()) return;
+        Planet cur = Vars.state.getPlanet();
+        ensurePlayerPlanetInitialized(cur);
+        if(!isRemoteOversightOnPlanet(cur)) return;
+
+        suppressPlayerMechForRemoteOversight();
+        centerCameraOnCoreOrMap();
+
+        if(!Vars.headless && Core.app != null){
+            Core.app.post(() -> {
+                if(!isRemoteOversightActive()) return;
+                suppressPlayerMechForRemoteOversight();
+                centerCameraOnCoreOrMap();
+            });
+        }
+
+        SpacecraftInstance aboard = getPlayerAboardShip();
+        if(aboard != null){
+            notifyPlayer(trFmt("galaxy.space.remote.entered-ship",
+                "Remote Oversight Mode: Your mech is aboard {0}. Direct control is disabled here.",
+                aboard.name));
+        }else{
+            notifyPlayer(trFmt("galaxy.space.remote.entered-planet",
+                "Remote Oversight Mode: Your mech is on {0}. Board a spacecraft to bring your mech here.",
+                planetDisplayName(getPlayerLocationPlanet())));
+        }
+    }
+
+    private static void centerCameraOnCoreOrMap(){
+        if(Vars.headless || Core.camera == null || Vars.world == null) return;
+        CoreBlock.CoreBuild core = Vars.player != null && Vars.player.team() != null ? Vars.player.team().core() : null;
+        float cx = core != null ? core.x : Vars.world.unitWidth() * 0.5f;
+        float cy = core != null ? core.y : Vars.world.unitHeight() * 0.5f;
+        Core.camera.position.set(cx, cy);
+    }
+
+    private static void suppressPlayerMechForRemoteOversight(){
+        if(Vars.player == null) return;
+        Vars.player.deathTimer = 0f;
+        if(Vars.control != null && Vars.control.input != null){
+            Vars.control.input.controlledType = null;
+        }
+        if(!Vars.player.dead()){
+            Unit u = Vars.player.unit();
+            Vars.player.clearUnit();
+            if(u != null && u.spawnedByCore()){
+                u.remove();
+            }
+        }
+    }
+
+    private static boolean completePlayerDisembark(SpacecraftInstance ship, @Nullable Planet toPlanet){
+        boolean wasCarrying = ship != null && (ship.carriesPlayer || ship.id.equals(playerAboardShipId));
+        if(!wasCarrying) return false;
+        Planet dest = toPlanet != null ? toPlanet : (Vars.content != null ? Vars.content.planet(ship.destPlanetName) : null);
+        playerAboardShipId = "";
+        playerPlanetName = dest != null ? dest.name
+            : (ship.destPlanetName != null && !ship.destPlanetName.isEmpty() ? ship.destPlanetName : Planets.serpulo.name);
+        ship.carriesPlayer = false;
+        return true;
+    }
+
+    private static void handlePlayerShipLost(SpacecraftInstance ship){
+        if(ship == null || (!ship.carriesPlayer && !ship.id.equals(playerAboardShipId))) return;
+        Planet ret = resolveOriginPlanet(ship);
+        if(ret == null) ret = Planets.serpulo;
+        playerAboardShipId = "";
+        playerPlanetName = ret.name;
+        ship.carriesPlayer = false;
+        notifyPlayer(trFmt("galaxy.space.msg.escape-pod",
+            "Emergency escape pod activated! Your mech ejected from {0} and returned safely to {1}.",
+            ship.name, planetDisplayName(ret)));
+        if(isInCampaignSector() && Vars.state.getPlanet() == ret && Vars.player != null && Vars.player.dead()){
+            Vars.player.checkSpawn();
+        }
     }
 
     /** True only in Campaign sectors or while viewing a campaign spacecraft inside the Deep-Space Scene. */
@@ -360,6 +550,7 @@ public class SpacecraftFleetSystem{
         notifyPlayer(trFmt("galaxy.space.msg.ambush-destroyed",
             "MAYDAY LOST: Spacecraft {0} was destroyed in deep-space ambush!",
             ship.name));
+        handlePlayerShipLost(ship);
         save();
     }
 
@@ -552,19 +743,50 @@ public class SpacecraftFleetSystem{
         return true;
     }
 
-    /** Unloads a mounted spacecraft from a Rocket Launch Pad back onto nearby clear ground. */
+    public static final float PAD_UNLOAD_RANGE_TILES = 28f;
+
+    /** True if placing bp at (originTileX, originTileY) keeps its center within PAD_UNLOAD_RANGE_TILES of pad. */
+    public static boolean isWithinPadUnloadRange(
+        @Nullable SpacecraftLaunchPadBlock.LaunchPadBuild pad,
+        @Nullable SpacecraftBlueprint bp,
+        int originTileX,
+        int originTileY
+    ){
+        if(pad == null || bp == null) return false;
+        float shipCx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
+        float shipCy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+        return Mathf.within(pad.x, pad.y, shipCx, shipCy, PAD_UNLOAD_RANGE_TILES * Vars.tilesize);
+    }
+
+    /** Unloads a mounted spacecraft from a Rocket Launch Pad onto an explicit clear tile origin within range. */
+    public static boolean unmountShipFromPadAt(
+        SpacecraftLaunchPadBlock.LaunchPadBuild pad,
+        int originTileX,
+        int originTileY
+    ){
+        if(pad == null || !pad.isValid() || !pad.hasLoadedShip()) return false;
+        SpacecraftBlueprint bp = pad.loadedShip;
+        if(!isWithinPadUnloadRange(pad, bp, originTileX, originTileY)) return false;
+        if(!canPlaceShipAt(bp, originTileX, originTileY)) return false;
+
+        placeShipModulesOnWorld(bp, originTileX, originTileY, pad.team);
+        pad.clearShip();
+        if(!Vars.headless){
+            float cx = (originTileX + (bp.width - 1) * 0.5f) * Vars.tilesize;
+            float cy = (originTileY + (bp.height - 1) * 0.5f) * Vars.tilesize;
+            Fx.placeBlock.at(cx, cy, Math.max(bp.width, bp.height));
+            Sounds.blockPlace3.at(cx, cy, 0.9f, 0.7f);
+        }
+        return true;
+    }
+
+    /** Unloads a mounted spacecraft from a Rocket Launch Pad back onto nearby clear ground within range. */
     public static boolean unmountShipFromPad(SpacecraftLaunchPadBlock.LaunchPadBuild pad){
         if(pad == null || !pad.hasLoadedShip()) return false;
         SpacecraftBlueprint bp = pad.loadedShip;
         Point2 spot = findClearLandingOrigin(bp, pad.tileX(), pad.tileY());
-        if(spot == null) return false;
-
-        placeShipModulesOnWorld(bp, spot.x, spot.y, pad.team);
-        pad.clearShip();
-        if(!Vars.headless){
-            Fx.placeBlock.at(pad.x, pad.y, pad.block.size);
-        }
-        return true;
+        if(spot == null || !isWithinPadUnloadRange(pad, bp, spot.x, spot.y)) return false;
+        return unmountShipFromPadAt(pad, spot.x, spot.y);
     }
 
     /**
@@ -579,17 +801,42 @@ public class SpacecraftFleetSystem{
         boolean forceLaunch,
         @Nullable SpacecraftInstance rescueTarget
     ){
+        return launchFromPad(pad, shipName, destSector, forceLaunch, rescueTarget, false);
+    }
+
+    /**
+     * Launches a spacecraft currently mounted upright on a 5x5 Rocket Launch Pad,
+     * optionally carrying the player's physical mech to the destination planet.
+     */
+    public static @Nullable SpacecraftInstance launchFromPad(
+        SpacecraftLaunchPadBlock.LaunchPadBuild pad,
+        String shipName,
+        Sector destSector,
+        boolean forceLaunch,
+        @Nullable SpacecraftInstance rescueTarget,
+        boolean boardWithPlayer
+    ){
         if(pad == null || !pad.hasLoadedShip() || destSector == null) return null;
         SpacecraftBlueprint bp = pad.loadedShip;
         Planet fromPlanet = Vars.state != null && Vars.state.getPlanet() != null ? Vars.state.getPlanet() : GalaxyPlanets.moon;
         Planet toPlanet = destSector.planet != null ? destSector.planet : fromPlanet;
+        boolean isRescue = rescueTarget != null && rescueTarget.status == SpacecraftInstance.Status.STRANDED;
+        if(!isRescue && (fromPlanet == null || toPlanet == null || fromPlanet == toPlanet)) return null;
 
-        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet);
+        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet, isRescue);
         if(!route.canForceLaunch()) return null;
         if(!forceLaunch && !route.isReadyForSafeLaunch()) return null;
 
         String finalName = (shipName != null && !shipName.trim().isEmpty()) ? shipName.trim() : pad.loadedShipName;
         SpacecraftInstance inst = createFlightInstance(bp, finalName, fromPlanet, toPlanet, destSector, route, rescueTarget);
+        ensurePlayerPlanetInitialized(fromPlanet);
+        boolean actualBoard = boardWithPlayer && !isRemoteOversightOnPlanet(fromPlanet);
+        if(actualBoard){
+            inst.carriesPlayer = true;
+            playerAboardShipId = inst.id;
+            playerPlanetName = "";
+        }
+
         float startDrawSize = pad.rocketDrawSize();
         float padX = pad.x;
         float padY = pad.y;
@@ -598,6 +845,9 @@ public class SpacecraftFleetSystem{
         pad.clearShipForLaunch();
         save();
 
+        if(actualBoard){
+            suppressPlayerMechForRemoteOversight();
+        }
         SpacecraftTransitEffect.spawnLaunchFromPad(inst.design, padX, padY, startDrawSize);
         return inst;
     }
@@ -678,8 +928,10 @@ public class SpacecraftFleetSystem{
         if(dock == null || bp == null || !bp.isValidDesign() || destSector == null) return null;
         Planet fromPlanet = Vars.state != null && Vars.state.getPlanet() != null ? Vars.state.getPlanet() : GalaxyPlanets.moon;
         Planet toPlanet = destSector.planet != null ? destSector.planet : fromPlanet;
+        boolean isRescue = rescueTarget != null && rescueTarget.status == SpacecraftInstance.Status.STRANDED;
+        if(!isRescue && (fromPlanet == null || toPlanet == null || fromPlanet == toPlanet)) return null;
 
-        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet);
+        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet, isRescue);
         if(!route.canForceLaunch()) return null;
         if(!forceLaunch && !route.isReadyForSafeLaunch()) return null;
 
@@ -758,16 +1010,25 @@ public class SpacecraftFleetSystem{
         // 1. Apply atmospheric reentry plasma ablation if under-shielded
         int ablatedCount = toPlanet != null ? OrbitalMechanics.applyReentryAblation(ship.design, toPlanet) : 0;
 
-        // 2. Mark planet unlocked/landed & atomically remove ship from orbital queue before world placement
+        // 2. Mark planet unlocked/landed, transfer player mech if aboard, & atomically remove ship from orbital queue
         if(toPlanet != null) markPlanetLanded(toPlanet);
+        final boolean playerDisembarked = completePlayerDisembark(ship, toPlanet);
         fleet.remove(ship);
         save();
 
         final SpacecraftBlueprint finalBp = ship.design.copy();
         final String shipName = ship.name;
+        final Planet finalToPlanet = toPlanet;
         SpacecraftTransitEffect.spawnLanding(finalBp, originTileX, originTileY, hasAtmo, () -> {
             placeShipModulesOnWorld(finalBp, originTileX, originTileY, team);
-            if(ablatedCount > 0){
+            if(playerDisembarked){
+                if(isInCampaignSector() && Vars.player != null && Vars.player.dead() && !isRemoteOversightActive()){
+                    Vars.player.checkSpawn();
+                }
+                notifyPlayer(trFmt("galaxy.space.msg.player-arrived",
+                    "Arrived on {1} aboard {0}! Your mech has deployed.",
+                    shipName, planetDisplayName(finalToPlanet)));
+            }else if(ablatedCount > 0){
                 notifyPlayer(trFmt("galaxy.space.msg.ablated",
                     "Spacecraft {0} suffered atmospheric reentry ablation ({1} unshielded modules damaged/lost)!",
                     shipName, ablatedCount));
@@ -782,7 +1043,9 @@ public class SpacecraftFleetSystem{
 
     public static void placeShipModulesOnWorld(SpacecraftBlueprint bp, int originTileX, int originTileY, Team team){
         if(Vars.world == null || Vars.world.tiles == null || bp == null) return;
+        Seq<Building> placedBuildings = new Seq<>();
         Seq<PowerNode.PowerNodeBuild> placedNodes = new Seq<>();
+        Seq<SpacecraftTileData> placedNodeData = new Seq<>();
 
         // Pass 1: Place all hull modules + mounted turrets/walls/power/logistics & restore state
         for(SpacecraftTileData td : bp.tiles){
@@ -792,6 +1055,7 @@ public class SpacecraftFleetSystem{
             if(tile == null) continue;
             tile.setBlock(blk, team, td.rotation);
             if(tile.build != null){
+                placedBuildings.add(tile.build);
                 tile.build.health = Math.max(1f, tile.build.maxHealth * Mathf.clamp(td.healthFrac, 0.05f, 1f));
                 if(tile.build instanceof ItemTurret.ItemTurretBuild itb){
                     for(ObjectIntMap.Entry<String> e : td.items.entries()){
@@ -820,7 +1084,7 @@ public class SpacecraftFleetSystem{
                     for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
                         Liquid liq = Vars.content.liquid(e.key);
                         if(liq != null && e.value > 0.001f){
-                            tile.build.liquids.add(liq, Math.min(blk.liquidCapacity, e.value));
+                            tile.build.liquids.set(liq, Math.min(blk.liquidCapacity, e.value));
                         }
                     }
                 }
@@ -835,16 +1099,49 @@ public class SpacecraftFleetSystem{
                 }
                 if(tile.build instanceof PowerNode.PowerNodeBuild pnb){
                     placedNodes.add(pnb);
+                    placedNodeData.add(td);
                 }
             }
         }
 
-        // Pass 2: Auto-link on-board power nodes to mounted turrets, solar panels, batteries & menders
-        if(Vars.net != null){
-            for(PowerNode.PowerNodeBuild pnb : placedNodes){
-                if(pnb != null && pnb.isValid()){
-                    pnb.placed();
+        // Pass 2: Merge adjacent proximity power graphs immediately (even while world.isGenerating() is true)
+        for(Building b : placedBuildings){
+            if(b != null && b.isValid()){
+                b.updateProximity();
+            }
+        }
+
+        // Pass 3: Restore exact saved PowerNode links (or direct onboard fallback without relying on Vars.indexer)
+        for(int i = 0; i < placedNodes.size; i++){
+            PowerNode.PowerNodeBuild pnb = placedNodes.get(i);
+            SpacecraftTileData td = placedNodeData.get(i);
+            if(pnb == null || !pnb.isValid() || !(pnb.block instanceof PowerNode pn)) continue;
+
+            if(td.powerLinks.size >= 2){
+                for(int li = 0; li + 1 < td.powerLinks.size; li += 2){
+                    int rx = td.powerLinks.get(li);
+                    int ry = td.powerLinks.get(li + 1);
+                    Building other = Vars.world.build(pnb.tileX() + rx, pnb.tileY() + ry);
+                    if(other != null && other.power != null
+                        && !pnb.power.links.contains(other.pos())
+                        && pn.linkValid(pnb, other)){
+                        pnb.configured(null, other.pos());
+                    }
                 }
+            }else if(pnb.power.links.size == 0){
+                for(Building other : placedBuildings){
+                    if(other == null || other == pnb || other.power == null) continue;
+                    if(pnb.power.links.size >= pn.maxNodes) break;
+                    if(!pnb.power.links.contains(other.pos()) && pn.linkValid(pnb, other)){
+                        pnb.configured(null, other.pos());
+                    }
+                }
+            }
+        }
+
+        for(Building b : placedBuildings){
+            if(b != null && b.isValid() && b.power != null && b.power.graph != null){
+                b.power.graph.update();
             }
         }
     }
@@ -893,15 +1190,26 @@ public class SpacecraftFleetSystem{
                     if(item != null && e.value > 0) core.items.add(item, e.value);
                 }
             }
+            boolean playerDisembarked = completePlayerDisembark(ship, toPlanet);
             fleet.remove(ship);
             save();
-            notifyPlayer("Cargo unloaded into core (landing zone obstructed).");
+            if(playerDisembarked){
+                if(isInCampaignSector() && Vars.player != null && Vars.player.dead() && !isRemoteOversightActive()){
+                    Vars.player.checkSpawn();
+                }
+                notifyPlayer(trFmt("galaxy.space.msg.player-arrived",
+                    "Arrived on {1} aboard {0}! Your mech has deployed.",
+                    ship.name, planetDisplayName(toPlanet)));
+            }else{
+                notifyPlayer("Cargo unloaded into core (landing zone obstructed).");
+            }
         }
     }
 
     public static void abandonShip(SpacecraftInstance ship){
         if(ship == null) return;
         fleet.remove(ship);
+        handlePlayerShipLost(ship);
         save();
     }
 
@@ -945,6 +1253,8 @@ public class SpacecraftFleetSystem{
         json.writeObjectStart();
         json.writeValue("nextId", nextIdSeq);
         json.writeValue("pendingCol", pendingColonizeShipId);
+        json.writeValue("pPl", playerPlanetName);
+        json.writeValue("pShip", playerAboardShipId);
         json.writeArrayStart("landed");
         for(String p : landedPlanets){
             json.writeValue(p);
@@ -965,6 +1275,8 @@ public class SpacecraftFleetSystem{
         fleet.clear();
         landedPlanets.clear();
         pendingColonizeShipId = "";
+        playerPlanetName = "";
+        playerAboardShipId = "";
         if(Core.settings == null) return;
 
         String raw = Core.settings.getString(SETTINGS_KEY, "");
@@ -974,6 +1286,8 @@ public class SpacecraftFleetSystem{
             if(root == null) return;
             nextIdSeq = Math.max(1, root.getInt("nextId", 1));
             pendingColonizeShipId = root.getString("pendingCol", "");
+            playerPlanetName = root.getString("pPl", "");
+            playerAboardShipId = root.getString("pShip", "");
             JsonValue lArr = root.get("landed");
             if(lArr != null){
                 for(JsonValue c = lArr.child; c != null; c = c.next){
@@ -988,6 +1302,7 @@ public class SpacecraftFleetSystem{
                     if(!inst.id.isEmpty()) fleet.add(inst);
                 }
             }
+            validatePlayerPresenceIntegrity();
         }catch(Throwable t){
             Log.err("Failed to parse spacecraft fleet settings; resetting safely", t);
         }
@@ -998,6 +1313,9 @@ public class SpacecraftFleetSystem{
         fleet.clear();
         landedPlanets.clear();
         pendingColonizeShipId = "";
+        playerPlanetName = "";
+        playerAboardShipId = "";
+        lastRemoteWarnTime = -999f;
         lastNotice = "";
         nextIdSeq = 1;
         dirty = false;
