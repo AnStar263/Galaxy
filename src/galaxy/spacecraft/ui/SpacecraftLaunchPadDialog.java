@@ -68,7 +68,7 @@ public class SpacecraftLaunchPadDialog{
                                     Vars.ui.hudfrag.showToast(Icon.upload, trFmt("galaxy.space.msg.mounted",
                                         "{0} mounted onto the Rocket Launch Pad! Tap the pad to select destination and launch.", name));
                                 }
-                                refresh[0].run();
+                                dialog.hide();
                             }
                         }).height(42f).padTop(10f).left().row();
                     }

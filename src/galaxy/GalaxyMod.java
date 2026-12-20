@@ -59,6 +59,7 @@ public class GalaxyMod extends Mod{
         SpacecraftFleetSystem.init();
         SpacecraftSpaceSceneSystem.init();
         SpacecraftTransitEffect.init();
+        SpacecraftAssemblyEffect.init();
         SpacecraftLandingController.init();
         SpacecraftFleetDialog.installHud();
 
@@ -97,7 +98,8 @@ public class GalaxyMod extends Mod{
             SpacecraftLaunchPadDialog.class,
             SpacecraftFleetDialog.class,
             SpacecraftLandingController.class,
-            SpacecraftTransitEffect.class
+            SpacecraftTransitEffect.class,
+            SpacecraftAssemblyEffect.class
         };
         if(preload.length == 0) Log.debug("No spacecraft classes preloaded");
     }

@@ -38,6 +38,7 @@ public class SpacecraftLaunchPadBlock extends Block{
         public @Nullable SpacecraftBlueprint loadedShip = null;
         public String loadedShipName = "";
         public float mountAnim = 1f;
+        public transient boolean assemblyAnimating = false;
         private transient boolean launchingNow = false;
         private final Interval steamInterval = new Interval();
 
@@ -53,17 +54,26 @@ public class SpacecraftLaunchPadBlock extends Block{
             if(bp == null || bp.tiles.isEmpty()) return;
             loadedShip = bp.copy();
             loadedShipName = shipName != null ? shipName : "";
-            mountAnim = 0f;
+            mountAnim = Vars.headless ? 1f : 0f;
+            assemblyAnimating = false;
             launchingNow = false;
         }
 
-        public void clearShip(){
-            loadedShip = null;
-            loadedShipName = "";
+        public void beginAssemblyAnimation(){
+            assemblyAnimating = true;
             mountAnim = 0f;
         }
 
+        public void clearShip(){
+            SpacecraftAssemblyEffect.cancelForPad(this);
+            loadedShip = null;
+            loadedShipName = "";
+            mountAnim = 0f;
+            assemblyAnimating = false;
+        }
+
         public void clearShipForLaunch(){
+            SpacecraftAssemblyEffect.cancelForPad(this);
             launchingNow = true;
             clearShip();
             launchingNow = false;
@@ -71,7 +81,7 @@ public class SpacecraftLaunchPadBlock extends Block{
 
         @Override
         public void updateTile(){
-            if(!hasLoadedShip()) return;
+            if(!hasLoadedShip() || assemblyAnimating) return;
             if(mountAnim < 1f){
                 mountAnim = Mathf.approachDelta(mountAnim, 1f, 0.04f);
             }else if(!Vars.headless && steamInterval.get(72f)){
@@ -96,13 +106,13 @@ public class SpacecraftLaunchPadBlock extends Block{
             float pulse = 0.55f + 0.45f * Mathf.absin(Time.time, 9f, 1f);
             float off = size * Vars.tilesize * 0.415f;
             Draw.z(Layer.blockOver - 0.15f);
-            Draw.color(mountAnim >= 0.99f ? Pal.heal : Pal.accent, 0.85f * pulse);
+            Draw.color(!assemblyAnimating && mountAnim >= 0.99f ? Pal.heal : Pal.accent, 0.85f * pulse);
             Fill.circle(x + off, y + off, 1.2f);
             Fill.circle(x - off, y + off, 1.2f);
             Fill.circle(x + off, y - off, 1.2f);
             Fill.circle(x - off, y - off, 1.2f);
 
-            if(rocket != null && rocket.found()){
+            if(!assemblyAnimating && rocket != null && rocket.found()){
                 Draw.z(Layer.blockOver - 0.1f);
                 Draw.color(0f, 0f, 0f, 0.28f * ease);
                 Draw.rect(rocket, x - 1.5f, y - 1.5f, drawSz, drawSz, 0f);
@@ -149,6 +159,7 @@ public class SpacecraftLaunchPadBlock extends Block{
 
         @Override
         public void onRemoved(){
+            SpacecraftAssemblyEffect.cancelForPad(this);
             if(!launchingNow && hasLoadedShip() && Vars.state != null && Vars.state.isPlaying()){
                 SpacecraftBlueprint bp = loadedShip;
                 clearShip();

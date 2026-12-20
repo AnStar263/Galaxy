@@ -547,8 +547,7 @@ public class SpacecraftFleetSystem{
 
         pad.mountShip(snap, cleanName);
         if(!Vars.headless){
-            Fx.upgradeCore.at(pad.x, pad.y);
-            Sounds.door.at(pad.x, pad.y);
+            SpacecraftAssemblyEffect.spawn(dock, pad, snap);
         }
         return true;
     }
