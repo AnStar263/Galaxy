@@ -98,7 +98,8 @@ public class SpacecraftFleetSystem{
     public static void ensurePlayerPlanetInitialized(@Nullable Planet fallbackPlanet){
         validatePlayerPresenceIntegrity();
         if(playerAboardShipId.isEmpty() && playerPlanetName.isEmpty()){
-            playerPlanetName = fallbackPlanet != null ? fallbackPlanet.name : Planets.serpulo.name;
+            Planet safe = (fallbackPlanet != null && fallbackPlanet != GalaxyPlanets.legacyArchive) ? fallbackPlanet : Planets.serpulo;
+            playerPlanetName = safe.name;
             markDirty();
         }
     }
@@ -124,7 +125,7 @@ public class SpacecraftFleetSystem{
     }
 
     public static boolean isRemoteOversightOnPlanet(@Nullable Planet planet){
-        if(planet == null) return false;
+        if(planet == null || planet == GalaxyPlanets.legacyArchive) return false;
         validatePlayerPresenceIntegrity();
         if(!playerAboardShipId.isEmpty()) return true;
         if(playerPlanetName.isEmpty()) return false;
@@ -138,6 +139,7 @@ public class SpacecraftFleetSystem{
     public static boolean canBoardOnCurrentPlanet(){
         if(!isInCampaignSector()) return false;
         Planet cur = Vars.state.getPlanet();
+        if(cur == GalaxyPlanets.legacyArchive) return false;
         ensurePlayerPlanetInitialized(cur);
         return !isRemoteOversightOnPlanet(cur);
     }

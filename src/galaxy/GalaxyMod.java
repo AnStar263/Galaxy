@@ -68,6 +68,7 @@ public class GalaxyMod extends Mod{
 
         // Allow Serpulo, shared, and other planet mod content on Moon (excluding Erekir-exclusive content)
         allowAllPlanetContentOnMoon();
+        hideLegacyArchiveFromDatabase();
 
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
         ItemRecipeInfoDialog.install();
@@ -140,6 +141,26 @@ public class GalaxyMod extends Mod{
             // Exclude Erekir-exclusive items, liquids, blocks, and units from Taiyin's menu
             if(c.shownPlanets.size == 1 && c.shownPlanets.contains(Planets.erekir)) continue;
             c.shownPlanets.add(GalaxyPlanets.moon);
+            if(GalaxyPlanets.legacyArchive != null){
+                c.shownPlanets.add(GalaxyPlanets.legacyArchive);
+            }
+        }
+    }
+
+    private static void hideLegacyArchiveFromDatabase(){
+        UnlockableContent[] archived = {
+            GalaxyPlanets.legacyArchive,
+            GalaxySectors.crashLanding,
+            GalaxySectors.lunarRift,
+            GalaxySectors.farSideCitadel
+        };
+        for(UnlockableContent u : archived){
+            if(u == null) continue;
+            u.hideDatabase = true;
+            u.databaseTabs.clear();
+        }
+        if(GalaxyPlanets.legacyArchive != null){
+            GalaxyPlanets.legacyArchive.shownPlanets.clear();
         }
     }
 

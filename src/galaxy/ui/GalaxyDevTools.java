@@ -191,17 +191,21 @@ public final class GalaxyDevTools{
         });
     }
 
-    /** Strictly returns true only for planets owned by Galaxy Mod (never Serpulo/Erekir/Sun). */
+    /** Strictly returns true only for planets owned by Galaxy Mod (never Serpulo/Erekir/Sun or Legacy Archive). */
     public static boolean isGalaxyPlanet(Planet p){
-        if(p == null || p == Planets.serpulo || p == Planets.erekir || p == Planets.sun) return false;
+        if(p == null || p == Planets.serpulo || p == Planets.erekir || p == Planets.sun || p == GalaxyPlanets.legacyArchive) return false;
         if(p == GalaxyPlanets.moon) return true;
         if(p.minfo != null && p.minfo.mod != null && GalaxyMod.MOD_NAME.equals(p.minfo.mod.name)) return true;
         return p.name != null && p.name.startsWith(GalaxyMod.MOD_NAME + "-");
     }
 
-    /** Strictly returns true only for unlockable content belonging to Galaxy Mod. */
+    /** Strictly returns true only for unlockable content belonging to Galaxy Mod (excluding Legacy Archive). */
     public static boolean isGalaxyContent(UnlockableContent c){
         if(c == null) return false;
+        if(c == GalaxyPlanets.legacyArchive
+            || c == GalaxySectors.crashLanding
+            || c == GalaxySectors.lunarRift
+            || c == GalaxySectors.farSideCitadel) return false;
         if(c instanceof Planet p) return isGalaxyPlanet(p);
         if(c.minfo != null && c.minfo.mod != null && GalaxyMod.MOD_NAME.equals(c.minfo.mod.name)) return true;
         return c.name != null && c.name.startsWith(GalaxyMod.MOD_NAME + "-");

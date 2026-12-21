@@ -7,16 +7,38 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
-## [V2.1.16] - 2026-12-19 (Unreleased)
+## [V2.1.16] - 2026-12-21
 
-### 1. Spacecraft Encounter & DIY Defense Rework
-- **Command Core & Active Multi-Wave Assault (`SpacecraftCommandBlock` + `SpaceRaiderAI`)**: marked command blocks with `BlockFlag.core` so raiders actively fly in across `2–4` staggered waves (`flare` / `horizon` / `zenith` / high-tier `antumbra`) to assault the spacecraft Command Core and mounted defenses instead of idling; HUD bar now shows wave count and live hostiles.
-- **DIY Mounted Defenses, Power & Internal Logistics (`SpacecraftAssembler` + `SpacecraftFleetSystem`)**: 2-pass dockyard scan captures mounted turrets (preserving `ItemTurret` ammo), walls, power blocks (`powerStored`), power nodes (auto-relinked in space and on landing), menders/force/overdrive projectors, storage, and logistics blocks **strictly enclosed inside the hull bounds** (never grabbing external base belts); dockyard selection highlights mounted equipment and space solar runs at `1.5×`.
-- **Weakened Built-in Defense & Console Telemetry**: greatly reduced Command Core emergency PDC (`240f` range, `20/26/32` auto / `35/45/55` click dmg); background raids now scale against `defenseRating` and mounted walls, penalizing unarmed ships; dockyard console shows turret count, defense rating, and unarmed risk warnings.
-- **Real-Time In-Flight Fuel Consumption (`OrbitalMechanics` + `SpacecraftFleetSystem`)**: launches now keep `100%` of onboard propellant and burn fuel continuously across the 3 flight phases (`0%–18%` ascent atmosphere, `18%–80%` deep-space vacuum, `80%–100%` destination braking) using double-precision `expm1` Tsiolkovsky steps; fuel tanks inside Space View drain live, HUD/Fleet cards show remaining fuel percentage, and under-fueled ships strand at the exact moment tanks hit zero (legacy saves stay compatible without double-charging).
-- **Taiyin Build Menu Restriction (`GalaxyMod`)**: stopped exposing Erekir-exclusive items, liquids, blocks, and units on Taiyin (`galaxy-moon`), while preserving Serpulo, shared vanilla content, Galaxy blocks, and third-party planet mods.
-- **Taiyin Electrolyzer & Planet-Aware Atmospheric Concentrator (`lunar-electrolyzer` + `lunar-atmospheric-concentrator`)**: added non-Erekir-cost Taiyin variants into Taiyin's tech tree under `catalytic-refinery` (linking to `coal-liquefaction-crucible`), reusing vanilla Erekir visuals while keeping original `Blocks.electrolyzer` and `Blocks.atmosphericConcentrator` untouched on Erekir; `PlanetaryAtmosphericConcentrator` outputs gas based on planet atmosphere (`galaxy-moon` vacuum outputs nothing, `serpulo`/`erekir` output Nitrogen `16/s`, extensible for future planets).
-- **New Taiyin Environment Blocks & Sprites**: imported `46` non-ore environment sprites (preserving all existing ore textures unchanged) and registered `13` new environment blocks (`mare-basalt`, `lunar-regolith`, `psionic-stone`, matching static walls + `lunar-ice-wall`, boulders, `psionic-crystal-tree`, and `psionic-vent`), updating `lunar-ice` and `moon-sand-floor` to `variants = 3` and wiring them into Taiyin's database tab.
+### 1. DIY Spacecraft, Rocket Launch Pad & Remote Oversight Rework
+- **New 5×5 Rocket Launch Pad (`rocket-launch-pad`) & 6-Stage Transfer Animation (`SpacecraftAssemblyEffect`)**: completed vessels transfer from the Dockyard to an empty 5×5 Rocket Launch Pad via corner tethers, glowing lift compression, and airborne glide, displaying redrawn pad-sized vertical rockets (`112/136/152px` → `28/34/38f`); pads support **blueprint-style manual unloading** within a `28`-tile radius.
+- **Campaign-Only Remote Oversight & Spacecraft Boarding**:
+  - **Same-planet regular routes disabled** (deep-space rescue `isRescue = true` remains allowed), dedicating spacecraft to interplanetary travel.
+  - Entering a planet where your mech is absent (or while your mech is aboard an in-transit ship) enters **Remote Oversight Mode**: blocks core mech spawning and direct unit control while preserving free camera pan/zoom, building inspection/config, command mode, and unmanned launches, with a live HUD indicator.
+  - Toggle **Board Spacecraft (Bring Your Mech)** on the launch pad when your mech is present (anti-clone guarded); landing deploys your mech on the destination planet, and ambush destruction or scrapping triggers an **emergency escape pod** back to the origin planet to prevent soft-locks.
+- **Full-Graph Hull Scan & Vanilla Storage Reuse (`SpacecraftAssembler` + `SpacecraftFleetSystem`)**:
+  - **Removed** legacy `interplanetary-launch-pad` / `interplanetary-landing-pad` and `spacecraft-fuel-tank` / `spacecraft-cargo-bay` / `spacecraft-rcs-thruster`, directly reusing vanilla liquid containers/tanks and item containers/vaults (cryofluid and liquid turret ammo are isolated and never consumed as propellant).
+  - Upgraded to full connectivity scanning, fixing isolated interior Command Pods and missed `BaseTurret` blocks (`parallax`, `segment`), repair points, illuminators, logic blocks, and psionic wall upgraders; saves and restores exact `PowerNode` relative links (`powerLinks`) across Space View and touchdown.
+- **Flight Physics, Throttle Control & Active Ambush Waves (`OrbitalMechanics` + `SpacecraftSpaceSceneSystem`)**:
+  - Launches keep full fuel and burn continuously across **3 real-time phases** (`0%–18%` ascent / `18%–80%` cruise / `80%–100%` braking) using double-precision `expm1` Tsiolkovsky steps synced live to onboard liquid containers.
+  - Added `0%–100%` **engine throttle slider** (`0%` cuts engines and stops fuel burn); restored Space View engine audio with zoom-scaled volume (`0.10–1.00`).
+  - Marked command modules with `BlockFlag.core` so raiders assault in `2–4` active waves; weakened built-in PDC to reward DIY hull defenses; removed emergency evasive burn and forward white braking plumes.
+  - Automatically fills enclosed interior hull cavities with `metalFloor` decking inside Space View so multiply-connected ships render as clean simply-connected silhouettes.
+
+### 2. New Buildings, Thermal Chemistry & Taiyin Environment
+- **Power Heater (`power-heater`) & Large Power Heater (`large-power-heater`)**: 1×1 (`320 HP`, `48/s` power, `2` heat) and 3×3 (`960 HP`, `432/s` power, `18` heat) electric heat producers with glowing heat drawers and light emission.
+- **Taiyin Electrolyzer (`lunar-electrolyzer`) & Atmospheric Concentrator (`lunar-atmospheric-concentrator`)**: non-Erekir-cost variants placed under Taiyin's `catalytic-refinery` branch while leaving vanilla Erekir originals untouched; the Atmospheric Concentrator outputs gas matching the active planet's atmosphere (vacuum outputs nothing on Taiyin; Nitrogen `16/s` on Serpulo/Erekir), with streamlined description.
+- **13 New Taiyin Environment Blocks & 46 Sprites**: preserved existing ore textures and registered Mare Basalt, Lunar Regolith, Psionic Stone, matching walls/boulders, Lunar Ice Wall/Boulder, Psionic Crystal Tree, and Psionic Vent; updated `lunar-ice` and `moon-sand-floor` to `variants = 3`.
+
+### 3. 12-Sector Taiyin Campaign, Legacy Archive & Tech Tree Cleanup
+- **12 New Taiyin Campaign Sectors**: replaced the old 3-map campaign with a 12-sector nonlinear branching DAG (`tranquil-landing` → dual West/East branches → `taiyin-apex-citadel`), gated initially by `SpacecraftLandedObjective(GalaxyPlanets.moon)`.
+- **Hidden Legacy Archive for Pre-V2.1.16 Saves (`GalaxyPlanets.legacyArchive`)**: preserved `crash-landing`, `lunar-rift`, and `far-side-citadel` on a standalone hidden planet (`legacy-archive`) completely detached from Taiyin's grid, tech tree, lunar mechanics, remote oversight, and dev tools; automatically becomes visible in the Planet Map only when an existing player has a legacy save (accessible via Sector List), and remains completely hidden for new players.
+- **Taiyin Menu & Tech Tree Cleanup**: excluded Erekir-exclusive items, liquids, blocks, and units from Taiyin (keeping Serpulo, shared content, Galaxy, and third-party planet mods); kept `Items.copper` strictly in Serpulo's tech tree while remaining usable on Taiyin.
+- **Developer Tools**: added **Recall Mech to Current Planet** under Galaxy Mod developer settings; resetting Taiyin progress resets any mech left on Taiyin back to Serpulo.
+
+### 4. Visual Updates & Bug Fixes
+- **Updated Heat Shield (`spacecraft-heat-shield`) sprite** and added `GalaxyContentEmojis` PUA font icon registration to fix missing item/liquid icons in landing banners.
+- **Fixed `CopperHeatPipe` turning adjacent power wires white at max heat** by moving additive glow rendering to `Layer.blockAdditive`.
+- **Fixed abnormal Space View liquid flow-rate display** (formerly `116235.3 /s`) and refreshed stale campaign map preview caches (`MAP_PREVIEW_REV = "2.1.17"`).
 
 ---
 

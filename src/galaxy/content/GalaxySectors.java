@@ -1,5 +1,7 @@
 package galaxy.content;
 
+import mindustry.content.*;
+import mindustry.content.TechTree.*;
 import mindustry.type.*;
 
 public class GalaxySectors{
@@ -20,7 +22,11 @@ public class GalaxySectors{
         thoriumCaldera,
         ringwallBastion,
         // Tier 4: Final Eradication Citadel (Sector 12)
-        taiyinApexCitadel;
+        taiyinApexCitadel,
+        // Legacy Archive (detached from Taiyin; keeps pre-V2.1.16 saves accessible in Sector List)
+        crashLanding,
+        lunarRift,
+        farSideCitadel;
 
     public static void load(){
         // 1. 静海着陆场 — 起始高地盆地（铁、铜、铅、煤、月砂；双主干起点）
@@ -106,5 +112,35 @@ public class GalaxySectors{
             isLastSector = true;
             startWaveTimeMultiplier = 1.8f;
         }};
+
+        // 旧版本三张遗留地图（独立归档至 GalaxyPlanets.legacyArchive，与太阴星完全无关）
+        crashLanding = createLegacyPreset("crash-landing", 0, 40, 5f, 2.5f, true);
+        lunarRift = createLegacyPreset("lunar-rift", 1, 35, 8f, 2.2f, false);
+        farSideCitadel = createLegacyPreset("far-side-citadel", 2, 40, 10f, 2.0f, false);
+    }
+
+    private static SectorPreset createLegacyPreset(String name, int sectorId, int captureWaveVal, float diff, float waveMult, boolean addStarting){
+        SectorPreset preset = new SectorPreset(name, GalaxyPlanets.legacyArchive, sectorId){
+            {
+                alwaysUnlocked = false;
+                requireUnlock = true;
+                hideDatabase = true;
+                addStartingItems = addStarting;
+                captureWave = captureWaveVal;
+                difficulty = diff;
+                overrideLaunchDefaults = addStarting;
+                startWaveTimeMultiplier = waveMult;
+                isLastSector = false;
+            }
+
+            @Override
+            public boolean unlocked(){
+                return sector != null && sector.hasBase();
+            }
+        };
+        // Detached lock node so PlanetDialog treats unsaved legacy sectors as locked without entering TechTree.all
+        TechNode lockNode = new TechNode(null, preset, ItemStack.empty);
+        TechTree.all.remove(lockNode, true);
+        return preset;
     }
 }
