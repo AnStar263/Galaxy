@@ -32,8 +32,10 @@ import mindustry.world.blocks.storage.*;
  *   2. Covers Serpulo procedural numbered sectors (via SerpuloPlanetGenerator subclass that
  *      preserves 100% of vanilla RNG & terrain), built-in Serpulo preset campaign maps (via
  *      FileMapGenerator wrapper), and existing Serpulo saves / custom Serpulo maps (idempotently
- *      on WorldLoadEvent, never injecting an ore type already present).
- *   3. Never runs on Taiyin (Moon), Erekir, Legacy Archive, Space Scene, or Map Editor.
+ *      on WorldLoadEndEvent — BEFORE FloorRenderer, MinimapRenderer, and BlockIndexer build their
+ *      caches on WorldLoadEvent — with a RulesLoadEvent fallback, never injecting an ore type
+ *      already present).
+ *   3. Never runs on Taiyin (Moon), Erekir, Legacy Archive, Space Scene, Map Editor, or MP clients.
  */
 public final class SerpuloOreIntegration{
     private static boolean installed = false;
@@ -65,18 +67,30 @@ public final class SerpuloOreIntegration{
             }
         }
 
-        // 3. Idempotent backfill for existing Serpulo campaign saves & custom Serpulo maps
-        Events.on(WorldLoadEvent.class, e -> onWorldLoaded());
+        // 3. Idempotent backfill for existing Serpulo campaign saves & custom Serpulo maps.
+        //    CRITICAL: In Mindustry, Control.playSector / SaveSlot.load fire WorldLoadEndEvent
+        //    and WorldLoadEvent BEFORE calling Vars.state.set(State.playing), so Vars.state.isGame()
+        //    is FALSE when loading an existing sector save from the main menu or planet map!
+        //    Running on WorldLoadEndEvent also executes strictly BEFORE FloorRenderer,
+        //    MinimapRenderer, and BlockIndexer process WorldLoadEvent so veins render, appear on
+        //    the minimap, and register in Vars.indexer (mining AI & ore checks) automatically.
+        Events.on(WorldLoadEndEvent.class, e -> backfillLoadedWorld(false));
+
+        // Fallback after Control.playSector assigns Vars.state.rules.sector and fires RulesLoadEvent
+        // (covers legacy saves whose metadata lacked sector/planet fields during readRules).
+        Events.on(RulesLoadEvent.class, e -> backfillLoadedWorld(true));
     }
 
-    private static void onWorldLoaded(){
-        if(Vars.state == null || Vars.world == null || Vars.world.tiles == null) return;
-        if(!Vars.state.isGame() || Vars.state.isEditor()) return;
+    private static void backfillLoadedWorld(boolean afterWorldLoad){
+        if(Vars.state == null || Vars.state.rules == null || Vars.world == null || Vars.world.tiles == null) return;
+        if(Vars.state.isEditor()) return;
+        if(!Vars.headless && Vars.ui != null && Vars.ui.editor != null && Vars.ui.editor.isShown()) return;
+        if(Vars.net != null && Vars.net.client()) return;
         if(SpacecraftSpaceSceneSystem.isInSpaceScene()) return;
         if(PlanetaryEnvironment.getActivePlanet() != Planets.serpulo) return;
 
         long seed = 1337L;
-        Sector sec = Vars.state.rules != null ? Vars.state.rules.sector : null;
+        Sector sec = Vars.state.rules.sector;
         if(sec != null){
             seed = sec.id * 9187L + 31L;
         }else if(Vars.state.map != null && Vars.state.map.name() != null){
@@ -84,8 +98,22 @@ public final class SerpuloOreIntegration{
         }
 
         boolean injected = injectCompanionOres(Vars.world.tiles, seed);
-        if(injected && sec != null && sec.info != null){
+        if(sec != null && sec.info != null){
             refreshSectorResources(sec, Vars.world.tiles);
+        }
+        if(injected && afterWorldLoad){
+            // If injection occurred after WorldLoadEvent (fallback path), refresh renderers too
+            if(!Vars.headless && Vars.renderer != null){
+                try{
+                    if(Vars.renderer.blocks != null && Vars.renderer.blocks.floor != null){
+                        Vars.renderer.blocks.floor.reload();
+                    }
+                    if(Vars.renderer.minimap != null){
+                        Vars.renderer.minimap.updateAll();
+                    }
+                }catch(Throwable ignored){
+                }
+            }
         }
     }
 
@@ -150,11 +178,13 @@ public final class SerpuloOreIntegration{
             }
         }
 
-        boolean anyPlaced = false;
+        int ironPlaced = 0;
+        int tinPlaced = 0;
+        int aluminumPlaced = 0;
         if(wantIron){
             int targetCap = Mathf.clamp(Math.round(copperAnchors.size * 0.58f), 45, 260);
             int minGuaranteed = Math.min(36, targetCap);
-            anyPlaced |= placeCompanionOre(
+            ironPlaced = placeCompanionOre(
                 tiles, eligible, GalaxyBlocks.oreIron, copperAnchors,
                 baseSeed ^ 0x1A2B3C4DL, 0.818f, 23.6f, targetCap, minGuaranteed, 3
             );
@@ -162,7 +192,7 @@ public final class SerpuloOreIntegration{
         if(wantTin){
             int targetCap = Mathf.clamp(Math.round(titaniumAnchors.size * 0.65f), 34, 190);
             int minGuaranteed = Math.min(26, targetCap);
-            anyPlaced |= placeCompanionOre(
+            tinPlaced = placeCompanionOre(
                 tiles, eligible, GalaxyBlocks.oreTin, titaniumAnchors,
                 baseSeed ^ 0x5E6F7A8BL, 0.865f, 24.9f, targetCap, minGuaranteed, 2
             );
@@ -170,12 +200,17 @@ public final class SerpuloOreIntegration{
         if(wantAluminum){
             int targetCap = Mathf.clamp(Math.round(thoriumAnchors.size * 0.65f), 28, 160);
             int minGuaranteed = Math.min(22, targetCap);
-            anyPlaced |= placeCompanionOre(
+            aluminumPlaced = placeCompanionOre(
                 tiles, eligible, GalaxyBlocks.oreAluminum, thoriumAnchors,
                 baseSeed ^ 0x9C0D1E2FL, 0.880f, 25.4f, targetCap, minGuaranteed, 2
             );
         }
 
+        boolean anyPlaced = ironPlaced > 0 || tinPlaced > 0 || aluminumPlaced > 0;
+        if(anyPlaced){
+            Log.info("SerpuloOreIntegration injected companion ores (iron=@, tin=@, aluminum=@)",
+                ironPlaced, tinPlaced, aluminumPlaced);
+        }
         return anyPlaced;
     }
 
@@ -200,7 +235,7 @@ public final class SerpuloOreIntegration{
         return false;
     }
 
-    private static boolean placeCompanionOre(
+    private static int placeCompanionOre(
         Tiles tiles,
         boolean[] eligible,
         Block oreBlock,
@@ -260,8 +295,8 @@ public final class SerpuloOreIntegration{
 
         // Pass 2: Organic cluster guarantee near reference vanilla veins so small preset maps
         // (e.g. Ground Zero / Stained Mountains / Nuclear Complex) always get playable veins
+        int clustersPlaced = 0;
         if(placed < minGuaranteed && refAnchors.size > 0){
-            int clustersPlaced = 0;
             int maxAttempts = 60;
             for(int attempt = 0; attempt < maxAttempts && (placed < minGuaranteed || clustersPlaced < minClusters); attempt++){
                 int anchor = refAnchors.get(rand.random(refAnchors.size - 1));
@@ -284,7 +319,35 @@ public final class SerpuloOreIntegration{
             }
         }
 
-        return placed > 0;
+        // Pass 3: Global open-ground fallback for heavily built-up legacy saves where all space
+        // immediately around original vanilla ores is already covered by player factories
+        if(placed < minGuaranteed){
+            IntSeq openTiles = new IntSeq();
+            for(int y = 3; y < h - 3; y++){
+                for(int x = 3; x < w - 3; x++){
+                    if(eligible[y * w + x]){
+                        openTiles.add(Point2.pack(x, y));
+                    }
+                }
+            }
+            for(int attempt = 0; attempt < 80 && openTiles.size > 0 && (placed < minGuaranteed || clustersPlaced < minClusters); attempt++){
+                int idx = rand.random(openTiles.size - 1);
+                int p = openTiles.get(idx);
+                openTiles.removeIndex(idx);
+                int cx = Point2.x(p);
+                int cy = Point2.y(p);
+                if(!eligible[cy * w + cx]) continue;
+
+                int clusterBudget = Math.min(rand.random(12, 19), Math.max(8, targetCap - placed));
+                int grew = growOrganicCluster(tiles, eligible, oreBlock, cx, cy, clusterBudget, rand);
+                if(grew >= 4){
+                    placed += grew;
+                    clustersPlaced++;
+                }
+            }
+        }
+
+        return placed;
     }
 
     private static int growOrganicCluster(
@@ -339,8 +402,10 @@ public final class SerpuloOreIntegration{
     private static void refreshSectorResources(Sector sector, Tiles tiles){
         if(sector == null || sector.info == null || tiles == null) return;
         ObjectSet<UnlockableContent> res = new ObjectSet<>();
+        int prevSize = 0;
         if(sector.info.resources != null){
             res.addAll(sector.info.resources);
+            prevSize = res.size;
         }
         for(Tile t : tiles){
             Block ov = t.overlay();
@@ -348,9 +413,15 @@ public final class SerpuloOreIntegration{
             else if(ov == GalaxyBlocks.oreTin) res.add(GalaxyItems.tin);
             else if(ov == GalaxyBlocks.oreAluminum) res.add(GalaxyItems.aluminum);
         }
-        sector.info.resources = res.toSeq();
-        sector.info.resources.sort(Structs.comps(Structs.comparing(Content::getContentType), Structs.comparingInt(c -> c.id)));
-        sector.saveInfo();
+        if(res.size > prevSize || sector.info.resources == null){
+            sector.info.resources = res.toSeq();
+            sector.info.resources.sort(Structs.comps(Structs.comparing(Content::getContentType), Structs.comparingInt(c -> c.id)));
+            try{
+                sector.saveInfo();
+            }catch(Throwable t){
+                Log.err("SerpuloOreIntegration failed to save updated sector info", t);
+            }
+        }
     }
 
     /**

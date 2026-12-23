@@ -33,7 +33,7 @@
 ### 5. 赛普罗整合铁、锡、铝矿脉与基础冶金科技
 - **矿物硬度分级重标（`GalaxyItems` / `GalaxyBlocks`）**：铁 `hardness = 1`（与铜 `copper` 同级）、锡 `hardness = 3`（与钛 `titanium` 同级）、铝 `hardness = 4`（与钍 `thorium` 同级）；`ore-iron`、`ore-tin`、`ore-aluminum` 配置对应 `oreDefault = true` 与同级 `oreThreshold`/`oreScale`。
 - **赛普罗全场景伴生矿脉生成（`SerpuloOreIntegration`）**：
-  - 扩展 `SerpuloPlanetGenerator`（100% 保留原版地形与随机种子）、包装全部赛普罗预设战役图 `FileMapGenerator`，并在 `WorldLoadEvent` 对旧赛普罗存档与自定义赛普罗地图执行幂等补刷。
+  - 扩展 `SerpuloPlanetGenerator`（100% 保留原版地形与随机种子）、包装全部赛普罗预设战役图 `FileMapGenerator`，并在 `WorldLoadEndEvent`（早于渲染缓存、小地图与 `BlockIndexer` 索引，支持从主菜单/星图加载老档）及 `RulesLoadEvent` 兜底对旧赛普罗存档与自定义赛普罗地图执行幂等补刷（原矿周围被老基地占满时自动回退至全局空地）。
   - 按同级伴生在纯空白可建造地表生成独立有机矿簇（有铜→刷铁、有钛→刷锡、有钍→刷铝），绝不覆盖原版矿脉、静态墙、核心/刷怪安全区与已有建筑，并自动更新行星地图区块资源列表；严格隔离太阴星、埃里克尔与地图编辑器。
 - **赛普罗科技树与数据库整合（`GalaxyTechTree`）**：在赛普罗科技树的铜/钛/钍节点下分别挂载铁（→钢铁→钢板→致密钢板）、锡（→锡板/青铜→青铜板）与铝，在硅冶炼厂/气动钻头下挂载冶炼厂、冲压机、高速冲压机、钢钻头及对应配方研究节点，并加入 `Items.serpuloItems` 与赛普罗核心数据库分页（保持原版建筑配方不变、太阴星科技树完整）。
 - **开发者选项新增赛普罗一键解锁（`GalaxyDevTools`）**：在「星系 Mod」开发者设置中新增「一键解锁赛普罗全部区块与科技树」（`unlockAllSerpuloTech()` + `captureAllSerpuloSectors()`），一次性解锁全部赛普罗科技树节点（含挂载至赛普罗的非灵能星系科技与航天节点）及所有预设区块，并占领全部 `272` 个赛普罗区块（保留玩家已有建筑，进入未占领区块时通过 `RulesLoadEvent` / `finalizeDevCapturedSector` 自动清除波次与敌军基地/残留单位，严格不影响埃里克尔与太阴星专属进度）。
