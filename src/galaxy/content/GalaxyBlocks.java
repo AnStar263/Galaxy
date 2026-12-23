@@ -329,7 +329,9 @@ public class GalaxyBlocks{
             size = 2;
             health = 400;
             tier = 3;
-            drillTime = 200f;
+            // Nerfed to 3/4 (0.75x) of previous mining speed across all ore hardness tiers
+            drillTime = 200f * 4f / 3f;
+            hardnessDrillMultiplier = 50f * 4f / 3f;
             consumeLiquid(Liquids.water, 0.07f).boost();
         }};
 
@@ -635,10 +637,10 @@ public class GalaxyBlocks{
             liquidCapacity = 60f;
             updateEffect = Fx.none;
             craftEffect = Fx.none;
-            // Tier 0: 100nm -> Circuit Board
+            // Tier 0: 100nm -> Circuit Board (Tin droplet EUV plasma source)
             addTier(
                 "100nm",
-                with(GalaxyItems.wafer, 2),
+                with(GalaxyItems.wafer, 2, GalaxyItems.tin, 1),
                 0.2f,
                 4f,
                 new ItemStack(GalaxyItems.circuitBoard, 1),
@@ -649,7 +651,7 @@ public class GalaxyBlocks{
             // Tier 1: 10nm -> Microchip
             addTier(
                 "10nm",
-                with(GalaxyItems.wafer, 3),
+                with(GalaxyItems.wafer, 3, GalaxyItems.tin, 2),
                 0.3f,
                 7f,
                 new ItemStack(GalaxyItems.microchip, 1),
@@ -660,7 +662,7 @@ public class GalaxyBlocks{
             // Tier 2: 1nm -> High-End Processor
             addTier(
                 "1nm",
-                with(GalaxyItems.wafer, 4),
+                with(GalaxyItems.wafer, 4, GalaxyItems.tin, 3),
                 0.4f,
                 12f,
                 new ItemStack(GalaxyItems.highEndProcessor, 1),

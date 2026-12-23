@@ -17,6 +17,7 @@ public final class GalaxyContentMeta{
 
     public static final String DEFAULT_LAST_UPDATED = "2026-12-21 (V2.1.17)";
 
+    private static final String V2_1_17_DEC23 = "2026-12-23 (V2.1.17)";
     private static final String V2_1_17_TODAY = "2026-12-22 (V2.1.17)";
     private static final String V2_1_17 = "2026-12-21 (V2.1.17)";
     private static final String V2_1_16 = "2026-12-21 (V2.1.16)";
@@ -114,7 +115,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-large-power-heater", V2_1_16);
         put("block.galaxy-lightning-counter-wall", V2_0);
         put("block.galaxy-liquid-distribution-tower", V2_1_13);
-        put("block.galaxy-lithography-machine", V2_1_17);
+        put("block.galaxy-lithography-machine", V2_1_17_DEC23);
         put("block.galaxy-lunar-atmospheric-concentrator", V2_1_17);
         put("block.galaxy-lunar-basalt", V2_1_4);
         put("block.galaxy-lunar-basalt-wall", V2_1_0);
@@ -173,7 +174,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-spacecraft-psionic-thruster", V2_1_17);
         put("block.galaxy-stamping-press", V2_1_8);
         put("block.galaxy-steel-cable-foundry", V2_0);
-        put("block.galaxy-steel-drill", V2_1_4);
+        put("block.galaxy-steel-drill", V2_1_17_DEC23);
         put("block.galaxy-steel-smelter", V2_1_8);
         put("block.galaxy-steel-wall", V2_0);
         put("block.galaxy-taianer-pad", V2_1_10);

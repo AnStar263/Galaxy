@@ -346,16 +346,26 @@ public class GalaxyTechTree{
         }
 
         // ----------------------------------------------------------------
-        // 3. Mining & Drills (2 blocks)
+        // 3. Mining & Drills (2 blocks — staggered strictly after vanilla tiers)
         // ----------------------------------------------------------------
         TechNode pneumaticDrillNode = findInTree(Planets.serpulo.techTree, Blocks.pneumaticDrill);
         if(pneumaticDrillNode != null){
-            mountSerpuloNode(pneumaticDrillNode, GalaxyBlocks.steelDrill, Seq.with(new Objectives.Produce(GalaxyItems.steel)));
+            // 1 map after vanilla Pneumatic Drill (frozenForest -> crateredBattleground)
+            mountSerpuloNode(
+                pneumaticDrillNode,
+                GalaxyBlocks.steelDrill,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.crateredBattleground), new Objectives.Produce(GalaxyItems.steel))
+            );
         }
 
         TechNode blastDrillNode = findInTree(Planets.serpulo.techTree, Blocks.blastDrill);
         if(blastDrillNode != null){
-            mountSerpuloNode(blastDrillNode, GalaxyBlocks.heavySteelDrill);
+            // Strictly after nuclearComplex (blastDrill) AND compositeFabric (desolateRift)
+            mountSerpuloNode(
+                blastDrillNode,
+                GalaxyBlocks.heavySteelDrill,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.weatheredChannels), new Objectives.Produce(GalaxyItems.compositeFabric))
+            );
         }
 
         // ----------------------------------------------------------------
@@ -363,22 +373,36 @@ public class GalaxyTechTree{
         // ----------------------------------------------------------------
         TechNode combustionNode = findInTree(Planets.serpulo.techTree, Blocks.combustionGenerator);
         if(combustionNode != null){
+            // Early manual power right in the starter phase
             mountSerpuloNode(combustionNode, GalaxyBlocks.handGenerator);
         }
 
         TechNode steamGenNode = findInTree(Planets.serpulo.techTree, Blocks.steamGenerator);
         if(steamGenNode != null){
-            mountSerpuloNode(steamGenNode, GalaxyBlocks.fuelGenerator);
+            // Unlocked after Catalytic Refinery (coastline -> testingGrounds) when fuel & denseSteelPlate exist
+            mountSerpuloNode(
+                steamGenNode,
+                GalaxyBlocks.fuelGenerator,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds), new Objectives.Produce(GalaxyLiquids.fuel))
+            );
         }
 
         TechNode largeSolarNode = findInTree(Planets.serpulo.techTree, Blocks.largeSolarPanel);
         if(largeSolarNode != null){
-            mountSerpuloNode(largeSolarNode, GalaxyBlocks.ultimateSolarPanel);
+            mountSerpuloNode(
+                largeSolarNode,
+                GalaxyBlocks.ultimateSolarPanel,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.impact0078), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
         }
 
         TechNode largeBatteryNode = findInTree(Planets.serpulo.techTree, Blocks.batteryLarge);
         if(largeBatteryNode != null){
-            mountSerpuloNode(largeBatteryNode, GalaxyBlocks.heavySteelBattery);
+            mountSerpuloNode(
+                largeBatteryNode,
+                GalaxyBlocks.heavySteelBattery,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.fungalPass), new Objectives.Produce(GalaxyItems.bronzePlate))
+            );
         }
 
         // ----------------------------------------------------------------
@@ -390,62 +414,116 @@ public class GalaxyTechTree{
             smelterAnchor = findInTree(Planets.serpulo.techTree, Blocks.graphitePress);
         }
         if(smelterAnchor != null){
+            // Stage 1 (frozenForest): basic Iron -> Steel smelting
             TechNode smelterNode = mountSerpuloNode(
                 smelterAnchor,
                 GalaxyBlocks.steelSmelter,
                 Seq.with(new Objectives.Produce(GalaxyItems.iron))
             );
+            // Stage 2 (crateredBattleground): Steel -> Steel Plate stamping
             TechNode pressNode = mountSerpuloNode(
                 smelterNode,
                 GalaxyBlocks.stampingPress,
-                Seq.with(new Objectives.Produce(GalaxyItems.steel))
+                Seq.with(new Objectives.SectorComplete(SectorPresets.crateredBattleground), new Objectives.Produce(GalaxyItems.steel))
             );
+            // Stage 4 (coastline — vanilla Surge Smelter): Dense Steel Plate
             mountSerpuloNode(
                 pressNode,
                 GalaxyBlocks.highSpeedStampingPress,
-                Seq.with(new Objectives.Produce(GalaxyItems.steelPlate))
+                Seq.with(new Objectives.SectorComplete(SectorPresets.coastline), new Objectives.Produce(Items.surgeAlloy))
             );
 
-            TechNode batFabNode = mountSerpuloNode(pressNode, GalaxyBlocks.batteryManufacturer);
+            // Stage 2 (fungalPass, after Ti+Sn): Silicon Batteries
+            TechNode batFabNode = mountSerpuloNode(
+                pressNode,
+                GalaxyBlocks.batteryManufacturer,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.fungalPass), new Objectives.Produce(GalaxyItems.wafer))
+            );
             mountSerpuloNode(batFabNode, GalaxyBlocks.smallBatteryCharger);
         }
 
         TechNode surgeSmelterNode = findInTree(Planets.serpulo.techTree, Blocks.surgeSmelter);
         if(surgeSmelterNode != null){
-            mountSerpuloNode(surgeSmelterNode, GalaxyBlocks.alloyRecombiner);
+            // 1 map after vanilla Surge Smelter (coastline -> testingGrounds)
+            mountSerpuloNode(
+                surgeSmelterNode,
+                GalaxyBlocks.alloyRecombiner,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds))
+            );
         }
 
         TechNode cryoMixerNode = findInTree(Planets.serpulo.techTree, Blocks.cryofluidMixer);
         if(cryoMixerNode != null){
+            // 2 maps after crateredBattleground, right on first rich Titanium + Tin sector (stainedMountains)
             TechNode waferSlicerNode = mountSerpuloNode(
                 cryoMixerNode,
                 GalaxyBlocks.waferSlicer,
-                Seq.with(new Objectives.Produce(GalaxyItems.steel))
+                Seq.with(new Objectives.SectorComplete(SectorPresets.stainedMountains), new Objectives.Produce(GalaxyItems.steel))
             );
-            mountSerpuloNode(waferSlicerNode, GalaxyBlocks.lithographyMachine);
+            // Next sector (windsweptIslands): Lithography Machine (requires Wafer + Tin, -40% on Serpulo)
+            mountSerpuloNode(
+                waferSlicerNode,
+                GalaxyBlocks.lithographyMachine,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.windsweptIslands), new Objectives.Produce(GalaxyItems.tin))
+            );
+
+            // Electrolyzer unblocked from Catalytic Refinery: buildable once Titanium + Tin + Bronze exist (saltFlats)
+            TechNode electroNode = mountSerpuloNode(
+                cryoMixerNode,
+                GalaxyBlocks.lunarElectrolyzer,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.saltFlats), new Objectives.Produce(GalaxyItems.bronzePlate))
+            );
+            // Coal Liquefaction unlocks at tarFields right alongside Power Heater & Copper Heat Pipe
+            mountSerpuloNode(
+                electroNode,
+                GalaxyBlocks.coalLiquefactionCrucible,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Research(GalaxyBlocks.powerHeater))
+            );
+            // Atmospheric Concentrator (requires Aluminum) unlocks at nuclearComplex
+            mountSerpuloNode(
+                electroNode,
+                GalaxyBlocks.lunarAtmosphericConcentrator,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.nuclearComplex), new Objectives.Produce(GalaxyItems.aluminum))
+            );
         }
 
         TechNode sporePressNode = findInTree(Planets.serpulo.techTree, Blocks.sporePress);
         if(sporePressNode != null){
-            TechNode bioPlantNode = mountSerpuloNode(sporePressNode, GalaxyBlocks.biochemicalPlant);
+            // Biochemical Plant needs Aluminum + Tin -> unlocked at extractionOutpost (after Thorium+Al)
+            TechNode bioPlantNode = mountSerpuloNode(
+                sporePressNode,
+                GalaxyBlocks.biochemicalPlant,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.extractionOutpost), new Objectives.Produce(GalaxyItems.aluminum))
+            );
             mountSerpuloNode(bioPlantNode, GalaxyBlocks.steelCableFoundry);
         }
 
         TechNode phaseWeaverNode = findInTree(Planets.serpulo.techTree, Blocks.phaseWeaver);
         if(phaseWeaverNode != null){
-            mountSerpuloNode(phaseWeaverNode, GalaxyBlocks.compositeFabricWeaver);
+            // Strictly 1 sector AFTER vanilla Phase Weaver (impact0078 -> desolateRift)
+            mountSerpuloNode(
+                phaseWeaverNode,
+                GalaxyBlocks.compositeFabricWeaver,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.desolateRift), new Objectives.Produce(Items.phaseFabric))
+            );
         }
 
         TechNode plastCompNode = findInTree(Planets.serpulo.techTree, Blocks.plastaniumCompressor);
         if(plastCompNode != null){
-            TechNode refineryNode = mountSerpuloNode(plastCompNode, GalaxyBlocks.catalyticRefinery);
+            // Catalytic Refinery needs Dense Steel Plate + Plastanium + Oil -> coastline
+            TechNode refineryNode = mountSerpuloNode(
+                plastCompNode,
+                GalaxyBlocks.catalyticRefinery,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.coastline), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
+            // Polymer Compressor (no Dense Steel Plate needed) opens immediately after Catalytic Refinery
             mountSerpuloNode(refineryNode, GalaxyBlocks.polymerCompressor);
-
-            TechNode electroNode = mountSerpuloNode(refineryNode, GalaxyBlocks.lunarElectrolyzer);
-            mountSerpuloNode(electroNode, GalaxyBlocks.coalLiquefactionCrucible);
-            mountSerpuloNode(electroNode, GalaxyBlocks.lunarAtmosphericConcentrator);
-
-            mountSerpuloNode(refineryNode, GalaxyBlocks.energeticFuelBlender);
+            // Energetic Fuel Blender (Thermite Fuel) unlocks next at testingGrounds
+            mountSerpuloNode(
+                refineryNode,
+                GalaxyBlocks.energeticFuelBlender,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds), new Objectives.Produce(GalaxyItems.aluminum))
+            );
         }
 
         // ----------------------------------------------------------------
@@ -454,60 +532,117 @@ public class GalaxyTechTree{
         // ----------------------------------------------------------------
         TechNode tiConvNode = findInTree(Planets.serpulo.techTree, Blocks.titaniumConveyor);
         if(tiConvNode != null){
-            TechNode heavyConvNode = mountSerpuloNode(tiConvNode, GalaxyBlocks.heavySteelConveyor);
-            mountSerpuloNode(heavyConvNode, GalaxyBlocks.heavySteelBridge);
+            // Stained Mountains: 2 maps after Titanium Conveyor, right when Tin/Bronze actually become available
+            TechNode heavyConvNode = mountSerpuloNode(
+                tiConvNode,
+                GalaxyBlocks.heavySteelConveyor,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.stainedMountains), new Objectives.Produce(GalaxyItems.bronzePlate))
+            );
+            mountSerpuloNode(
+                heavyConvNode,
+                GalaxyBlocks.heavySteelBridge,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.impact0078), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
         }
         // Undirected Mixed Pipe is excluded from campaign tech tree for now (custom / sandbox / editor only)
         registerSerpuloVisibility(GalaxyBlocks.mixedItemPipe);
 
+        // Thermal Network moved to tarFields (no longer unlocks prematurely at Ground Zero!)
         TechNode itemBridgeNode = findInTree(Planets.serpulo.techTree, Blocks.itemBridge);
         if(itemBridgeNode != null){
-            TechNode heatPipeNode = mountSerpuloNode(itemBridgeNode, GalaxyBlocks.copperHeatPipe);
-            TechNode heaterNode = mountSerpuloNode(heatPipeNode, GalaxyBlocks.powerHeater);
-            mountSerpuloNode(heaterNode, GalaxyBlocks.largePowerHeater);
+            TechNode heatPipeNode = mountSerpuloNode(
+                itemBridgeNode,
+                GalaxyBlocks.copperHeatPipe,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(GalaxyItems.aluminum))
+            );
+            TechNode heaterNode = mountSerpuloNode(
+                heatPipeNode,
+                GalaxyBlocks.powerHeater,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(GalaxyItems.aluminum))
+            );
+            mountSerpuloNode(
+                heaterNode,
+                GalaxyBlocks.largePowerHeater,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.nuclearComplex))
+            );
         }
 
         TechNode phaseConduitNode = findInTree(Planets.serpulo.techTree, Blocks.phaseConduit);
         if(phaseConduitNode != null){
-            mountSerpuloNode(phaseConduitNode, GalaxyBlocks.liquidDistributionTower);
+            mountSerpuloNode(
+                phaseConduitNode,
+                GalaxyBlocks.liquidDistributionTower,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds), new Objectives.Produce(GalaxyItems.microchip))
+            );
         }
 
         TechNode vaultNode = findInTree(Planets.serpulo.techTree, Blocks.vault);
         if(vaultNode != null){
-            TechNode heavyVaultNode = mountSerpuloNode(vaultNode, GalaxyBlocks.heavySteelVault);
-            mountSerpuloNode(heavyVaultNode, GalaxyBlocks.itemSharingVault);
+            // Item Sharing Vault unblocked from Heavy Steel Vault (no Dense Steel Plate required; needs Aluminum + Tin Plate)
+            mountSerpuloNode(
+                vaultNode,
+                GalaxyBlocks.itemSharingVault,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.extractionOutpost), new Objectives.Produce(GalaxyItems.aluminum))
+            );
+            // Heavy Steel Vault waits for Dense Steel Plate at coastline
+            mountSerpuloNode(
+                vaultNode,
+                GalaxyBlocks.heavySteelVault,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.coastline), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
         }
 
         TechNode coreNucleusNode = findInTree(Planets.serpulo.techTree, Blocks.coreNucleus);
         if(coreNucleusNode != null){
-            mountSerpuloNode(coreNucleusNode, GalaxyBlocks.heavySteelCore);
+            mountSerpuloNode(
+                coreNucleusNode,
+                GalaxyBlocks.heavySteelCore,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
         }
         // Heavy Steel Mech is Heavy Steel Core's native core unit (not listed on the TechTree,
         // matching vanilla Alpha/Beta/Gamma): auto-unlocked with Heavy Steel Core & spawned on core respawn.
         registerSerpuloVisibility(GalaxyUnits.heavySteelMech);
 
+        // Advanced Projectors strictly AFTER vanilla Force/Overdrive (impact0078 -> navalFortress!)
         TechNode mendProjNode = findInTree(Planets.serpulo.techTree, Blocks.mendProjector);
         if(mendProjNode != null){
-            mountSerpuloNode(mendProjNode, GalaxyBlocks.advancedMendProjector);
+            mountSerpuloNode(
+                mendProjNode,
+                GalaxyBlocks.advancedMendProjector,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.steelCable))
+            );
         }
 
         TechNode forceProjNode = findInTree(Planets.serpulo.techTree, Blocks.forceProjector);
         if(forceProjNode != null){
-            mountSerpuloNode(forceProjNode, GalaxyBlocks.advancedForceProjector);
+            mountSerpuloNode(
+                forceProjNode,
+                GalaxyBlocks.advancedForceProjector,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.steelCable))
+            );
         }
 
         TechNode overdriveProjNode = findInTree(Planets.serpulo.techTree, Blocks.overdriveProjector);
         if(overdriveProjNode != null){
-            mountSerpuloNode(overdriveProjNode, GalaxyBlocks.advancedOverdriveProjector);
+            mountSerpuloNode(
+                overdriveProjNode,
+                GalaxyBlocks.advancedOverdriveProjector,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.steelCable))
+            );
         }
 
-        // DIY Spacecraft T1 & T2 mounted under Serpulo's Launch Pad branch
+        // DIY Spacecraft T1 & T2 require capturing Planetary Terminal (Serpulo campaign finale)
         TechNode launchPadNode = findInTree(Planets.serpulo.techTree, Blocks.advancedLaunchPad);
         if(launchPadNode == null){
             launchPadNode = findInTree(Planets.serpulo.techTree, Blocks.launchPad);
         }
         if(launchPadNode != null){
-            TechNode dockNode = mountSerpuloNode(launchPadNode, GalaxySpacecraftBlocks.spacecraftDockyard);
+            TechNode dockNode = mountSerpuloNode(
+                launchPadNode,
+                GalaxySpacecraftBlocks.spacecraftDockyard,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.planetaryTerminal))
+            );
             mountSerpuloNode(dockNode, GalaxySpacecraftBlocks.rocketLaunchPad);
             mountSerpuloNode(dockNode, GalaxySpacecraftBlocks.spacecraftLandingBeacon);
             TechNode cmd1 = mountSerpuloNode(dockNode, GalaxySpacecraftBlocks.spacecraftCommandT1);
@@ -518,52 +653,153 @@ public class GalaxyTechTree{
         }
 
         // ----------------------------------------------------------------
-        // 7. Defense Walls (non-psionic) & All 20 Turrets
+        // 7. Defense Walls (non-psionic) & All 20 Turrets (evenly paced across sectors)
         // ----------------------------------------------------------------
         TechNode thoriumWallLargeNode = findInTree(Planets.serpulo.techTree, Blocks.thoriumWallLarge);
         if(thoriumWallLargeNode != null){
-            TechNode steelWallNode = mountSerpuloNode(thoriumWallLargeNode, GalaxyBlocks.steelWall);
-            TechNode heavyWallNode = mountSerpuloNode(steelWallNode, GalaxyBlocks.largeHeavySteelWall);
-            mountSerpuloNode(heavyWallNode, GalaxyBlocks.lightningCounterWall);
+            TechNode steelWallNode = mountSerpuloNode(
+                thoriumWallLargeNode,
+                GalaxyBlocks.steelWall,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.extractionOutpost), new Objectives.Produce(Items.thorium))
+            );
+            TechNode heavyWallNode = mountSerpuloNode(
+                steelWallNode,
+                GalaxyBlocks.largeHeavySteelWall,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.desolateRift), new Objectives.Produce(GalaxyItems.steelCable))
+            );
+            mountSerpuloNode(
+                heavyWallNode,
+                GalaxyBlocks.lightningCounterWall,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.weatheredChannels), new Objectives.Produce(GalaxyItems.compositeFabric))
+            );
         }
 
         TechNode arcNode = findInTree(Planets.serpulo.techTree, Blocks.arc);
         if(arcNode != null){
-            TechNode arc1Node = mountSerpuloNode(arcNode, GalaxyTurrets.arcMk1);
-            mountSerpuloNode(arc1Node, GalaxyTurrets.arcMk2);
-            mountSerpuloNode(arc1Node, GalaxyTurrets.arcImpact);
-            mountSerpuloNode(arc1Node, GalaxyTurrets.plasmaCannon);
+            // Arc Impact uses only Copper/Silicon/Graphite (2 maps after vanilla Arc)
+            mountSerpuloNode(
+                arcNode,
+                GalaxyTurrets.arcImpact,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.ruinousShores))
+            );
+            // Arc MK1 needs Wafer (frontier) -> Plasma Cannon -> Arc MK2 (impact0078, Dense Steel Plate)
+            TechNode arc1Node = mountSerpuloNode(
+                arcNode,
+                GalaxyTurrets.arcMk1,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.frontier), new Objectives.Produce(GalaxyItems.wafer))
+            );
+            mountSerpuloNode(
+                arc1Node,
+                GalaxyTurrets.plasmaCannon,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.frontier))
+            );
+            mountSerpuloNode(
+                arc1Node,
+                GalaxyTurrets.arcMk2,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.impact0078), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
         }
 
         TechNode lancerNode = findInTree(Planets.serpulo.techTree, Blocks.lancer);
         if(lancerNode != null){
-            TechNode chargeBeamNode = mountSerpuloNode(lancerNode, GalaxyTurrets.chargeBeamSmall);
+            TechNode chargeBeamNode = mountSerpuloNode(
+                lancerNode,
+                GalaxyTurrets.chargeBeamSmall,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.frontier), new Objectives.Produce(GalaxyItems.wafer))
+            );
 
-            TechNode particleEnergyNode = mountSerpuloNode(chargeBeamNode, GalaxyTurrets.particleEnergyLauncher);
-            mountSerpuloNode(particleEnergyNode, GalaxyTurrets.u5cBeam);
-            mountSerpuloNode(particleEnergyNode, GalaxyTurrets.prismTower);
+            TechNode particleEnergyNode = mountSerpuloNode(
+                chargeBeamNode,
+                GalaxyTurrets.particleEnergyLauncher,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor))
+            );
+            mountSerpuloNode(
+                particleEnergyNode,
+                GalaxyTurrets.prismTower,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(GalaxyItems.circuitBoard))
+            );
+            mountSerpuloNode(
+                particleEnergyNode,
+                GalaxyTurrets.u5cBeam,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(Items.thorium))
+            );
 
-            TechNode particleLaserNode = mountSerpuloNode(chargeBeamNode, GalaxyTurrets.particleLaser);
-            TechNode thunderNode = mountSerpuloNode(particleLaserNode, GalaxyTurrets.thunder);
-            mountSerpuloNode(thunderNode, GalaxyTurrets.clusterLaser);
+            TechNode particleLaserNode = mountSerpuloNode(
+                chargeBeamNode,
+                GalaxyTurrets.particleLaser,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.weatheredChannels), new Objectives.Produce(GalaxyItems.compositeFabric))
+            );
+            // Mycelial Bastion (id=260; replaces sunkenPier which has no assigned sector in v160.8)
+            TechNode thunderNode = mountSerpuloNode(
+                particleLaserNode,
+                GalaxyTurrets.thunder,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.mycelialBastion))
+            );
+            mountSerpuloNode(
+                thunderNode,
+                GalaxyTurrets.clusterLaser,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.mycelialBastion), new Objectives.Produce(GalaxyItems.compositeFabric))
+            );
         }
 
         TechNode rippleNode = findInTree(Planets.serpulo.techTree, Blocks.ripple);
         if(rippleNode != null){
-            TechNode polarisNode = mountSerpuloNode(rippleNode, GalaxyTurrets.polaris);
-            TechNode projNode = mountSerpuloNode(polarisNode, GalaxyTurrets.particleProjector);
-            TechNode oscNode = mountSerpuloNode(projNode, GalaxyTurrets.particleOscillator);
-            mountSerpuloNode(oscNode, GalaxyTurrets.burstScatter);
-            TechNode seagullNode = mountSerpuloNode(oscNode, GalaxyTurrets.seagull);
-            mountSerpuloNode(seagullNode, GalaxyTurrets.oryx);
-            mountSerpuloNode(oscNode, GalaxyTurrets.concentratedCannon);
-
-            mountSerpuloNode(polarisNode, GalaxyTurrets.tsunami);
+            // Stage 2 (stainedMountains): Copper/Lead/Titanium starter particle turret
+            TechNode projNode = mountSerpuloNode(
+                rippleNode,
+                GalaxyTurrets.particleProjector,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.stainedMountains), new Objectives.Produce(Items.titanium))
+            );
+            // Stage 2 (perilousHarbor): Seagull (needs Plastanium)
+            mountSerpuloNode(
+                projNode,
+                GalaxyTurrets.seagull,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor), new Objectives.Produce(Items.plastanium))
+            );
+            // Stage 2 (facility32m): Polaris & Tsunami (needs Bronze Plate + Wafer)
+            TechNode polarisNode = mountSerpuloNode(
+                rippleNode,
+                GalaxyTurrets.polaris,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(Items.plastanium))
+            );
+            mountSerpuloNode(
+                polarisNode,
+                GalaxyTurrets.tsunami,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(GalaxyItems.bronzePlate))
+            );
+            // Stage 3 (tarFields): Burst Scatter (needs Thorium + Tin Plate)
+            mountSerpuloNode(
+                polarisNode,
+                GalaxyTurrets.burstScatter,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(Items.thorium))
+            );
+            // Stage 4 (impact0078): Particle Oscillator (needs Dense Steel Plate)
+            TechNode oscNode = mountSerpuloNode(
+                projNode,
+                GalaxyTurrets.particleOscillator,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.impact0078), new Objectives.Produce(GalaxyItems.denseSteelPlate))
+            );
+            // Stage 5 (mycelialBastion): Oryx & Concentrated Cannon
+            mountSerpuloNode(
+                oscNode,
+                GalaxyTurrets.oryx,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.mycelialBastion))
+            );
+            mountSerpuloNode(
+                oscNode,
+                GalaxyTurrets.concentratedCannon,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.mycelialBastion))
+            );
         }
 
         TechNode scorchNode = findInTree(Planets.serpulo.techTree, Blocks.scorch);
         if(scorchNode != null){
-            mountSerpuloNode(scorchNode, GalaxyTurrets.cinder);
+            // Cinder needs Plastic + Fuel -> testingGrounds (after Catalytic Refinery & Polymer Compressor)
+            mountSerpuloNode(
+                scorchNode,
+                GalaxyTurrets.cinder,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds), new Objectives.Produce(GalaxyItems.plastic))
+            );
         }
 
         // ----------------------------------------------------------------
@@ -576,17 +812,31 @@ public class GalaxyTechTree{
                 groundFactoryNode,
                 GalaxyUnits.magnetoHowl,
                 with(Items.silicon, 900, GalaxyItems.steelPlate, 650, GalaxyItems.bronzePlate, 450, GalaxyItems.wafer, 300),
-                Seq.with(new Objectives.Research(Blocks.groundFactory))
+                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor), new Objectives.Produce(GalaxyItems.wafer))
             );
         }
 
         TechNode airFactoryNode = findInTree(Planets.serpulo.techTree, Blocks.airFactory);
         if(airFactoryNode != null){
-            TechNode droneFacNode = mountSerpuloNode(airFactoryNode, GalaxyBlocks.droneFactory);
+            TechNode droneFacNode = mountSerpuloNode(
+                airFactoryNode,
+                GalaxyBlocks.droneFactory,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.windsweptIslands), new Objectives.Produce(GalaxyItems.siliconBattery))
+            );
 
-            TechNode taianerPadNode = mountSerpuloNode(droneFacNode, GalaxyBlocks.taianerPad);
+            // Taianer Pad (needs Dense Steel Plate + Steel Cable) -> desolateRift
+            TechNode taianerPadNode = mountSerpuloNode(
+                droneFacNode,
+                GalaxyBlocks.taianerPad,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.desolateRift), new Objectives.Produce(GalaxyItems.steelCable))
+            );
             mountSerpuloNode(taianerPadNode, GalaxyUnits.taianerMech);
-            TechNode praskoPadNode = mountSerpuloNode(taianerPadNode, GalaxyBlocks.praskoPad);
+            // Prasko Pad (needs Composite Fabric) -> weatheredChannels
+            TechNode praskoPadNode = mountSerpuloNode(
+                taianerPadNode,
+                GalaxyBlocks.praskoPad,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.weatheredChannels), new Objectives.Produce(GalaxyItems.compositeFabric))
+            );
             mountSerpuloNode(praskoPadNode, GalaxyUnits.praskoAirship);
 
             TechNode droneNode = mountSerpuloNode(droneFacNode, GalaxyUnits.laserDrone);

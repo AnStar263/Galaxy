@@ -4,6 +4,7 @@ import arc.*;
 import arc.files.*;
 import arc.graphics.*;
 import arc.math.geom.*;
+import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
@@ -11,6 +12,7 @@ import arc.util.io.*;
 import galaxy.*;
 import galaxy.content.*;
 import galaxy.spacecraft.system.*;
+import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.core.*;
@@ -99,6 +101,115 @@ public final class GalaxyDevTools{
     }
 
     private static void buildSettingsCategory(SettingsMenuDialog.SettingsTable table){
+        // Player-facing backup & restore panel (visible to ALL players, independent of developer mode)
+        table.pref(new SettingsMenuDialog.SettingsTable.Setting("galaxy-backup-actions"){
+            {
+                this.name = null;
+            }
+
+            @Override
+            public void add(SettingsMenuDialog.SettingsTable t){
+                t.table(panel -> {
+                    panel.left();
+                    panel.add(Core.bundle.get("galaxy.settings.backup.header"))
+                        .left()
+                        .padBottom(4f)
+                        .row();
+
+                    Label statusLabel = new Label("");
+                    statusLabel.setColor(Color.lightGray);
+                    statusLabel.setWrap(true);
+                    Runnable refreshStatus = () -> {
+                        Seq<SerpuloMigrationBackup.BackupInfo> backups = SerpuloMigrationBackup.listBackups();
+                        if(backups.isEmpty()){
+                            statusLabel.setText(Core.bundle.get("galaxy.settings.backup.none"));
+                        }else{
+                            SerpuloMigrationBackup.BackupInfo latest = backups.first();
+                            String typeName = Core.bundle.get(SerpuloMigrationBackup.backupTypeBundleKey(latest.name));
+                            String noteLine = (latest.note != null && !latest.note.isEmpty())
+                                ? "\n" + Core.bundle.format("galaxy.settings.backup.note-line", latest.note)
+                                : "";
+                            statusLabel.setText(Core.bundle.format(
+                                "galaxy.settings.backup.latest",
+                                typeName,
+                                latest.timestampLabel,
+                                latest.fileCount,
+                                SerpuloMigrationBackup.formatBytes(latest.totalBytes),
+                                backups.size,
+                                latest.dir.absolutePath()
+                            ) + noteLine);
+                        }
+                    };
+                    refreshStatus.run();
+
+                    panel.add(statusLabel).width(340f).left().padBottom(8f).row();
+
+                    // Retention limit selector (protects pre_serpulo_overhaul migration snapshots)
+                    panel.table(limitRow -> {
+                        limitRow.left();
+                        limitRow.add(Core.bundle.get("galaxy.settings.backup.max-label")).color(Color.lightGray).padRight(8f);
+                        TextButton[] limitBtn = new TextButton[1];
+                        limitBtn[0] = limitRow.button(formatMaxBackupsLabel(SerpuloMigrationBackup.getMaxBackups()), () -> {
+                            int cur = SerpuloMigrationBackup.getMaxBackups();
+                            int[] opts = SerpuloMigrationBackup.MAX_BACKUP_OPTIONS;
+                            int next = opts[0];
+                            for(int i = 0; i < opts.length; i++){
+                                if(opts[i] == cur){
+                                    next = opts[(i + 1) % opts.length];
+                                    break;
+                                }
+                            }
+                            int pruned = SerpuloMigrationBackup.setMaxBackups(next, true);
+                            limitBtn[0].setText(formatMaxBackupsLabel(next));
+                            refreshStatus.run();
+                            if(pruned > 0){
+                                Vars.ui.showInfo(Core.bundle.format("galaxy.settings.backup.pruned-msg", pruned));
+                            }
+                        }).size(120f, 38f).get();
+                    }).left().padBottom(6f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.backup.create"), Icon.save, () -> {
+                        showCreateBackupDialog(refreshStatus);
+                    }).width(320f).height(50f).padTop(2f).row();
+
+                    panel.button(Core.bundle.get("galaxy.settings.backup.restore"), Icon.undo, () -> {
+                        if(Vars.state != null && Vars.state.isGame()){
+                            Vars.ui.showInfo(Core.bundle.get("galaxy.settings.backup.in-game"));
+                            return;
+                        }
+                        Seq<SerpuloMigrationBackup.BackupInfo> backups = SerpuloMigrationBackup.listBackups();
+                        if(backups.isEmpty()){
+                            Vars.ui.showInfo(Core.bundle.get("galaxy.settings.backup.none"));
+                            return;
+                        }
+                        showRestoreDialog(backups, refreshStatus);
+                    }).width(320f).height(50f).padTop(6f).row();
+
+                    if(!Vars.mobile){
+                        panel.button(Core.bundle.get("galaxy.migration.open-folder"), Icon.folder, () -> {
+                            Fi root = SerpuloMigrationBackup.getBackupRootDir();
+                            if(root == null){
+                                Vars.ui.showInfo(Core.bundle.get("galaxy.settings.backup.folder-unavailable"));
+                                return;
+                            }
+                            try{
+                                root.mkdirs();
+                                Core.app.openFolder(root.file().getAbsolutePath());
+                            }catch(Throwable ex){
+                                Log.err("Failed to open backup directory", ex);
+                                Vars.ui.showInfo(Core.bundle.format(
+                                    "galaxy.settings.backup.create-fail",
+                                    ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName()
+                                ));
+                            }
+                        }).width(320f).height(50f).padTop(6f).row();
+                    }
+
+                    panel.image().color(Color.gray).height(1f).width(340f).padTop(12f).padBottom(6f).row();
+                }).left().padTop(4f).row();
+            }
+        });
+
         table.checkPref(GalaxyDev.SETTINGS_DEV_KEY, false, val -> {
             GalaxyDev.reset();
             applyCampaignSandboxIfInCampaign();
@@ -199,6 +310,229 @@ public final class GalaxyDevTools{
                 }).left().padTop(4f).row();
             }
         });
+    }
+
+    private static String formatMaxBackupsLabel(int maxCount){
+        return maxCount <= 0
+            ? Core.bundle.get("galaxy.settings.backup.max-unlimited")
+            : Core.bundle.format("galaxy.settings.backup.max-value", maxCount);
+    }
+
+    private static void showCreateBackupDialog(Runnable refreshStatus){
+        float maxW = Math.min(Core.graphics.getWidth() * 0.84f, 520f);
+        BaseDialog dlg = new BaseDialog(Core.bundle.get("galaxy.settings.backup.create-title"));
+        dlg.cont.margin(14f).defaults().pad(6f).left();
+
+        Label prompt = new Label(Core.bundle.get("galaxy.settings.backup.note-prompt"));
+        prompt.setColor(Color.lightGray);
+        prompt.setWrap(true);
+        dlg.cont.add(prompt).width(maxW - 28f).left().row();
+
+        TextField noteField = dlg.cont.field("", text -> {}).width(maxW - 28f).maxTextLength(40).get();
+        noteField.setMessageText(Core.bundle.get("galaxy.settings.backup.note-placeholder"));
+        dlg.cont.row();
+
+        Runnable doCreate = () -> {
+            String note = noteField.getText();
+            dlg.hide();
+            SerpuloMigrationBackup.BackupResult res =
+                SerpuloMigrationBackup.createBackup(SerpuloMigrationBackup.PREFIX_MANUAL, note);
+            if(refreshStatus != null) refreshStatus.run();
+            if(res.success && res.backupDir != null){
+                String prunedNote = res.prunedCount > 0
+                    ? "\n" + Core.bundle.format("galaxy.settings.backup.pruned-msg", res.prunedCount)
+                    : "";
+                Vars.ui.showInfo(Core.bundle.format(
+                    "galaxy.settings.backup.create-ok",
+                    res.fileCount,
+                    SerpuloMigrationBackup.formatBytes(res.totalBytes),
+                    res.backupDir.absolutePath()
+                ) + prunedNote);
+            }else{
+                Vars.ui.showInfo(Core.bundle.format(
+                    "galaxy.settings.backup.create-fail",
+                    res.error != null ? res.error : "unknown"
+                ));
+            }
+        };
+
+        dlg.buttons.button("@cancel", dlg::hide).size(150f, 52f);
+        dlg.buttons.button(Core.bundle.get("galaxy.settings.backup.create-confirm"), Icon.save, doCreate).size(190f, 52f);
+        dlg.show();
+    }
+
+    private static void showRestoreDialog(Seq<SerpuloMigrationBackup.BackupInfo> initialBackups, Runnable refreshStatus){
+        float maxW = Math.min(Core.graphics.getWidth() * 0.9f, 680f);
+        BaseDialog dialog = new BaseDialog(Core.bundle.get("galaxy.settings.backup.restore-title"));
+        dialog.cont.margin(12f).defaults().pad(4f);
+
+        Label hint = new Label(Core.bundle.get("galaxy.settings.backup.restore-hint"));
+        hint.setColor(Color.lightGray);
+        hint.setWrap(true);
+        dialog.cont.add(hint).width(maxW - 24f).left().padBottom(8f).row();
+
+        Table listTable = new Table();
+        listTable.top().left();
+
+        SerpuloMigrationBackup.SnapshotStats liveSnap = SerpuloMigrationBackup.captureCurrentSnapshot();
+        Runnable[] rebuildList = new Runnable[1];
+        rebuildList[0] = () -> {
+            listTable.clearChildren();
+            Seq<SerpuloMigrationBackup.BackupInfo> backups = SerpuloMigrationBackup.listBackups();
+            if(backups.isEmpty()){
+                listTable.add(Core.bundle.get("galaxy.settings.backup.none"))
+                    .color(Color.lightGray).wrap().width(maxW - 40f).pad(12f).left().row();
+                return;
+            }
+
+            float metaW = maxW - 230f;
+            for(int i = 0; i < backups.size; i++){
+                SerpuloMigrationBackup.BackupInfo info = backups.get(i);
+                boolean isLatest = i == 0;
+                String typeName = Core.bundle.get(SerpuloMigrationBackup.backupTypeBundleKey(info.name));
+
+                listTable.table(Tex.button, row -> {
+                    row.left().margin(8f);
+                    row.table(meta -> {
+                        meta.left();
+                        String verTag = (info.version != null && !info.version.isEmpty()) ? " [" + info.version + "]" : "";
+                        String title = (isLatest ? "[accent]" : "") + typeName + " · " + info.timestampLabel + verTag + (isLatest ? "[]" : "");
+                        Label titleLabel = new Label(title);
+                        titleLabel.setWrap(true);
+                        meta.add(titleLabel).width(metaW).left().row();
+
+                        if(info.note != null && !info.note.isEmpty()){
+                            Label noteLabel = new Label(Core.bundle.format("galaxy.settings.backup.note-line", info.note));
+                            noteLabel.setColor(Color.gold);
+                            noteLabel.setWrap(true);
+                            meta.add(noteLabel).width(metaW).left().padTop(2f).row();
+                        }
+
+                        if(info.hasSnapshot){
+                            Label snapLabel = new Label(formatSnapshotLine(info, liveSnap));
+                            snapLabel.setColor(Color.cyan);
+                            snapLabel.setWrap(true);
+                            meta.add(snapLabel).width(metaW).left().padTop(2f).row();
+                        }
+
+                        Label detail = new Label(Core.bundle.format(
+                            "galaxy.settings.backup.entry-detail",
+                            info.fileCount,
+                            SerpuloMigrationBackup.formatBytes(info.totalBytes),
+                            info.name
+                        ));
+                        detail.setColor(Color.lightGray);
+                        detail.setWrap(true);
+                        meta.add(detail).width(metaW).left().padTop(2f).row();
+                    }).growX().left();
+
+                    row.table(btns -> {
+                        btns.right().defaults().padLeft(4f);
+                        btns.button(Core.bundle.get("galaxy.settings.backup.restore-btn"), Icon.undo, () -> {
+                            if(Vars.state != null && Vars.state.isGame()){
+                                Vars.ui.showInfo(Core.bundle.get("galaxy.settings.backup.in-game"));
+                                return;
+                            }
+                            String confirmMsg = Core.bundle.format(
+                                "galaxy.settings.backup.restore-confirm",
+                                typeName,
+                                info.timestampLabel,
+                                info.fileCount,
+                                SerpuloMigrationBackup.formatBytes(info.totalBytes)
+                            );
+                            Vars.ui.showConfirm("@confirm", confirmMsg, () -> {
+                                SerpuloMigrationBackup.BackupResult res = SerpuloMigrationBackup.restoreBackup(info.dir);
+                                if(refreshStatus != null) refreshStatus.run();
+                                if(res.success){
+                                    dialog.hide();
+                                    showRestoreDoneDialog(res);
+                                }else{
+                                    Vars.ui.showInfo(Core.bundle.format(
+                                        "galaxy.settings.backup.restore-fail",
+                                        res.error != null ? res.error : "unknown"
+                                    ));
+                                }
+                            });
+                        }).size(116f, 44f);
+
+                        btns.button(Icon.trash, () -> {
+                            String delMsg = Core.bundle.format(
+                                "galaxy.settings.backup.delete-confirm",
+                                typeName,
+                                info.timestampLabel
+                            );
+                            Vars.ui.showConfirm("@confirm", delMsg, () -> {
+                                if(SerpuloMigrationBackup.deleteBackup(info.dir)){
+                                    if(refreshStatus != null) refreshStatus.run();
+                                    rebuildList[0].run();
+                                }else{
+                                    Vars.ui.showInfo(Core.bundle.get("galaxy.settings.backup.delete-fail"));
+                                }
+                            });
+                        }).size(46f, 44f);
+                    }).right().padLeft(6f);
+                }).width(maxW - 24f).padBottom(6f).left().row();
+            }
+        };
+
+        rebuildList[0].run();
+
+        float paneH = Math.min(Core.graphics.getHeight() * 0.56f, 440f);
+        dialog.cont.pane(listTable).width(maxW).maxHeight(paneH).scrollX(false).row();
+        dialog.buttons.button("@back", dialog::hide).size(180f, 54f);
+        dialog.show();
+    }
+
+    private static String formatSnapshotLine(SerpuloMigrationBackup.BackupInfo info, SerpuloMigrationBackup.SnapshotStats live){
+        StringBuilder sb = new StringBuilder();
+        if(info.serpuloCaptured >= 0){
+            sb.append(Core.bundle.format("galaxy.settings.backup.snap-serpulo", info.serpuloCaptured));
+            if(live.hasData){
+                int delta = info.serpuloCaptured - live.serpuloCaptured;
+                if(delta != 0) sb.append(delta > 0 ? " [lime](+" + delta + ")[]" : " [coral](" + delta + ")[]");
+            }
+            if(info.serpuloTechUnlocked >= 0 && info.serpuloTechTotal >= 0){
+                sb.append(" · ").append(Core.bundle.format("galaxy.settings.backup.snap-tech",
+                    info.serpuloTechUnlocked, info.serpuloTechTotal));
+            }
+        }
+        if(info.taiyinCaptured >= 0){
+            if(sb.length() > 0) sb.append("  |  ");
+            sb.append(Core.bundle.format("galaxy.settings.backup.snap-taiyin", info.taiyinCaptured));
+            if(live.hasData){
+                int delta = info.taiyinCaptured - live.taiyinCaptured;
+                if(delta != 0) sb.append(delta > 0 ? " [lime](+" + delta + ")[]" : " [coral](" + delta + ")[]");
+            }
+            if(info.taiyinTechUnlocked >= 0 && info.taiyinTechTotal >= 0){
+                sb.append(" · ").append(Core.bundle.format("galaxy.settings.backup.snap-tech",
+                    info.taiyinTechUnlocked, info.taiyinTechTotal));
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void showRestoreDoneDialog(SerpuloMigrationBackup.BackupResult res){
+        float maxW = Math.min(Core.graphics.getWidth() * 0.84f, 560f);
+        BaseDialog done = new BaseDialog(Core.bundle.get("galaxy.settings.backup.restore-done-title"));
+        done.cont.margin(14f).defaults().pad(6f).left();
+
+        String safetyPath = res.safetyBackupDir != null ? res.safetyBackupDir.absolutePath() : "-";
+        Label msg = new Label(Core.bundle.format(
+            "galaxy.settings.backup.restore-done",
+            res.fileCount,
+            SerpuloMigrationBackup.formatBytes(res.totalBytes),
+            safetyPath
+        ));
+        msg.setWrap(true);
+        done.cont.add(msg).width(maxW).left().row();
+
+        done.buttons.button(Core.bundle.get("galaxy.settings.backup.exit-game"), () -> {
+            if(Core.app != null){
+                Core.app.exit();
+            }
+        }).size(220f, 54f);
+        done.buttons.button("@ok", done::hide).size(140f, 54f);
+        done.show();
     }
 
     /** Strictly returns true only for planets owned by Galaxy Mod (never Serpulo/Erekir/Sun or Legacy Archive). */

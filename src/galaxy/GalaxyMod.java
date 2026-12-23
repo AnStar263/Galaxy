@@ -86,6 +86,9 @@ public class GalaxyMod extends Mod{
         // Integrate Iron (Copper-tier), Tin (Titanium-tier), and Aluminum (Thorium-tier) ores into Serpulo
         SerpuloOreIntegration.install();
 
+        // One-time automatic progress backup & migration notice for existing Serpulo saves
+        SerpuloMigrationBackup.init();
+
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
         ItemRecipeInfoDialog.install();
 
