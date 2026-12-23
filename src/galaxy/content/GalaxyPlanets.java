@@ -39,7 +39,8 @@ public class GalaxyPlanets{
             visible = true;
             startSector = 10;
             defaultCore = Blocks.coreShard;
-            defaultEnv = Env.terrestrial | Env.space | Env.groundWater | Env.spores | Env.groundOil;
+            // Airless, lifeless moon: no native oil or spores (must be imported via spacecraft)
+            defaultEnv = Env.terrestrial | Env.space | Env.groundWater;
             allowWaves = true;
             allowLaunchToNumbered = true;
             allowLaunchSchematics = true;

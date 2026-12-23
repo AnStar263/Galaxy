@@ -63,6 +63,20 @@
 - **旧进度一次性自动备份与迁移提示（`SerpuloMigrationBackup`）**：首次安装赛普罗重构版（含纯原版玩家与 `V2.1.16` 及更早旧版星系玩家）且检测到已有赛普罗进度时，自动将 `settings.bin`、`settings_backup.bin` 与全部本地存档（严格跳过 `saves/mods/`）备份至 `<dataDirectory>/galaxy_backups/pre_serpulo_overhaul_<timestamp>/`，并在主界面弹窗提醒补刷伴生矿脉及备份路径（PC 端附「打开备份目录」按钮）。
 - **设置页手动备份与一键还原（`GalaxyDevTools`）**：在「设置 → 星系 Mod」顶部为所有玩家常驻开放（不受开发者模式开关限制）：实时展示最新备份类型、时间、文件数、体积、路径与备注，支持「立即手动备份」（`manual_<timestamp>`，可选填写 40 字以内自定义备注写入 `backup-info.txt`）、保留上限切换（`5 / 10 / 20 / 不限`，默认 `10`，自动清理旧的手动/还原前快照并始终保护首次 `pre_serpulo_overhaul_*` 自动迁移备份）、还原列表展示**赛普罗/太阴星已占领区块数、科技解锁进度及相对当前进度的实时增减差值**、单条删除、一键还原（游戏进行中自动拦截并提示返回主菜单；还原前强制创建 `before_restore_<timestamp>` 安全快照，还原后先 `Core.settings.clear()` 再 `load()` 防旧键回写并提供退出重启按钮）及 PC 端「打开备份目录」。
 
+### 9. 硬核太阴星地质重塑、月壤 ISRU 深化与 DIY 飞船自动航运
+- **硬核真实月球矿产重塑（`GalaxyPlanets` / `MoonPlanetGenerator` / 8 张 `.msav`）**：
+  - 太阴星彻底移除 `Env.groundOil` 与 `Env.spores`；全月球（含 `92` 个随机区块与全部战役图）**100% 清除铜、铅、锡、煤、原生纯钛、石油、孢子与露天液态水**，严格保留真实月球地质资源：遍地月壤沙（`moon-sand`）、主力钛铁矿（`ore-ilmenite`）、高地铝（`ore-aluminum`）、极稀缺零星陨铁（`ore-iron`）、极地寒月冰（`lunar-ice`）、背面 KREEP 异常钍矿（`ore-thorium`）与太阴星独占灵能月泉（`psionic-pool`）。
+  - 凸显赛普罗与太阴星双向互补：赛普罗向太阴星持续输入铜/铅/锡/煤/隔热板/化学燃料，太阴星以 `4.2x` 真空光刻芯片、灵能资源与 `1/6g` 低重力深空母港反哺母星。
+- **8 张高密度太阴星主线战役图与旧图无损归档（`GalaxySectors` / `GalaxyTechTree`）**：
+  - 精简重构为 8 关非线性 DAG（`tranquil-landing` → 西线 `ilmenite-foundry-yard` → `thorium-caldera` / 东线 `frost-ridge-outpost` → `shattered-watchtower` → 双线汇合 `psionic-abyss` → `ringwall-bastion` → `taiyin-apex-citadel`），按通关赛普罗终局后的战力重校波次与难度（`5` → `10`），为首图 `tranquil-landing` 配备开荒滩头补给包防卡死，并递增 `MAP_PREVIEW_REV = "2.1.17-moon2"` 刷新地图缩略图。
+  - 原先被精简掉的 4 张图（`tin-crater-basin`、`mare-tar-flats`、`spore-biodome-ruins`、`titanium-gorge`）无损移入隐藏星 `GalaxyPlanets.legacyArchive`（有旧档才显示，新玩家不可见）。
+- **新增 3×3「月壤熔融提硅炉（`regolith-smelter`）」与钛铁还原炉氢气加速（`GalaxyBlocks`）**：
+  - 按 `mindustry-spriting` 规范绘制 96×96 D4 原版重钢电弧熔炉分层贴图；采用真实熔融月壤电解（MRE）定位，消耗 `6` 月球沙 + `450/s` 高耗电，每 `2.0s` 无煤产出 `2` 硅与 `6/s` 副产矿渣（矿渣满时不卡停），作为无煤月面基础硅兜底而不替代高效运煤炼硅。
+  - `ilmenite-reducer` 新增可选氢气（`6/s`）增效（`2.2x` 还原速度），打通「极地寒月冰 → 电解机 → 氢气 → 钛铁还原炉」月面 ISRU 闭环。
+- **DIY 宇宙飞船自动往返航运与发射台港口化（`SpacecraftLaunchPadBlock` / `SpacecraftFleetSystem` / `SpacecraftShuttleRoute` / `PadStationRecord`）**：
+  - 5×5 `rocket-launch-pad`（存档版本升至 `revision 1`，无缝兼容 `revision 0` 旧档）开放传送带与液体导管端口：待发区（`outboundBuffer`，上限 `2000`）与到港卸货区（`items`，自动 `dump()` 至周边传送带/装卸器）严格隔离防回流，自动为停泊中的 DIY 飞船货舱装货并向储液罐加注推进剂；支持港口自定义命名与一键退回待发缓冲至核心。
+  - 新增「星际自动往返航运」：停泊于发射台的 DIY 飞船可绑定另一颗星球上的 5×5 发射台，自定义去程/回程物品白名单、最低装货发船比例（`0%–100%`）与满仓入核心策略；支持跨星后台按实测传送带/导管供给率（零连接不刷物）自动装货、加燃料、安全 Δv/推重比/隔热检查、自动垂直起飞/降落停靠动画（`spawnLandingOntoPad`）与后台深空遇袭护航结算；舰队面板同步展示在途与停泊各星港口的自动班轮，随时一键暂停切回手动改装或乘船。
+
 ---
 
 ## [V2.1.16] - 2026-12-21

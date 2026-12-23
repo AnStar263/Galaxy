@@ -554,7 +554,11 @@ public final class GalaxyDevTools{
         if(c == GalaxyPlanets.legacyArchive
             || c == GalaxySectors.crashLanding
             || c == GalaxySectors.lunarRift
-            || c == GalaxySectors.farSideCitadel) return false;
+            || c == GalaxySectors.farSideCitadel
+            || c == GalaxySectors.tinCraterBasin
+            || c == GalaxySectors.mareTarFlats
+            || c == GalaxySectors.sporeBiodomeRuins
+            || c == GalaxySectors.titaniumGorge) return false;
         if(c instanceof Planet p) return isGalaxyPlanet(p);
         if(c.minfo != null && c.minfo.mod != null && GalaxyMod.MOD_NAME.equals(c.minfo.mod.name)) return true;
         return c.name != null && c.name.startsWith(GalaxyMod.MOD_NAME + "-");

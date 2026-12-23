@@ -242,40 +242,41 @@ public class MoonPlanetGenerator extends PlanetGenerator{
             ensureDryFloor(e.x, e.y, 11, GalaxyBlocks.lunarBasalt);
         }
 
-        // Ensure lunar ice pockets (water attribute) & occasional psionic rift pools
-        for(int i = 0; i < 3; i++){
-            int ix = Mathf.clamp(spawn.x + rand.range(48), 24, width - 25);
-            int iy = Mathf.clamp(spawn.y + rand.range(48), 24, height - 25);
+        // Ensure lunar ice pockets primarily at high polar latitudes, & rare psionic rift pools
+        float lat = sector != null && sector.tile != null && sector.tile.v != null ? Math.abs(sector.tile.v.y) : 0.4f;
+        int icePatches = lat >= 0.58f ? 4 : (lat >= 0.35f ? 1 : 0);
+        for(int i = 0; i < icePatches; i++){
+            int ix = Mathf.clamp(spawn.x + rand.range(54), 24, width - 25);
+            int iy = Mathf.clamp(spawn.y + rand.range(54), 24, height - 25);
             stampFloorPatch(ix, iy, rand.random(5, 8), GalaxyBlocks.lunarIce, seed + 501 + i * 19);
         }
-        if(threat >= 0.25f){
-            stampFloorPatch((int)halfW + rand.range(36), (int)halfH + rand.range(36), rand.random(5, 7), GalaxyBlocks.psionicPool, seed + 709);
+        if(threat >= 0.45f){
+            stampFloorPatch((int)halfW + rand.range(36), (int)halfH + rand.range(36), rand.random(5, 8), GalaxyBlocks.psionicPool, seed + 709);
         }
 
-        // Scatter vanilla + Galaxy ores scaled by sector threat
-        ores(Seq.with(
-            Blocks.oreCopper,
-            Blocks.oreLead,
-            GalaxyBlocks.oreIron,
-            GalaxyBlocks.oreAluminum,
-            GalaxyBlocks.oreTin,
-            Blocks.oreCoal,
-            Blocks.oreTitanium
-        ));
-        if(threat >= 0.25f){
-            ore(GalaxyBlocks.oreIlmenite, GalaxyBlocks.lunarBasalt, 3.6f, 0.84f);
-        }
-        if(threat >= 0.35f){
-            ore(Blocks.oreThorium, GalaxyBlocks.lunarBasalt, 3.8f, 0.86f);
+        // Guarantee usable moon-sand regolith pockets for Molten Regolith Electrolytic Smelters
+        for(int i = 0; i < 3; i++){
+            int mx = Mathf.clamp(spawn.x + rand.range(42), 24, width - 25);
+            int my = Mathf.clamp(spawn.y + rand.range(42), 24, height - 25);
+            stampFloorPatch(mx, my, rand.random(6, 9), GalaxyBlocks.moonSandFloor, seed + 613 + i * 29);
         }
 
-        // Guarantee starter resources around player core
-        placeOrePatch(spawn.x - 12, spawn.y + 9, Blocks.oreCopper, 4);
-        placeOrePatch(spawn.x + 12, spawn.y - 8, Blocks.oreLead, 4);
-        placeOrePatch(spawn.x + 10, spawn.y + 12, GalaxyBlocks.oreIron, 4);
-        placeOrePatch(spawn.x - 10, spawn.y - 11, GalaxyBlocks.oreAluminum, 3);
-        placeOrePatch(spawn.x + 14, spawn.y + 2, GalaxyBlocks.oreTin, 3);
-        placeOrePatch(spawn.x - 14, spawn.y - 2, Blocks.oreCoal, 3);
+        // HARDCORE LUNAR GEOLOGY:
+        // Zero Copper, Lead, Tin, Coal, native Titanium, Oil, or Spores on Taiyin!
+        // Native resources are strictly Ilmenite (FeTiO3 -> Fe + Ti + H2O), Highland Aluminum,
+        // sparse meteoric Iron, KREEP Thorium (high-threat regions), Moon Sand, Polar Ice & Psionic Pools.
+        ore(GalaxyBlocks.oreIlmenite, GalaxyBlocks.lunarBasalt, 3.3f, 0.81f);
+        ore(GalaxyBlocks.oreIlmenite, GalaxyBlocks.moonCrater, 3.5f, 0.835f);
+        ore(GalaxyBlocks.oreAluminum, GalaxyBlocks.moonStone, 3.6f, 0.845f);
+        ore(GalaxyBlocks.oreIron, GalaxyBlocks.moonCrater, 4.4f, 0.895f);
+        if(threat >= 0.40f){
+            ore(Blocks.oreThorium, GalaxyBlocks.lunarBasalt, 3.9f, 0.865f);
+        }
+
+        // Guarantee starter lunar ISRU veins near player core (Ilmenite + Aluminum + sparse meteoric Iron)
+        placeOrePatch(spawn.x - 12, spawn.y + 9, GalaxyBlocks.oreIlmenite, 4);
+        placeOrePatch(spawn.x + 12, spawn.y - 8, GalaxyBlocks.oreAluminum, 3);
+        placeOrePatch(spawn.x + 10, spawn.y + 12, GalaxyBlocks.oreIron, 2);
 
         // Seal unreachable isolated pockets & darken deep mountain interiors (non-square silhouette)
         median(2);
@@ -297,11 +298,13 @@ public class MoonPlanetGenerator extends PlanetGenerator{
 
         decoration(0.011f);
 
+        // Post-Serpulo baseline threat so procedural lunar sectors match endgame expedition pacing
+        float scaledThreat = Mathf.clamp(0.45f + threat * 0.55f, 0.45f, 1.0f);
         state.rules.placeRangeCheck = false;
         state.rules.waves = true;
-        state.rules.waveSpacing = Mathf.lerp(60f * 65f, 60f * 42f, threat);
-        state.rules.winWave = Math.max(12, Math.round(12 + threat * 26));
-        state.rules.spawns = Waves.generate(threat, new Rand(sId), false);
+        state.rules.waveSpacing = Mathf.lerp(60f * 65f, 60f * 45f, scaledThreat);
+        state.rules.winWave = Math.max(20, Math.round(20 + scaledThreat * 20));
+        state.rules.spawns = Waves.generate(scaledThreat, new Rand(sId), false);
     }
 
     private void stampImpactCrater(int cx, int cy, int radius, boolean centralPeak, int noiseSeed){

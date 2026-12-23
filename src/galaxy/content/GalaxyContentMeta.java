@@ -109,7 +109,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-heavy-steel-drill", V2_0);
         put("block.galaxy-heavy-steel-vault", V2_1_10);
         put("block.galaxy-high-speed-stamping-press", V2_1_8);
-        put("block.galaxy-ilmenite-reducer", V2_1_17);
+        put("block.galaxy-ilmenite-reducer", V2_1_17_DEC23);
         put("block.galaxy-item-sharing-vault", V2_1_10);
         put("block.galaxy-large-heavy-steel-wall", V2_0);
         put("block.galaxy-large-power-heater", V2_1_16);
@@ -160,7 +160,8 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-vent", V2_1_17);
         put("block.galaxy-psionic-wall", V2_1_16);
         put("block.galaxy-psionic-wall-upgrader", V2_1_10);
-        put("block.galaxy-rocket-launch-pad", V2_1_17);
+        put("block.galaxy-regolith-smelter", V2_1_17_DEC23);
+        put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);
         put("block.galaxy-spacecraft-chem-thruster", V2_1_17);
@@ -205,22 +206,22 @@ public final class GalaxyContentMeta{
         put("status.galaxy-iron-impact", V2_1_12);
 
         // Planets (2)
-        put("planet.galaxy-moon", V2_1_17);
-        put("planet.galaxy-legacy-archive", V2_1_16);
+        put("planet.galaxy-moon", V2_1_17_DEC23);
+        put("planet.galaxy-legacy-archive", V2_1_17_DEC23);
 
         // Campaign Sectors (15)
-        put("sector.galaxy-tranquil-landing", V2_1_17);
-        put("sector.galaxy-ilmenite-foundry-yard", V2_1_17);
-        put("sector.galaxy-frost-ridge-outpost", V2_1_17);
+        put("sector.galaxy-tranquil-landing", V2_1_17_DEC23);
+        put("sector.galaxy-ilmenite-foundry-yard", V2_1_17_DEC23);
+        put("sector.galaxy-frost-ridge-outpost", V2_1_17_DEC23);
         put("sector.galaxy-mare-tar-flats", V2_1_17);
         put("sector.galaxy-spore-biodome-ruins", V2_1_17);
         put("sector.galaxy-tin-crater-basin", V2_1_17);
         put("sector.galaxy-titanium-gorge", V2_1_17);
-        put("sector.galaxy-shattered-watchtower", V2_1_17);
-        put("sector.galaxy-psionic-abyss", V2_1_17);
-        put("sector.galaxy-thorium-caldera", V2_1_17);
-        put("sector.galaxy-ringwall-bastion", V2_1_17);
-        put("sector.galaxy-taiyin-apex-citadel", V2_1_17);
+        put("sector.galaxy-shattered-watchtower", V2_1_17_DEC23);
+        put("sector.galaxy-psionic-abyss", V2_1_17_DEC23);
+        put("sector.galaxy-thorium-caldera", V2_1_17_DEC23);
+        put("sector.galaxy-ringwall-bastion", V2_1_17_DEC23);
+        put("sector.galaxy-taiyin-apex-citadel", V2_1_17_DEC23);
         put("sector.galaxy-crash-landing", V2_1_16);
         put("sector.galaxy-lunar-rift", V2_1_16);
         put("sector.galaxy-far-side-citadel", V2_1_16);

@@ -34,6 +34,7 @@ public class SpacecraftFleetSystem{
     private static final String SETTINGS_KEY = "galaxy-spacecraft-fleet-v1";
 
     private static final Seq<SpacecraftInstance> fleet = new Seq<>();
+    private static final ObjectMap<String, PadStationRecord> padStations = new ObjectMap<>();
     private static final ObjectSet<String> landedPlanets = new ObjectSet<>();
     private static String pendingColonizeShipId = "";
     private static String playerPlanetName = "";
@@ -41,6 +42,17 @@ public class SpacecraftFleetSystem{
     private static float lastRemoteWarnTime = -999f;
     private static String lastNotice = "";
     private static int nextIdSeq = 1;
+    private static float shuttleSimAccum = 0f;
+
+    public enum ShuttleReadiness{
+        READY,
+        DISABLED,
+        INVALID_ROUTE,
+        WAIT_DEST_MISSING,
+        WAIT_DEST_BUSY,
+        WAIT_FUEL_OR_DESIGN,
+        WAIT_CARGO
+    }
 
     private static boolean initialized = false;
     private static boolean dirty = false;
@@ -352,9 +364,11 @@ public class SpacecraftFleetSystem{
                     ship.flightElapsedSec = ship.flightDurationSec;
                     ship.status = SpacecraftInstance.Status.ORBITING;
                     ship.fuelDeficitUnits = 0f;
-                    notifyPlayer(trFmt("galaxy.space.msg.arrived",
-                        "Spacecraft {0} has arrived in orbit at {1} and is ready to land!",
-                        ship.name, InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)));
+                    if(!ship.isAutomatedShuttle()){
+                        notifyPlayer(trFmt("galaxy.space.msg.arrived",
+                            "Spacecraft {0} has arrived in orbit at {1} and is ready to land!",
+                            ship.name, InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)));
+                    }
                     save();
                 }
             }else if(ship.status == SpacecraftInstance.Status.UNDER_ATTACK){
@@ -423,6 +437,527 @@ public class SpacecraftFleetSystem{
         if(changed && !dirty){
             dirty = true;
             saveCooldown = 120f;
+        }
+        updateShuttleNetwork(dtSec);
+    }
+
+    // =========================================================================
+    // Automated Interplanetary Shuttle Network & Pad Station Registry
+    // =========================================================================
+
+    public static Seq<PadStationRecord> getPadStations(){
+        Seq<PadStationRecord> out = new Seq<>();
+        for(PadStationRecord rec : padStations.values()){
+            if(rec != null && rec.padKey != null && !rec.padKey.isEmpty()){
+                out.add(rec);
+            }
+        }
+        out.sort((a, b) -> a.padKey.compareTo(b.padKey));
+        return out;
+    }
+
+    public static Seq<PadStationRecord> getRemotePadStationsFor(@Nullable Planet fromPlanet){
+        Seq<PadStationRecord> out = new Seq<>();
+        String fromName = fromPlanet != null ? fromPlanet.name : "";
+        for(PadStationRecord rec : padStations.values()){
+            if(rec == null || rec.padKey == null || rec.padKey.isEmpty()) continue;
+            if(!fromName.isEmpty() && fromName.equals(rec.planetName)) continue;
+            Sector sec = InterplanetaryLogisticsSystem.resolveSector(rec.sectorKey);
+            if(sec != null && !sec.hasBase()) continue;
+            out.add(rec);
+        }
+        out.sort((a, b) -> a.stationName.compareToIgnoreCase(b.stationName));
+        return out;
+    }
+
+    public static @Nullable PadStationRecord getPadStation(@Nullable String padKey){
+        if(padKey == null || padKey.isEmpty()) return null;
+        return padStations.get(padKey);
+    }
+
+    public static String formatStationLabel(@Nullable String padKey){
+        if(padKey == null || padKey.isEmpty()) return "-";
+        PadStationRecord rec = padStations.get(padKey);
+        if(rec == null) return padKey;
+        String secLabel = InterplanetaryLogisticsSystem.formatTarget(rec.sectorKey);
+        if(rec.stationName != null && !rec.stationName.isEmpty()){
+            return rec.stationName + " (" + secLabel + ")";
+        }
+        return secLabel;
+    }
+
+    public static @Nullable Seq<String> findExpectedOutboundFilterForPad(String padKey){
+        if(padKey == null || padKey.isEmpty()) return null;
+        for(SpacecraftInstance s : fleet){
+            if(s != null && s.isAutomatedShuttle() && (padKey.equals(s.shuttle.homePadKey) || padKey.equals(s.shuttle.targetPadKey))){
+                return s.shuttle.filterForPad(padKey);
+            }
+        }
+        for(PadStationRecord rec : new ObjectMap.Values<>(padStations)){
+            if(rec != null && rec.dockedRoute != null && rec.dockedRoute.enabled
+                && (padKey.equals(rec.dockedRoute.homePadKey) || padKey.equals(rec.dockedRoute.targetPadKey))){
+                return rec.dockedRoute.filterForPad(padKey);
+            }
+        }
+        return null;
+    }
+
+    public static @Nullable SpacecraftLaunchPadBlock.LaunchPadBuild findLivePadByKey(@Nullable String padKey){
+        if(padKey == null || padKey.isEmpty() || !isInCampaignSector() || Vars.world == null) return null;
+        PadStationRecord rec = padStations.get(padKey);
+        if(rec == null) return null;
+        Sector curSec = Vars.state.getSector();
+        if(curSec == null || !InterplanetaryLogisticsSystem.sectorKey(curSec).equals(rec.sectorKey)) return null;
+        Building b = Vars.world.build(rec.tilePos);
+        return b instanceof SpacecraftLaunchPadBlock.LaunchPadBuild lp && lp.isValid() ? lp : null;
+    }
+
+    public static void pullRegistryIntoLivePad(SpacecraftLaunchPadBlock.LaunchPadBuild pad){
+        if(pad == null) return;
+        String key = pad.getPadKey();
+        if(key.isEmpty()) return;
+        PadStationRecord rec = padStations.get(key);
+        if(rec != null){
+            pad.applyExternalSyncFromRecord(rec);
+            syncLivePadToRegistry(pad, false);
+        }else{
+            syncLivePadToRegistry(pad, true);
+        }
+    }
+
+    public static void syncLivePadToRegistry(SpacecraftLaunchPadBlock.LaunchPadBuild pad, boolean saveNow){
+        if(pad == null || Vars.state == null || !Vars.state.isCampaign()) return;
+        String key = pad.getPadKey();
+        if(key.isEmpty()) return;
+        Sector sec = Vars.state.getSector();
+        if(sec == null || sec.planet == null) return;
+
+        PadStationRecord rec = padStations.get(key);
+        if(rec == null){
+            rec = new PadStationRecord();
+            rec.padKey = key;
+            padStations.put(key, rec);
+        }
+        // Pull any freshly arrived background inbound items before overwriting metadata
+        if(rec.inboundItems.size > 0){
+            boolean coreFb = pad.shuttleRoute == null || pad.shuttleRoute.unloadToCoreFallback;
+            pad.receiveDeliveredCargo(rec.inboundItems, coreFb);
+            rec.inboundItems.clear();
+        }
+        rec.planetName = sec.planet.name;
+        rec.sectorKey = InterplanetaryLogisticsSystem.sectorKey(sec);
+        rec.tilePos = pad.pos();
+        rec.stationName = pad.displayStationName();
+        rec.occupied = pad.hasLoadedShip();
+        rec.pendingWorldSync = false;
+
+        rec.outboundItems.clear();
+        for(ObjectIntMap.Entry<Item> e : pad.outboundBuffer.entries()){
+            if(e.key != null && e.value > 0) rec.outboundItems.put(e.key.name, e.value);
+        }
+        if(pad.liquids != null && pad.liquids.currentAmount() > 0.01f && pad.liquids.current() != null){
+            rec.outboundFuelLiquid = pad.liquids.current().name;
+            rec.outboundFuelAmount = pad.liquids.currentAmount();
+        }else{
+            rec.outboundFuelAmount = 0f;
+        }
+        rec.itemRatePerSec.clear();
+        for(ObjectFloatMap.Entry<String> e : pad.getMeasuredItemRates().entries()){
+            if(e.value > 0.005f) rec.itemRatePerSec.put(e.key, e.value);
+        }
+        rec.fuelRatePerSec = pad.getMeasuredFuelRate();
+
+        if(pad.hasLoadedShip()){
+            rec.dockedShip = pad.loadedShip.copy();
+            rec.dockedShipName = pad.loadedShipName != null ? pad.loadedShipName : "";
+            rec.dockedRoute = pad.shuttleRoute != null ? pad.shuttleRoute.copy() : null;
+            rec.dockedWaitSec = pad.shuttleDwellSec;
+        }else{
+            rec.dockedShip = null;
+            rec.dockedShipName = "";
+            rec.dockedRoute = null;
+            rec.dockedWaitSec = 0f;
+        }
+
+        if(saveNow){
+            save();
+        }else{
+            markDirty();
+        }
+    }
+
+    public static void unregisterPadStation(String padKey){
+        if(padKey == null || padKey.isEmpty()) return;
+        if(padStations.remove(padKey) != null){
+            // Pause any active shuttle referencing the demolished pad so it stays safe in orbit/pad
+            for(SpacecraftInstance s : fleet){
+                if(s != null && s.shuttle != null && (padKey.equals(s.shuttle.homePadKey) || padKey.equals(s.shuttle.targetPadKey))){
+                    s.shuttle.enabled = false;
+                }
+            }
+            for(PadStationRecord rec : padStations.values()){
+                if(rec != null && rec.dockedRoute != null
+                    && (padKey.equals(rec.dockedRoute.homePadKey) || padKey.equals(rec.dockedRoute.targetPadKey))){
+                    rec.dockedRoute.enabled = false;
+                }
+            }
+            save();
+        }
+    }
+
+    public static ShuttleReadiness evaluateShuttleReadiness(
+        @Nullable SpacecraftBlueprint bp,
+        @Nullable SpacecraftShuttleRoute route,
+        @Nullable String originPadKey,
+        float dwellSec
+    ){
+        if(bp == null || bp.tiles.isEmpty() || route == null || !route.enabled) return ShuttleReadiness.DISABLED;
+        if(!route.isValidBinding()) return ShuttleReadiness.INVALID_ROUTE;
+
+        // Ensure heading aligns with actual origin pad
+        if(originPadKey != null && originPadKey.equals(route.homePadKey)){
+            route.headingToTarget = true;
+        }else if(originPadKey != null && originPadKey.equals(route.targetPadKey)){
+            route.headingToTarget = false;
+        }
+
+        String destKey = route.currentDestPadKey();
+        PadStationRecord destRec = padStations.get(destKey);
+        if(destRec == null) return ShuttleReadiness.WAIT_DEST_MISSING;
+        if(!destRec.isAvailableForArrival("")) return ShuttleReadiness.WAIT_DEST_BUSY;
+
+        PadStationRecord origRec = padStations.get(originPadKey);
+        Planet fromPlanet = origRec != null && Vars.content != null ? Vars.content.planet(origRec.planetName) : null;
+        if(fromPlanet == null && Vars.state != null) fromPlanet = Vars.state.getPlanet();
+        Planet toPlanet = Vars.content != null ? Vars.content.planet(destRec.planetName) : null;
+        if(fromPlanet == null || toPlanet == null || fromPlanet == toPlanet) return ShuttleReadiness.INVALID_ROUTE;
+
+        OrbitalMechanics.RouteAnalysis analysis = OrbitalMechanics.analyzeRoute(bp, fromPlanet, toPlanet, false);
+        if(!analysis.isReadyForSafeLaunch()){
+            return ShuttleReadiness.WAIT_FUEL_OR_DESIGN;
+        }
+
+        int cargoCap = bp.totalCargoCapacity();
+        int cargoNow = bp.totalStorageCargoItems();
+        if(cargoCap > 0 && route.minCargoFraction > 0.001f){
+            float frac = (float)cargoNow / cargoCap;
+            boolean timedOut = route.maxWaitSec > 0.5f && dwellSec >= route.maxWaitSec && cargoNow > 0;
+            if(frac + 0.0001f < route.minCargoFraction && !timedOut){
+                return ShuttleReadiness.WAIT_CARGO;
+            }
+        }
+        // Minimum dwell cooldown (8s) so player can inspect or click a just-landed shuttle
+        if(dwellSec < 8f){
+            return ShuttleReadiness.WAIT_CARGO;
+        }
+        return ShuttleReadiness.READY;
+    }
+
+    public static @Nullable SpacecraftInstance tryAutoLaunchFromLivePad(SpacecraftLaunchPadBlock.LaunchPadBuild pad){
+        if(pad == null || !pad.hasActiveShuttle() || pad.assemblyAnimating) return null;
+        String origKey = pad.getPadKey();
+        if(origKey.isEmpty()) return null;
+
+        ShuttleReadiness status = evaluateShuttleReadiness(pad.loadedShip, pad.shuttleRoute, origKey, pad.shuttleDwellSec);
+        if(status != ShuttleReadiness.READY) return null;
+
+        String destKey = pad.shuttleRoute.currentDestPadKey();
+        PadStationRecord destRec = padStations.get(destKey);
+        if(destRec == null) return null;
+        Sector destSec = InterplanetaryLogisticsSystem.resolveSector(destRec.sectorKey);
+        if(destSec == null) return null;
+
+        SpacecraftShuttleRoute routeCopy = pad.shuttleRoute.copy();
+        String shipName = pad.loadedShipName;
+        SpacecraftInstance inst = launchFromPad(pad, shipName, destSec, false, null, false);
+        if(inst == null) return null;
+
+        inst.originPadKey = origKey;
+        inst.destPadKey = destKey;
+        inst.shuttle = routeCopy;
+        destRec.reservedByShipId = inst.id;
+        syncLivePadToRegistry(pad, true);
+        return inst;
+    }
+
+    private static @Nullable SpacecraftInstance launchShuttleFromBackgroundStation(PadStationRecord origRec){
+        if(origRec == null || !origRec.hasDockedShuttle() || origRec.dockedRoute == null || !origRec.dockedRoute.enabled) return null;
+        String destKey = origRec.dockedRoute.currentDestPadKey();
+        PadStationRecord destRec = padStations.get(destKey);
+        if(destRec == null || !destRec.isAvailableForArrival("")) return null;
+
+        Planet fromPlanet = Vars.content != null ? Vars.content.planet(origRec.planetName) : null;
+        Planet toPlanet = Vars.content != null ? Vars.content.planet(destRec.planetName) : null;
+        Sector destSec = InterplanetaryLogisticsSystem.resolveSector(destRec.sectorKey);
+        if(fromPlanet == null || toPlanet == null || fromPlanet == toPlanet || destSec == null) return null;
+
+        OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(origRec.dockedShip, fromPlanet, toPlanet, false);
+        if(!route.isReadyForSafeLaunch()) return null;
+
+        SpacecraftInstance inst = createFlightInstance(origRec.dockedShip, origRec.dockedShipName, fromPlanet, toPlanet, destSec, route, null);
+        inst.originSectorKey = origRec.sectorKey;
+        inst.originPadKey = origRec.padKey;
+        inst.destPadKey = destKey;
+        inst.shuttle = origRec.dockedRoute.copy();
+
+        fleet.add(inst);
+        destRec.reservedByShipId = inst.id;
+
+        origRec.dockedShip = null;
+        origRec.dockedShipName = "";
+        origRec.dockedRoute = null;
+        origRec.dockedWaitSec = 0f;
+        origRec.occupied = false;
+        origRec.pendingWorldSync = true;
+        save();
+        return inst;
+    }
+
+    public static void updateShuttleNetwork(float dtSec){
+        if(dtSec <= 0f) return;
+        shuttleSimAccum += dtSec;
+        if(shuttleSimAccum < 0.5f) return;
+        float step = shuttleSimAccum;
+        shuttleSimAccum = 0f;
+
+        boolean changed = false;
+
+        // 0. Clear stale pad reservations whose ships no longer exist in fleet
+        Seq<PadStationRecord> stationSnapshot = getPadStations();
+        for(PadStationRecord rec : stationSnapshot){
+            if(rec != null && rec.reservedByShipId != null && !rec.reservedByShipId.isEmpty()){
+                if(getById(rec.reservedByShipId) == null){
+                    rec.reservedByShipId = "";
+                    changed = true;
+                }
+            }
+        }
+
+        // 1. Auto-dock arriving automated shuttles that reached ORBITING
+        for(int i = fleet.size - 1; i >= 0; i--){
+            SpacecraftInstance ship = fleet.get(i);
+            if(ship == null || ship.status != SpacecraftInstance.Status.ORBITING || !ship.isAutomatedShuttle()) continue;
+
+            String destKey = (ship.destPadKey != null && !ship.destPadKey.isEmpty())
+                ? ship.destPadKey : ship.shuttle.currentDestPadKey();
+            PadStationRecord destRec = padStations.get(destKey);
+            if(destRec == null){
+                ship.shuttle.enabled = false;
+                notifyPlayer(trFmt("galaxy.space.shuttle.pad-missing",
+                    "Shuttle {0}: target launch pad no longer exists; paused in orbit for manual landing.", ship.name));
+                changed = true;
+                continue;
+            }
+            if(!destRec.isAvailableForArrival(ship.id)){
+                continue;
+            }
+
+            if(dockArrivingShuttle(ship, destRec)){
+                changed = true;
+            }
+        }
+
+        // 2. Simulate off-planet pads: accumulate measured real feed rates, load docked shuttles & auto-launch
+        for(PadStationRecord rec : stationSnapshot){
+            if(rec == null || rec.padKey == null || rec.padKey.isEmpty()) continue;
+            // Live pads on the currently loaded map simulate directly inside LaunchPadBuild.updateTile()
+            if(findLivePadByKey(rec.padKey) != null) continue;
+
+            Sector sec = InterplanetaryLogisticsSystem.resolveSector(rec.sectorKey);
+            if(sec != null && !sec.hasBase()) continue;
+
+            // Accumulate measured outbound item feed rates (0 rate -> 0 items added!)
+            int curTotal = rec.totalOutboundItems();
+            if(curTotal < SpacecraftLaunchPadBlock.OUTBOUND_TOTAL_CAP && rec.itemRatePerSec.size > 0){
+                for(ObjectFloatMap.Entry<String> e : rec.itemRatePerSec.entries()){
+                    if(e.value <= 0.005f || curTotal >= SpacecraftLaunchPadBlock.OUTBOUND_TOTAL_CAP) continue;
+                    int existing = rec.outboundItems.get(e.key, 0);
+                    if(existing >= SpacecraftLaunchPadBlock.OUTBOUND_PER_ITEM_CAP) continue;
+                    float acc = rec.bgItemCarry.get(e.key, 0f) + e.value * step;
+                    int whole = (int)Math.floor(acc);
+                    if(whole > 0){
+                        int add = Math.min(whole, Math.min(
+                            SpacecraftLaunchPadBlock.OUTBOUND_PER_ITEM_CAP - existing,
+                            SpacecraftLaunchPadBlock.OUTBOUND_TOTAL_CAP - curTotal
+                        ));
+                        if(add > 0){
+                            rec.outboundItems.put(e.key, existing + add);
+                            curTotal += add;
+                            rec.pendingWorldSync = true;
+                            changed = true;
+                        }
+                        acc -= whole;
+                    }
+                    rec.bgItemCarry.put(e.key, acc);
+                }
+            }
+
+            // Accumulate measured propellant feed rate
+            if(rec.fuelRatePerSec > 0.01f && rec.outboundFuelLiquid != null && !rec.outboundFuelLiquid.isEmpty()
+                && rec.outboundFuelAmount < 2400f){
+                rec.outboundFuelAmount = Math.min(2400f, rec.outboundFuelAmount + rec.fuelRatePerSec * step);
+                rec.pendingWorldSync = true;
+                changed = true;
+            }
+
+            // Background docked shuttle loading, refueling & auto-launch
+            if(rec.hasDockedShuttle() && rec.dockedRoute != null && rec.dockedRoute.enabled){
+                rec.dockedWaitSec += step;
+                boolean shipMutated = false;
+
+                Seq<String> filter = rec.dockedRoute.filterForPad(rec.padKey);
+                int itemBudget = Math.max(10, Math.round(240f * step));
+                Seq<String> outKeys = new Seq<>();
+                for(ObjectIntMap.Entry<String> e : rec.outboundItems.entries()){
+                    if(e.key != null && e.value > 0) outKeys.add(e.key);
+                }
+                for(String itemKey : outKeys){
+                    if(itemBudget <= 0) break;
+                    int avail = rec.outboundItems.get(itemKey, 0);
+                    if(avail <= 0) continue;
+                    if(filter != null && !filter.isEmpty() && !filter.contains(itemKey)) continue;
+                    int want = Math.min(itemBudget, avail);
+                    int loaded = rec.dockedShip.loadCargoItem(itemKey, want);
+                    if(loaded > 0){
+                        int left = avail - loaded;
+                        if(left <= 0){
+                            rec.outboundItems.remove(itemKey, 0);
+                        }else{
+                            rec.outboundItems.put(itemKey, left);
+                        }
+                        itemBudget -= loaded;
+                        shipMutated = true;
+                    }
+                }
+
+                if(rec.outboundFuelAmount > 0.1f && rec.outboundFuelLiquid != null && !rec.outboundFuelLiquid.isEmpty()){
+                    float offer = Math.min(rec.outboundFuelAmount, 400f * step);
+                    float added = rec.dockedShip.refuelPropellant(rec.outboundFuelLiquid, offer, rec.outboundFuelAmount);
+                    if(added > 0.001f){
+                        rec.outboundFuelAmount = Math.max(0f, rec.outboundFuelAmount - added);
+                        shipMutated = true;
+                    }
+                }
+
+                if(shipMutated){
+                    Planet p = Vars.content != null ? Vars.content.planet(rec.planetName) : null;
+                    OrbitalMechanics.computeBlueprintKinematics(rec.dockedShip, p != null ? p : Planets.serpulo);
+                    rec.pendingWorldSync = true;
+                    changed = true;
+                }
+
+                if(evaluateShuttleReadiness(rec.dockedShip, rec.dockedRoute, rec.padKey, rec.dockedWaitSec) == ShuttleReadiness.READY){
+                    if(launchShuttleFromBackgroundStation(rec) != null){
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        if(changed){
+            markDirty();
+        }
+    }
+
+    private static boolean dockArrivingShuttle(SpacecraftInstance ship, PadStationRecord destRec){
+        Planet toPlanet = Vars.content != null ? Vars.content.planet(destRec.planetName) : null;
+        if(toPlanet == null) toPlanet = Vars.content != null ? Vars.content.planet(ship.destPlanetName) : null;
+        boolean hasAtmo = toPlanet != null && PlanetaryAtmosphereSystem.getPressureAtm(toPlanet) >= 0.15;
+
+        int ablated = toPlanet != null ? OrbitalMechanics.applyReentryAblation(ship.design, toPlanet) : 0;
+        if(toPlanet != null) markPlanetLanded(toPlanet);
+
+        ObjectIntMap<String> delivered = new ObjectIntMap<>();
+        int deliveredCount = ship.design.unloadAllCargoItems(delivered);
+        if(toPlanet != null){
+            OrbitalMechanics.computeBlueprintKinematics(ship.design, toPlanet);
+        }
+
+        SpacecraftShuttleRoute nextRoute = ship.shuttle.copy();
+        nextRoute.completedTrips++;
+        nextRoute.totalItemsDelivered += deliveredCount;
+        nextRoute.headingToTarget = destRec.padKey.equals(nextRoute.homePadKey);
+
+        fleet.remove(ship, true);
+        destRec.reservedByShipId = "";
+        destRec.occupied = true;
+
+        SpacecraftLaunchPadBlock.LaunchPadBuild livePad = findLivePadByKey(destRec.padKey);
+        if(livePad != null){
+            final SpacecraftBlueprint finalBp = ship.design.copy();
+            final String shipName = ship.name;
+            destRec.dockedShip = finalBp.copy();
+            destRec.dockedShipName = shipName;
+            destRec.dockedRoute = nextRoute.copy();
+            destRec.dockedWaitSec = 0f;
+            destRec.pendingWorldSync = false;
+            save();
+
+            SpacecraftTransitEffect.spawnLandingOntoPad(finalBp, livePad.x, livePad.y, hasAtmo, () -> {
+                if(livePad.isValid() && !livePad.hasLoadedShip()){
+                    livePad.mountShip(finalBp, shipName, nextRoute);
+                    livePad.receiveDeliveredCargo(delivered, nextRoute.unloadToCoreFallback);
+                    syncLivePadToRegistry(livePad, true);
+                }else{
+                    // Fallback if pad was removed mid-descent
+                    for(ObjectIntMap.Entry<String> e : delivered.entries()){
+                        destRec.inboundItems.put(e.key, destRec.inboundItems.get(e.key, 0) + e.value);
+                    }
+                    destRec.dockedShip = finalBp.copy();
+                    destRec.dockedRoute = nextRoute.copy();
+                    destRec.pendingWorldSync = true;
+                    save();
+                }
+                notifyPlayer(trFmt("galaxy.space.shuttle.arrived-pad",
+                    "Shuttle {0} landed at {1} (delivered {2} items).",
+                    shipName, destRec.stationName, deliveredCount));
+            });
+            return true;
+        }
+
+        // Background planet docking
+        for(ObjectIntMap.Entry<String> e : delivered.entries()){
+            destRec.inboundItems.put(e.key, destRec.inboundItems.get(e.key, 0) + e.value);
+        }
+        destRec.dockedShip = ship.design.copy();
+        destRec.dockedShipName = ship.name;
+        destRec.dockedRoute = nextRoute;
+        destRec.dockedWaitSec = 0f;
+        destRec.pendingWorldSync = true;
+        if(ablated > 0){
+            notifyPlayer(trFmt("galaxy.space.msg.ablated",
+                "Spacecraft {0} suffered atmospheric reentry ablation ({1} unshielded modules damaged/lost)!",
+                ship.name, ablated));
+        }
+        save();
+        return true;
+    }
+
+    public static void cancelShuttleForShip(@Nullable SpacecraftInstance ship){
+        if(ship == null) return;
+        if(ship.shuttle != null) ship.shuttle.enabled = false;
+        releasePadReservation(ship);
+        save();
+    }
+
+    public static void cancelShuttleOnStation(@Nullable PadStationRecord rec){
+        if(rec == null || rec.dockedRoute == null) return;
+        rec.dockedRoute.enabled = false;
+        rec.pendingWorldSync = true;
+        SpacecraftLaunchPadBlock.LaunchPadBuild live = findLivePadByKey(rec.padKey);
+        if(live != null && live.shuttleRoute != null){
+            live.shuttleRoute.enabled = false;
+            rec.pendingWorldSync = false;
+        }
+        save();
+    }
+
+    private static void releasePadReservation(@Nullable SpacecraftInstance ship){
+        if(ship == null || ship.id == null || ship.id.isEmpty()) return;
+        for(PadStationRecord rec : new ObjectMap.Values<>(padStations)){
+            if(rec != null && ship.id.equals(rec.reservedByShipId)){
+                rec.reservedByShipId = "";
+            }
         }
     }
 
@@ -549,6 +1084,7 @@ public class SpacecraftFleetSystem{
     public static void destroyShipInAmbush(SpacecraftInstance ship){
         if(ship == null) return;
         fleet.remove(ship, true);
+        releasePadReservation(ship);
         notifyPlayer(trFmt("galaxy.space.msg.ambush-destroyed",
             "MAYDAY LOST: Spacecraft {0} was destroyed in deep-space ambush!",
             ship.name));
@@ -649,14 +1185,19 @@ public class SpacecraftFleetSystem{
         for(SpacecraftTileData td : rescuer.design.tiles){
             Block b = Vars.content != null ? Vars.content.block(td.blockName) : null;
             if(!SpacecraftAssembler.isLiquidStorageBlock(b)) continue;
+            Seq<String> liqKeys = new Seq<>();
             for(ObjectFloatMap.Entry<String> e : td.liquids.entries()){
-                Liquid liq = Vars.content != null ? Vars.content.liquid(e.key) : null;
+                if(e.key != null && e.value > 20f) liqKeys.add(e.key);
+            }
+            for(String lk : liqKeys){
+                Liquid liq = Vars.content != null ? Vars.content.liquid(lk) : null;
                 if(!OrbitalMechanics.isSupportedPropellant(liq)) continue;
-                if(e.value > 20f){
-                    float give = e.value * 0.45f;
-                    e.value -= give;
+                float amt = td.liquids.get(lk, 0f);
+                if(amt > 20f){
+                    float give = amt * 0.45f;
+                    td.liquids.put(lk, amt - give);
                     transferred += give;
-                    emergencyLiquid = e.key;
+                    emergencyLiquid = lk;
                 }
             }
         }
@@ -1211,6 +1752,7 @@ public class SpacecraftFleetSystem{
     public static void abandonShip(SpacecraftInstance ship){
         if(ship == null) return;
         fleet.remove(ship);
+        releasePadReservation(ship);
         handlePlayerShipLost(ship);
         save();
     }
@@ -1263,8 +1805,15 @@ public class SpacecraftFleetSystem{
         }
         json.writeArrayEnd();
         json.writeArrayStart("fleet");
-        for(SpacecraftInstance s : fleet){
-            s.writeJson(json);
+        for(int i = 0; i < fleet.size; i++){
+            fleet.get(i).writeJson(json);
+        }
+        json.writeArrayEnd();
+        json.writeArrayStart("pads");
+        for(PadStationRecord rec : new ObjectMap.Values<>(padStations)){
+            if(rec != null && rec.padKey != null && !rec.padKey.isEmpty()){
+                rec.writeJson(json);
+            }
         }
         json.writeArrayEnd();
         json.writeObjectEnd();
@@ -1275,6 +1824,7 @@ public class SpacecraftFleetSystem{
 
     public static void load(){
         fleet.clear();
+        padStations.clear();
         landedPlanets.clear();
         pendingColonizeShipId = "";
         playerPlanetName = "";
@@ -1304,6 +1854,13 @@ public class SpacecraftFleetSystem{
                     if(!inst.id.isEmpty()) fleet.add(inst);
                 }
             }
+            JsonValue pArr = root.get("pads");
+            if(pArr != null){
+                for(JsonValue c = pArr.child; c != null; c = c.next){
+                    PadStationRecord rec = PadStationRecord.readJson(c);
+                    if(!rec.padKey.isEmpty()) padStations.put(rec.padKey, rec);
+                }
+            }
             validatePlayerPresenceIntegrity();
         }catch(Throwable t){
             Log.err("Failed to parse spacecraft fleet settings; resetting safely", t);
@@ -1313,6 +1870,7 @@ public class SpacecraftFleetSystem{
     /** Test-only reset helper. */
     public static void resetForTest(){
         fleet.clear();
+        padStations.clear();
         landedPlanets.clear();
         pendingColonizeShipId = "";
         playerPlanetName = "";
@@ -1320,6 +1878,7 @@ public class SpacecraftFleetSystem{
         lastRemoteWarnTime = -999f;
         lastNotice = "";
         nextIdSeq = 1;
+        shuttleSimAccum = 0f;
         dirty = false;
         if(Core.settings != null){
             Core.settings.remove(SETTINGS_KEY);

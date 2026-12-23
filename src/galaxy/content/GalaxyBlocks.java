@@ -114,7 +114,8 @@ public class GalaxyBlocks{
         polymerCompressor,
         biochemicalPlant,
         ultimateInjector,
-        ilmeniteReducer;
+        ilmeniteReducer,
+        regolithSmelter;
 
     // Defense
     public static Block
@@ -1860,6 +1861,7 @@ public class GalaxyBlocks{
         // Lunar ISRU Processing — Ilmenite Reduction Furnace (3x3)
         // Reduces Lunar Ilmenite (FeTiO3) into Titanium, Iron, and Water.
         // Continues operating even if any individual output (Ti, Fe, or Water) is full!
+        // Optional Hydrogen boost (+120% speed) models real FeTiO3 + H2 reduction.
         // ============================================================
         ilmeniteReducer = new GenericCrafter("ilmenite-reducer"){{
             requirements(Category.crafting, with(
@@ -1889,6 +1891,7 @@ public class GalaxyBlocks{
 
             consumePower(2.8f);
             consumeItem(GalaxyItems.ilmenite, 2);
+            consumeLiquid(Liquids.hydrogen, 6f / 60f).boost();
 
             drawer = new DrawMulti(
                 new DrawRegion("-bottom"),
@@ -1904,6 +1907,16 @@ public class GalaxyBlocks{
             );
 
             buildType = () -> new GenericCrafterBuild(){
+                @Override
+                public boolean acceptLiquid(Building source, Liquid liquid){
+                    return liquid == Liquids.hydrogen && liquids.get(Liquids.hydrogen) < liquidCapacity;
+                }
+
+                @Override
+                public float efficiencyScale(){
+                    return 1f + optionalEfficiency * 1.2f;
+                }
+
                 @Override
                 public boolean shouldConsume(){
                     // Never stall when any single output (Titanium, Iron, or Water) is full
@@ -1939,6 +1952,62 @@ public class GalaxyBlocks{
                     progress %= 1f;
                 }
             };
+        }
+        @Override
+        public void setStats(){
+            super.setStats();
+            stats.add(Stat.boostEffect, 2.2f, StatUnit.timesSpeed);
+        }
+        };
+
+        // ============================================================
+        // Lunar ISRU Processing — Molten Regolith Electrolytic Smelter (3x3)
+        // Extracts Silicon directly from Moon Sand via high-power Molten Regolith
+        // Electrolysis (MRE) without any Coal, outputting molten Slag as a byproduct
+        // (never stalls if Slag is full). Lower throughput & higher power than
+        // imported-Coal Silicon Crucibles to reward interplanetary logistics while
+        // preventing coal-less lunar bases from soft-locking.
+        // ============================================================
+        regolithSmelter = new GenericCrafter("regolith-smelter"){{
+            requirements(Category.crafting, with(
+                GalaxyItems.steelPlate, 45,
+                Items.titanium, 40,
+                GalaxyItems.aluminum, 35,
+                Items.metaglass, 35,
+                Items.silicon, 40
+            ));
+            size = 3;
+            health = 740;
+            craftTime = 120f;
+            itemCapacity = 24;
+            liquidCapacity = 60f;
+            hasPower = true;
+            hasItems = true;
+            hasLiquids = true;
+            ignoreLiquidFullness = true;
+            dumpExtraLiquid = true;
+            outputItem = new ItemStack(Items.silicon, 2);
+            outputLiquid = new LiquidStack(Liquids.slag, 6f / 60f);
+            craftEffect = Fx.smeltsmoke;
+            updateEffect = Fx.fireSmoke;
+            updateEffectChance = 0.08f;
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.09f;
+
+            consumePower(7.5f);
+            consumeItem(GalaxyItems.moonSand, 6);
+
+            drawer = new DrawMulti(
+                new DrawRegion("-bottom"),
+                new DrawLiquidTile(Liquids.slag, 7f){{ alpha = 0.92f; }},
+                new DrawDefault(),
+                new DrawGlowRegion("-top"){{
+                    color = Color.valueOf("ffb870");
+                    alpha = 0.85f;
+                    glowScale = 6f;
+                    glowIntensity = 0.50f;
+                }}
+            );
         }};
 
         // Upgrade all vanilla sand-consuming recipes into dual-recipe crafters accepting both Sand and Moon Sand
