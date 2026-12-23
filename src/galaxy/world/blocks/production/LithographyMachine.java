@@ -9,6 +9,9 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import galaxy.world.meta.*;
+import galaxy.world.meta.OptionalBuildMaterials.*;
+import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.*;
@@ -26,12 +29,30 @@ import mindustry.world.meta.*;
 
 /**
  * Upgradeable process-node Lithography Machine (e.g. 100nm -> 10nm -> 1nm).
- * Each building starts at Tier 0 (100nm) and can be upgraded in-place using core items.
- * Players can freely switch among any already-unlocked process nodes on that building.
- * `saveConfig` is disabled so blueprints cannot copy unlocked upgrade tiers for free.
+ * - Efficiency scales with planetary atmospheric pressure & gravity:
+ *   Serpulo (1 atm, 1g) = 0.60x (-40%); Taiyin/Moon (3e-15 atm, 1/6g) = 4.20x (+320%, max).
+ * - Supports optional build material Polyethylene Insulation Plate:
+ *   with insulation installed it operates all day; without it, it shuts down above 30°C.
+ * - Each building starts at Tier 0 (100nm) and can be upgraded in-place using core items.
+ * - `saveConfig` is disabled so blueprints cannot copy unlocked upgrade tiers for free;
+ *   `config()` only exports the optional material bitmask.
  */
-public class LithographyMachine extends GenericCrafter{
+public class LithographyMachine extends GenericCrafter implements OptionalBuildMaterialBlock{
+    public static final float MAX_ENV_MULT = 4.20f;
+    public static final float MIN_ENV_MULT = 0.15f;
+    public static final double PRESSURE_COEFF = 2.5;
+    public static final double GRAVITY_COEFF = 1.2;
+    public static final float MAX_UNINSULATED_TEMP_C = 30.0f;
+
+    public static final int OPT_CONFIG_MASK_TAG = 0x10000;
+    public static final int CMD_INSTALL_OPT_TAG = 0x20000;
+
+    public static final Stat envEfficiencyStat = new Stat("galaxy-env-efficiency", StatCat.crafting);
+    public static final Stat optionalMaterialsStat = new Stat("galaxy-optional-materials", StatCat.general);
+
     public Seq<ProcessTier> tiers = new Seq<>();
+    public Seq<OptionalMaterial> optionalMaterials = new Seq<>();
+    public @Nullable OptionalMaterial thermalInsulationMaterial;
 
     public static class ProcessTier{
         public final String label;
@@ -73,10 +94,139 @@ public class LithographyMachine extends GenericCrafter{
         config(Integer.class, (LithographyBuild build, Integer cmd) -> {
             if(cmd == -1){
                 build.tryUpgrade();
+            }else if((cmd & CMD_INSTALL_OPT_TAG) != 0){
+                build.tryInstallOptionalBit(cmd & 0xFFFF);
+            }else if((cmd & OPT_CONFIG_MASK_TAG) != 0){
+                // Defer consumption until placeEnded() (after overwrote()) so cancelled deconstruction never double-charges
+                build.pendingBuildOptMask = cmd & 0xFFFF;
             }else{
                 build.setActiveTier(cmd);
             }
         });
+    }
+
+    public void addThermalInsulationMaterial(Item item, int amount, String descKey){
+        OptionalMaterial mat = new OptionalMaterial(
+            "polyethylene-insulation",
+            optionalMaterials.size,
+            new ItemStack(item, amount),
+            null,
+            descKey
+        );
+        thermalInsulationMaterial = mat;
+        optionalMaterials.add(mat);
+    }
+
+    @Override
+    public Seq<OptionalMaterial> optionalMaterials(){
+        return optionalMaterials;
+    }
+
+    /**
+     * Smooth monotonic efficiency function of surface atmospheric pressure (atm) and gravity (Earth g):
+     *   M(P, g) = clamp(4.20 / ((1 + 2.5 * P) * (1 + 1.2 * max(0, g - 1/6))), 0.15, 4.20)
+     * - Serpulo (1.0 atm, 1.0g): 4.20 / (3.5 * 2.0) = 0.60 (-40%)
+     * - Taiyin/Moon (3e-15 atm, 1/6g): 4.20 / 1.0 = 4.20 (+320%, max)
+     */
+    public static float computeEnvEfficiencyMultiplier(double pressureAtm, float gravityG){
+        double p = Math.max(0.0, pressureAtm);
+        double refG = 1.0 / 6.0;
+        double gVal = Math.abs(gravityG - PlanetaryGravitySystem.MOON_GRAVITY) < 1e-5f ? refG : Math.max(0.0, gravityG);
+        double gExcess = Math.max(0.0, gVal - refG);
+        double raw = MAX_ENV_MULT / ((1.0 + PRESSURE_COEFF * p) * (1.0 + GRAVITY_COEFF * gExcess));
+        return Mathf.clamp((float)raw, MIN_ENV_MULT, MAX_ENV_MULT);
+    }
+
+    public static float currentEnvEfficiencyMultiplier(){
+        return computeEnvEfficiencyMultiplier(
+            PlanetaryAtmosphereSystem.getCurrentPressureAtm(),
+            PlanetaryGravitySystem.getCurrentGravity()
+        );
+    }
+
+    public static int envEfficiencyDeltaPercent(float mult){
+        return Math.round((mult - 1f) * 100f);
+    }
+
+    public static String formatSignedPercent(int delta){
+        return (delta >= 0 ? "+" : "") + delta + "%";
+    }
+
+    public static float getAmbientTempC(){
+        if(LunarDayNightSystem.isMoonActive()){
+            return LunarDayNightSystem.currentTempC;
+        }
+        if(Vars.state != null && Vars.state.isGame() && !Vars.state.isEditor()){
+            Planet active = PlanetaryEnvironment.getActivePlanet();
+            if(active != null && (active.defaultEnv & Env.scorching) != 0){
+                return 85f;
+            }
+        }
+        return 20f;
+    }
+
+    @Override
+    public Object nextConfig(){
+        return OPT_CONFIG_MASK_TAG | OptionalBuildMaterials.getSelectedMask(this);
+    }
+
+    @Override
+    public void onPicked(Tile tile){
+        if(tile != null && tile.build instanceof LithographyBuild lb){
+            OptionalBuildMaterials.setSelectedMask(this, lb.optionalMask);
+        }
+    }
+
+    @Override
+    public void placeEnded(Tile tile, @Nullable Unit builder, int rotation, @Nullable Object config){
+        super.placeEnded(tile, builder, rotation, config);
+        if(tile != null && tile.build instanceof LithographyBuild lb){
+            int requestedMask = lb.pendingBuildOptMask;
+            if(config instanceof Integer ci && (ci & OPT_CONFIG_MASK_TAG) != 0 && (ci & CMD_INSTALL_OPT_TAG) == 0){
+                requestedMask |= (ci & 0xFFFF);
+            }
+            lb.pendingBuildOptMask = 0;
+            lb.applyRequestedOptionalMaterials(requestedMask, builder);
+        }
+    }
+
+    @Override
+    public void drawPlace(int x, int y, int rotation, boolean valid){
+        super.drawPlace(x, y, rotation, valid);
+        float mult = currentEnvEfficiencyMultiplier();
+        String signed = formatSignedPercent(envEfficiencyDeltaPercent(mult));
+        boolean insulated = thermalInsulationMaterial != null && OptionalBuildMaterials.isSelected(this, thermalInsulationMaterial);
+        float tempC = getAmbientTempC();
+
+        String text;
+        Color color;
+        if(insulated){
+            text = Core.bundle.format("galaxy.litho.place.insulated", signed);
+            color = mult >= 1f ? Pal.heal : Pal.accent;
+        }else if(tempC > MAX_UNINSULATED_TEMP_C){
+            text = Core.bundle.format("galaxy.litho.place.overheated", signed);
+            color = Pal.remove;
+        }else{
+            text = Core.bundle.format("galaxy.litho.place.uninsulated", signed);
+            color = mult >= 1f ? Pal.heal : Pal.accent;
+        }
+        drawPlaceText(text, x, y, color, valid);
+    }
+
+    @Override
+    public void setBars(){
+        super.setBars();
+        addBar("env-efficiency", (LithographyBuild b) -> new Bar(
+            () -> b.isOverheated()
+                ? Core.bundle.format("galaxy.litho.bar.overheated", Math.round(getAmbientTempC()))
+                : Core.bundle.format(
+                    "galaxy.litho.bar.env-eff",
+                    Math.round(b.envEfficiencyMultiplier() * 100f),
+                    formatSignedPercent(envEfficiencyDeltaPercent(b.envEfficiencyMultiplier()))
+                ),
+            () -> b.isOverheated() ? Pal.remove : (b.envEfficiencyMultiplier() >= 1f ? Pal.heal : Pal.accent),
+            () -> b.isOverheated() ? 1f : Mathf.clamp(b.envEfficiencyMultiplier() / MAX_ENV_MULT, 0f, 1f)
+        ));
     }
 
     public void addTier(
@@ -188,6 +338,29 @@ public class LithographyMachine extends GenericCrafter{
                 }
             }).left().padLeft(4f);
         });
+
+        stats.add(envEfficiencyStat, Core.bundle.get("galaxy.litho.env-formula"));
+
+        if(optionalMaterials.any()){
+            stats.add(optionalMaterialsStat, table -> {
+                table.row();
+                table.table(list -> {
+                    list.left().defaults().left().padBottom(4f);
+                    for(OptionalMaterial mat : optionalMaterials){
+                        list.table(Styles.grayPanel, row -> {
+                            row.left().margin(5f, 8f, 5f, 8f);
+                            row.add(buildStackIcon(mat.cost.item.uiIcon, String.valueOf(mat.scaledAmount()), Color.white, 24f))
+                                .size(24f).padRight(8f);
+                            row.table(txt -> {
+                                txt.left();
+                                txt.add(mat.displayName()).color(Pal.accent).left().row();
+                                txt.add("[lightgray]" + mat.description()).fontScale(0.84f).wrap().width(320f).left();
+                            }).left();
+                        }).left().growX().row();
+                    }
+                }).left().padLeft(4f);
+            });
+        }
     }
 
     @Override
@@ -457,10 +630,82 @@ public class LithographyMachine extends GenericCrafter{
         }
     }
 
-    public class LithographyBuild extends GenericCrafterBuild{
+    public class LithographyBuild extends GenericCrafterBuild implements OptionalBuildMaterialBuild{
         public int unlockedTier = 0;
         public int activeTier = 0;
+        public int optionalMask = 0;
+        public transient int pendingBuildOptMask = 0;
         public float craftImpact = 0f;
+
+        @Override
+        public int getInstalledOptionalMask(){
+            return optionalMask;
+        }
+
+        @Override
+        public void setInstalledOptionalMask(int mask){
+            optionalMask = mask;
+        }
+
+        @Override
+        public OptionalBuildMaterialBlock optionalMaterialBlock(){
+            return LithographyMachine.this;
+        }
+
+        public boolean hasThermalInsulation(){
+            return thermalInsulationMaterial != null && (optionalMask & thermalInsulationMaterial.bit()) != 0;
+        }
+
+        public boolean isOverheated(){
+            return !hasThermalInsulation() && getAmbientTempC() > MAX_UNINSULATED_TEMP_C;
+        }
+
+        public float envEfficiencyMultiplier(){
+            return currentEnvEfficiencyMultiplier();
+        }
+
+        public void applyRequestedOptionalMaterials(int requestedMask, @Nullable Unit builder){
+            if(requestedMask == 0 || optionalMaterials.isEmpty()) return;
+            for(OptionalMaterial mat : optionalMaterials){
+                if((requestedMask & mat.bit()) != 0 && (optionalMask & mat.bit()) == 0){
+                    if(OptionalBuildMaterials.tryConsumeFromCore(team, mat)){
+                        optionalMask |= mat.bit();
+                    }else if(!Vars.headless && Vars.player != null && builder == Vars.player.unit() && Vars.ui != null){
+                        Vars.ui.showInfoFade(Core.bundle.format("galaxy.opt.insufficient", mat.displayName()));
+                    }
+                }
+            }
+        }
+
+        public void tryInstallOptionalBit(int bitIndex){
+            for(OptionalMaterial mat : optionalMaterials){
+                if(mat.bitIndex == bitIndex){
+                    if((optionalMask & mat.bit()) != 0) return;
+                    if(OptionalBuildMaterials.tryConsumeFromCore(team, mat)){
+                        optionalMask |= mat.bit();
+                        Sounds.blockPlace1.at(this);
+                        Fx.placeBlock.at(x, y, size);
+                    }
+                    return;
+                }
+            }
+        }
+
+        @Override
+        public Object config(){
+            return OPT_CONFIG_MASK_TAG | optionalMask;
+        }
+
+        @Override
+        public void overwrote(Seq<Building> previous){
+            super.overwrote(previous);
+            if(previous == null) return;
+            for(Building prev : previous){
+                if(prev instanceof LithographyBuild old && old.team == team && old.tileX() == tileX() && old.tileY() == tileY()){
+                    optionalMask |= old.optionalMask;
+                }
+            }
+        }
 
         public ProcessTier currentTier(){
             unlockedTier = Mathf.clamp(unlockedTier, 0, tiers.size - 1);
@@ -510,11 +755,27 @@ public class LithographyMachine extends GenericCrafter{
 
         @Override
         public boolean shouldConsume(){
+            if(isOverheated()){
+                return false;
+            }
             ProcessTier t = currentTier();
             if(items.get(t.output.item) + t.output.amount > itemCapacity){
                 return false;
             }
             return enabled;
+        }
+
+        @Override
+        public float getProgressIncrease(float baseTime){
+            return super.getProgressIncrease(baseTime) * envEfficiencyMultiplier();
+        }
+
+        @Override
+        public BlockStatus status(){
+            if(isOverheated()){
+                return BlockStatus.noInput;
+            }
+            return super.status();
         }
 
         @Override
@@ -662,6 +923,43 @@ public class LithographyMachine extends GenericCrafter{
                         }).row();
                     }
                 }
+                if(optionalMaterials.any()){
+                    panel.image().color(Pal.gray).height(1f).growX().padTop(6f).padBottom(6f).row();
+                    panel.add(Core.bundle.get("galaxy.opt.panel.title"))
+                        .color(Pal.accent).fontScale(0.95f).left().padBottom(4f).row();
+
+                    for(OptionalMaterial mat : optionalMaterials){
+                        boolean installed = (optionalMask & mat.bit()) != 0;
+                        int reqAmt = mat.scaledAmount();
+                        boolean canAfford = OptionalBuildMaterials.canAfford(team, mat);
+                        panel.table(Styles.grayPanel, optRow -> {
+                            optRow.left().margin(7f, 10f, 7f, 10f);
+                            optRow.image(mat.cost.item.uiIcon).size(26f).padRight(8f);
+                            optRow.table(txt -> {
+                                txt.left();
+                                txt.add(mat.displayName()).color(installed ? Pal.heal : Color.white).fontScale(0.92f).left().row();
+                                txt.add("[lightgray]" + mat.description()).fontScale(0.84f).left().padTop(2f);
+                            }).left().growX();
+
+                            if(installed){
+                                optRow.image(Icon.ok).color(Pal.heal).size(20f).padLeft(8f).padRight(4f);
+                                optRow.add(Core.bundle.get("galaxy.opt.installed")).color(Pal.heal).fontScale(0.88f);
+                            }else{
+                                int have = core == null ? 0 : core.items.get(mat.cost.item);
+                                Color col = canAfford ? Pal.accent : Pal.remove;
+                                optRow.add((infinite ? "∞" : have) + "/" + reqAmt).color(col).fontScale(0.86f).padLeft(8f).padRight(8f);
+                                optRow.button(Core.bundle.get("galaxy.opt.install"), Icon.add, Styles.flatt, () -> {
+                                    configure(CMD_INSTALL_OPT_TAG | mat.bitIndex);
+                                    Time.run(2f, () -> {
+                                        if(isValid() && Vars.control != null && Vars.control.input != null && Vars.control.input.config != null){
+                                            Vars.control.input.config.showConfig(this);
+                                        }
+                                    });
+                                }).disabled(!canAfford).height(36f);
+                            }
+                        }).row();
+                    }
+                }
             });
         }
 
@@ -676,11 +974,30 @@ public class LithographyMachine extends GenericCrafter{
                 info.add(t.label).color(t.laserColor).padRight(8f);
                 buildTierRecipeFlow(info, t, 22f);
             }).left();
+            table.row();
+            table.table(envInfo -> {
+                envInfo.left().margin(2f, 4f, 4f, 4f);
+                float mult = envEfficiencyMultiplier();
+                String effText = Core.bundle.format(
+                    "galaxy.litho.bar.env-eff",
+                    Math.round(mult * 100f),
+                    formatSignedPercent(envEfficiencyDeltaPercent(mult))
+                );
+                envInfo.add(effText).color(mult >= 1f ? Pal.heal : Pal.accent).fontScale(0.84f).padRight(10f);
+                int tempInt = Math.round(getAmbientTempC());
+                if(hasThermalInsulation()){
+                    envInfo.add(Core.bundle.get("galaxy.litho.status.insulated")).color(Pal.heal).fontScale(0.84f);
+                }else if(isOverheated()){
+                    envInfo.add(Core.bundle.format("galaxy.litho.status.overheated", tempInt)).color(Pal.remove).fontScale(0.84f);
+                }else{
+                    envInfo.add(Core.bundle.format("galaxy.litho.status.uninsulated", tempInt)).color(Color.lightGray).fontScale(0.84f);
+                }
+            }).left();
         }
 
         @Override
         public byte version(){
-            return 1;
+            return 2;
         }
 
         @Override
@@ -688,6 +1005,7 @@ public class LithographyMachine extends GenericCrafter{
             super.write(write);
             write.b(unlockedTier);
             write.b(activeTier);
+            write.i(optionalMask);
         }
 
         @Override
@@ -700,6 +1018,7 @@ public class LithographyMachine extends GenericCrafter{
                 unlockedTier = 0;
                 activeTier = 0;
             }
+            optionalMask = revision >= 2 ? read.i() : 0;
         }
     }
 }

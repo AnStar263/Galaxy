@@ -77,6 +77,7 @@ public class GalaxyBlocks{
     public static Block
         heavySteelConveyor,
         heavySteelBridge,
+        mixedItemPipe,
         liquidDistributionTower,
         copperHeatPipe;
 
@@ -293,14 +294,23 @@ public class GalaxyBlocks{
 
         oreIron = new OreBlock("ore-iron", GalaxyItems.iron){{
             variants = 1;
+            oreDefault = true;
+            oreThreshold = 0.816f;
+            oreScale = 23.6f;
         }};
 
         oreAluminum = new OreBlock("ore-aluminum", GalaxyItems.aluminum){{
             variants = 2;
+            oreDefault = true;
+            oreThreshold = 0.885f;
+            oreScale = 25.45f;
         }};
 
         oreTin = new OreBlock("ore-tin", GalaxyItems.tin){{
             variants = 4;
+            oreDefault = true;
+            oreThreshold = 0.868f;
+            oreScale = 24.95f;
         }};
 
         oreIlmenite = new OreBlock("ore-ilmenite", GalaxyItems.ilmenite){{
@@ -382,6 +392,19 @@ public class GalaxyBlocks{
             unloadable = false;
             hasPower = true;
             consumePower(0.6f);
+        }};
+
+        mixedItemPipe = new UndirectedMixedItemPipe("mixed-item-pipe"){{
+            requirements(Category.distribution, with(
+                Items.metaglass, 4,
+                GalaxyItems.steelPlate, 2,
+                GalaxyItems.bronzePlate, 2,
+                GalaxyItems.wafer, 1
+            ));
+            health = 180;
+            maxPacketsPerTile = 10;
+            itemsPerSecond = 60f;
+            travelTilesPerSecond = 12f;
         }};
 
         liquidDistributionTower = new LiquidDistributionTower("liquid-distribution-tower"){{
@@ -644,6 +667,12 @@ public class GalaxyBlocks{
                 150f,
                 with(GalaxyItems.wafer, 80, GalaxyItems.microchip, 50, GalaxyItems.compositeFabric, 40),
                 Color.valueOf("d28cff")
+            );
+            // Optional build material: Polyethylene Insulation Plate enables all-day operation (>30°C)
+            addThermalInsulationMaterial(
+                GalaxyItems.polyethyleneInsulationPlate,
+                20,
+                "galaxy.opt.polyethylene-insulation.desc"
             );
         }};
 
@@ -1587,22 +1616,32 @@ public class GalaxyBlocks{
             requiresCoreZone = false;
         }};
 
-        heavySteelCore = new CoreBlock("heavy-steel-core"){{
-            requirements(Category.effect, with(
-                GalaxyItems.denseSteelPlate, 120,
-                Items.graphite, 150,
-                Items.plastanium, 110,
-                Items.silicon, 80,
-                Items.surgeAlloy, 140,
-                GalaxyItems.bronzePlate, 120,
-                GalaxyItems.wafer, 70
-            ));
-            size = 4;
-            health = 8000;
-            itemCapacity = 18000;
-            unitType = GalaxyUnits.heavySteelMech;
-            unitCapModifier = 16;
-        }};
+        heavySteelCore = new CoreBlock("heavy-steel-core"){
+            {
+                requirements(Category.effect, with(
+                    GalaxyItems.denseSteelPlate, 120,
+                    Items.graphite, 150,
+                    Items.plastanium, 110,
+                    Items.silicon, 80,
+                    Items.surgeAlloy, 140,
+                    GalaxyItems.bronzePlate, 120,
+                    GalaxyItems.wafer, 70
+                ));
+                size = 4;
+                health = 8000;
+                itemCapacity = 18000;
+                unitType = GalaxyUnits.heavySteelMech;
+                unitCapModifier = 16;
+            }
+
+            @Override
+            public void onUnlock(){
+                super.onUnlock();
+                if(unitType != null){
+                    unitType.unlock();
+                }
+            }
+        };
 
         advancedMendProjector = new MendProjector("advanced-mend-projector"){{
             requirements(Category.effect, with(

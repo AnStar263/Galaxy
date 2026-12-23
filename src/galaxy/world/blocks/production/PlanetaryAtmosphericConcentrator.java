@@ -128,7 +128,7 @@ public class PlanetaryAtmosphericConcentrator extends HeatCrafter{
     }
 
     public static @Nullable LiquidStack getCurrentOutput(){
-        Planet p = (Vars.state != null && Vars.state.isGame()) ? Vars.state.getPlanet() : null;
+        Planet p = (Vars.state != null && Vars.state.isGame()) ? PlanetaryEnvironment.getActivePlanet() : null;
         return getOutputForPlanet(p);
     }
 
@@ -174,7 +174,7 @@ public class PlanetaryAtmosphericConcentrator extends HeatCrafter{
     public void setStats(){
         super.setStats();
         stats.remove(Stat.output);
-        Planet cur = (Vars.state != null && Vars.state.isGame()) ? Vars.state.getPlanet() : null;
+        Planet cur = (Vars.state != null && Vars.state.isGame()) ? PlanetaryEnvironment.getActivePlanet() : null;
         LiquidStack curOut = cur != null ? getOutputForPlanet(cur) : null;
         if(cur != null && curOut == null){
             stats.add(Stat.output, Core.bundle != null && Core.bundle.has("galaxy.planet-gas.vacuum")
@@ -236,7 +236,7 @@ public class PlanetaryAtmosphericConcentrator extends HeatCrafter{
     public class PlanetaryAtmosphericConcentratorBuild extends HeatCrafterBuild{
         @Override
         public boolean shouldConsume(){
-            LiquidStack out = getOutputForPlanet(Vars.state != null ? Vars.state.getPlanet() : null);
+            LiquidStack out = getOutputForPlanet(Vars.state != null ? PlanetaryEnvironment.getActivePlanet() : null);
             if(out == null || !enabled) return false;
             return liquids.get(out.liquid) < liquidCapacity - 0.001f;
         }
@@ -244,7 +244,7 @@ public class PlanetaryAtmosphericConcentrator extends HeatCrafter{
         @Override
         public void updateTile(){
             heat = calculateHeat(sideHeat);
-            LiquidStack out = getOutputForPlanet(Vars.state != null ? Vars.state.getPlanet() : null);
+            LiquidStack out = getOutputForPlanet(Vars.state != null ? PlanetaryEnvironment.getActivePlanet() : null);
 
             if(out == null){
                 // Vacuum / airless world: zero gas production
@@ -275,7 +275,7 @@ public class PlanetaryAtmosphericConcentrator extends HeatCrafter{
 
         @Override
         public boolean shouldAmbientSound(){
-            return getOutputForPlanet(Vars.state != null ? Vars.state.getPlanet() : null) != null && efficiency > 0f;
+            return getOutputForPlanet(Vars.state != null ? PlanetaryEnvironment.getActivePlanet() : null) != null && efficiency > 0f;
         }
 
         @Override

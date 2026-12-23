@@ -165,14 +165,8 @@ public class GalaxySpacecraftBlocks{
             heatResist = 75f;
         }};
 
-        Block[] all = {
-            spacecraftDockyard, rocketLaunchPad, spacecraftLandingBeacon,
-            spacecraftCommandT1, spacecraftCommandT2, spacecraftCommandT3,
-            spacecraftHull, spacecraftHeatShield,
-            spacecraftChemThruster, spacecraftPsionicThruster
-        };
-        for(Block b : all){
-            b.shownPlanets.addAll(Planets.serpulo, Planets.erekir);
-        }
+        // Note: Cross-planet shownPlanets (Serpulo / Moon / Erekir) are applied in
+        // GalaxyTechTree.applyCrossPlanetVisibility() after Vars.content.init() so
+        // Core Database tabs stay cleanly split (T1-T2 on Serpulo, T3 & Psionic on Taiyin).
     }
 }

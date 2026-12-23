@@ -7,6 +7,55 @@
 
 ---
 
+## [V2.1.17] - 2026-12-21
+
+### 1. 太阴星叙事体系与战役区块文本重塑
+- **重写太阴星简介（`planet.galaxy-moon.description`）与全部 12 张太阴星战役区块描述**：采用原版 Mindustry 冷峻的自动勘探终端口吻与 `[lightgray]` 灰色战术指引双段格式，串联起从静海着陆场（`tranquil-landing`）、孢子温室废墟（`spore-biodome-ruins`）、碎星前哨站（`shattered-watchtower`）、灵泉深渊（`psionic-abyss`）直至月背太阴终焉圣殿（`taiyin-apex-citadel`）先驱深空燃料合成基地的完整暗线（3 张旧版本遗留归档图保持不变）。
+
+### 2. 核心数据库档案（`.details`）补全
+- **新增 32 条中英双语核心数据库档案小字**：
+  - **星球档案（1 条）**：`planet.galaxy-moon.details`。
+  - **灵能燃料网络（10 条）**：`psionic-fluid`、`psionic-module`、`psionic-pool`、`psionic-vent`、`psionic-crystal-tree`、`psionic-extractor`、`ultimate-injector`、`psionic-reactor`、`adaptive-armor-wall`、`psionic-shield-wall`，交代先驱文明借太阴星近真空、低重力与深冷热循环环境量产高能深空推进燃料的背景设定。
+  - **月球地质与现实工业（9 条）**：`moon-sand`、`ilmenite`、`polyethylene-insulation-plate`、`high-end-processor`、`bio-gel`、`thermite-fuel`、`lithography-machine`、`ilmenite-reducer`、`lunar-atmospheric-concentrator`。
+  - **DIY 宇宙飞船与逆向航天（7 条）**：`spacecraft-dockyard`、`rocket-launch-pad`、`spacecraft-command-t1/t2/t3`、`spacecraft-chem-thruster`、`spacecraft-psionic-thruster`。
+  - **重型核心与灵能/低重力机甲（5 条）**：`heavy-steel-core`、`psionic-dagger`、`psionic-fortress`、`psionic-reign`、`magneto-howl`。
+
+### 3. 核心数据库「上次更新时间」词条
+- **新增 `GalaxyContentMeta` 与 `stat.galaxy-last-updated`**：在 `ItemRecipeInfoDialog` 中为全部 **184** 个星系 Mod 核心数据库条目（25 种物品、4 种流体、114 种建筑/炮塔/环境/航天/开发方块、12 种兵种、3 种状态效果、2 颗星球、15 张战役区块、9 个配方研究节点）的常规属性区注入「上次更新时间」，按真实 Git 提交与更新日志溯源显示每个条目的最近更新日期与版本号（如 `2026-12-21 (V2.1.17)`）；严格限定仅对星系 Mod 内容生效，不影响原版及第三方 Mod。
+
+### 4. 光刻机气压/重力环境效率与可选建材系统
+- **环境效率函数（`LithographyMachine.computeEnvEfficiencyMultiplier`）**：接入 `PlanetaryAtmosphereSystem` 与 `PlanetaryGravitySystem`（并将两者的 `hasActiveEffect()` 置为 `true`），使用连续单调函数 `clamp(4.2 / ((1 + 2.5 * P) * (1 + 1.2 * max(0, g - 1/6))), 0.15, 4.2)`；赛普罗（`1 atm`、`1g`）精确对应 `0.60x`（`-40%`），太阴星（`3e-15 atm`、`1/6g`）精确对应上限 `4.20x`（`+320%`）。同步在建造预览文字、建筑悬浮栏、进度条与核心数据库中实时展示。
+- **通用可选建材框架（`OptionalBuildMaterials`）与建造面板折叠列表（`GalaxyPlacementFragment`）**：在右下角建造面板的必备建材下方新增可折叠「可选材料」列表，支持建造前勾选并经蓝图/吸管传递配置，也支持在已建成的光刻机配置面板中原位加装；仅在 `placeEnded()` 扣费并在真正拆除时按倍率单次返还（取消拆除或敌军摧毁不刷取材料）。
+- **光刻机可选建材「多层隔热板（`polyethylene-insulation-plate` ×20）」**：装配后无视高温、全天正常运转；未装配时当环境温度 `> 30°C`（含太阴星白天高温与 `Env.scorching` 星球）自动停机（不耗电/水/料，状态显示 `noInput`）。存档版本升级至 `revision 2`（旧档默认无隔热板）。
+- **科学命名修正（兼容旧档）**：将原「聚乙烯隔热板」与「聚乙烯陶瓷隔热盾」更名为更符合真实航天材料科学的「多层隔热板（镀铝聚酰亚胺 MLI，`-260°C ~ +400°C`）」与「多层陶瓷隔热盾」，保留原内部代码 ID（`polyethylene-insulation-plate`、`spacecraft-heat-shield`）与贴图以完全兼容旧存档。
+- **修复自定义/沙盒太阴星地图星球识别错误（`PlanetaryEnvironment`）**：原版 `Vars.state.getPlanet()` 在非战役且地图规则未写 `"planet"` 时会默认回退为 `Planets.serpulo`（导致光刻机误显 `-40%`、昼夜/温度/气压/重力/大气收集器失效）；新增 `PlanetaryEnvironment.getActivePlanet()` 按战役扇区 → 显式非默认星球 → 内置 12 张太阴星地图名 → 月面地形采样（`≥ 25%`）解析当前星球，并统一接入全部环境系统（不影响原版赛普罗与埃里克尔地图）。
+
+### 5. 赛普罗整合铁、锡、铝矿脉与基础冶金科技
+- **矿物硬度分级重标（`GalaxyItems` / `GalaxyBlocks`）**：铁 `hardness = 1`（与铜 `copper` 同级）、锡 `hardness = 3`（与钛 `titanium` 同级）、铝 `hardness = 4`（与钍 `thorium` 同级）；`ore-iron`、`ore-tin`、`ore-aluminum` 配置对应 `oreDefault = true` 与同级 `oreThreshold`/`oreScale`。
+- **赛普罗全场景伴生矿脉生成（`SerpuloOreIntegration`）**：
+  - 扩展 `SerpuloPlanetGenerator`（100% 保留原版地形与随机种子）、包装全部赛普罗预设战役图 `FileMapGenerator`，并在 `WorldLoadEvent` 对旧赛普罗存档与自定义赛普罗地图执行幂等补刷。
+  - 按同级伴生在纯空白可建造地表生成独立有机矿簇（有铜→刷铁、有钛→刷锡、有钍→刷铝），绝不覆盖原版矿脉、静态墙、核心/刷怪安全区与已有建筑，并自动更新行星地图区块资源列表；严格隔离太阴星、埃里克尔与地图编辑器。
+- **赛普罗科技树与数据库整合（`GalaxyTechTree`）**：在赛普罗科技树的铜/钛/钍节点下分别挂载铁（→钢铁→钢板→致密钢板）、锡（→锡板/青铜→青铜板）与铝，在硅冶炼厂/气动钻头下挂载冶炼厂、冲压机、高速冲压机、钢钻头及对应配方研究节点，并加入 `Items.serpuloItems` 与赛普罗核心数据库分页（保持原版建筑配方不变、太阴星科技树完整）。
+- **开发者选项新增赛普罗一键解锁（`GalaxyDevTools`）**：在「星系 Mod」开发者设置中新增「一键解锁赛普罗全部区块与科技树」（`unlockAllSerpuloTech()` + `captureAllSerpuloSectors()`），一次性解锁全部赛普罗科技树节点（含挂载至赛普罗的非灵能星系科技与航天节点）及所有预设区块，并占领全部 `272` 个赛普罗区块（保留玩家已有建筑，进入未占领区块时通过 `RulesLoadEvent` / `finalizeDevCapturedSector` 自动清除波次与敌军基地/残留单位，严格不影响埃里克尔与太阴星专属进度）。
+
+### 6. 非灵能星系科技全量迁移至赛普罗科技树
+- **完整迁移至 `Planets.serpulo.techTree`（`GalaxyTechTree.integrateSerpuloNonPsionicTech`）**：将原位于太阴星的所有非灵能星系科技（共 **109** 个节点，含此前漏挂的 `power-heater` 与 `large-power-heater`）按功能自然挂载到赛普罗原版对应分支，并全部加入赛普罗核心数据库分页与 `Items.serpuloItems`（跨星可建造兼容延后至 `GalaxyMod.init()` 生效，确保赛普罗与太阴星的核心数据库分页干净隔离、且仍在双星均可建造）：
+  - **资源（25）**：22 种非灵能物品与 3 种非灵能流体（铁→钢/晶圆/光刻/电池挂载于铜；锡/青铜挂载于钛；铝挂载于钍；燃油/乙烯/塑料/隔热板/生物凝胶挂载于石油；线/钢索/纸/复合织物挂载于孢子荚）。
+  - **采矿、能源与热力（10）**：`steel-drill`、`heavy-steel-drill`、`hand-generator`、`fuel-generator`、`ultimate-solar-panel`、`heavy-steel-battery`，以及 `copper-heat-pipe` → `power-heater` → `large-power-heater`。
+  - **工业与独立配方线（26）**：冶炼/冲压/电池/合金重组、晶圆切片与光刻机、生化工厂与钢索、复合织物、催化炼油/聚合物压缩/电解机/煤液化坩埚/大气收集器/高能燃料调合釜；全部 8 条 `RecipeUnlock` 配方节点保留在赛普罗根节点下的独立「配方线（`recipe-branch-root`）」分支中。
+  - **物流、核心、投影仪与一至二阶航天（17）**：重钢传输/桥、无线配液塔、重钢库/物品共享仓、`heavy-steel-core`（其专属核心机甲 `heavy-steel-mech` 仿照原版阿尔法/贝塔/伽马不再列于科技树，解锁重钢核心时自动解锁并在重钢核心重生时自动变为重钢机甲）、高阶修复/力墙/超速投影仪，以及 T1–T2 航天模块（含 `spacecraft-command-t2`）。
+  - **防御与炮塔（23）**：`steel-wall` → `large-heavy-steel-wall` → `lightning-counter-wall`，以及全部 **20** 座星系炮塔（分别挂载于电弧、兰瑟、涟漪、火焰喷射器分支下；移除 `charge-beam-small` 的初始常驻解锁）。
+  - **非灵能兵种与兵厂（9）**：`magneto-howl`（地面厂下）、`drone-factory` → `taianer-pad`/`taianer-mech`、`prasko-pad`/`prasko-airship`、`laser-drone` → `artillery-airship` → `spreader`。
+- **太阴星科技树精简聚焦（`GalaxyTechTree.buildTaiyinTechTree`）**：仅保留 4 条专属主干（共 **31** 个节点）——灵能工业/能源/防御/三阶航天（`psionic-extractor`、`ultimate-injector`、`psionic-reactor`、`adaptive-armor-wall`、`psionic-shield-wall`、`psionic-wall-upgrader`、`spacecraft-psionic-thruster`、`spacecraft-command-t3`）、灵能资源与编队（`psionic-fluid`、`psionic-module`、`psionic-dagger/fortress/reign`、`striker`、`eradicator`）、月球特有矿产与原位还原（`ilmenite`、`ilmenite-reducer`、`moon-sand`）以及 12 张太阴星战役区块。
+
+### 7. 新增建筑「无向混流管道（`mixed-item-pipe`）」与流苏式物品搬运特效
+- **1×1 无向混合物品管道（`UndirectedMixedItemPipe`）**：暂不加入战役科技树（仅在自定义/沙盒/编辑器模式可用；建造成本：`4` 钢化玻璃、`2` 钢板、`2` 青铜板、`1` 晶圆；`180 HP`、`60/s` 吞吐、`12` 格/秒流速、单格缓存 `10` 项，双星可建并纳入 `GalaxyContentMeta`）。
+  - **无向自动构型与单侧通断**：无需旋转方向，自动切换孤立/封口/直管/弯管/三通/四通 6 种无向形态；点击节点弹出仅含相邻可连方向的方向开关（持久化于存档与蓝图）。
+  - **三档按需最短路路由与防堵机制**：相连管道共享缓存式反向 BFS 路由表，按 **消耗设施（工厂/炮塔/发电/兵厂/投影仪） > 存储与物流（核心/仓库/传送带/桥/路由器） > 销毁设施（焚烧炉/物品销毁器）** 三档优先级自动分配混合材料；仅在存在可达下游时接纳外部输入，杜绝单一满载材料堵死整条混流管道，同时屏蔽入管传送带与同源装卸器回流，并与 `ItemModule` 严格同步保证读档不丢物。
+- **埃里克尔风格分层贴图、零流速无缝连贯与静止来回碰撞物理**：按官方 `mindustry-spriting` 规范重绘 13 张埃里克尔重甲管道风 `32×32` 分层像素贴图（满格 `32×32` 齐平无隔断重甲边框、`16px` 宽暗色玻璃流道与对称斜切钢蓝护板）；渲染升级为共顶点 `Fill.quad` 顶点色插值丝带与属主绑定 `FlowRibbon`（支持满载堵塞实际流速为 `0` 时的逐格无缝冻结排队）；当管道断路或下游全满导致物品滞留静止时，流苏化作短簇丝束在整段管网内来回穿梭，遇封口端壁与彼此迎面/追尾时触发弹性反弹碰撞与微光冲击。
+
+---
+
 ## [V2.1.16] - 2026-12-21
 
 ### 1. DIY 宇宙飞船、火箭发射平台与跨星远程监管重做

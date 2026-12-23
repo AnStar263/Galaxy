@@ -8,10 +8,12 @@ import arc.util.*;
 import galaxy.audio.*;
 import galaxy.content.*;
 import galaxy.graphics.*;
+import galaxy.maps.planet.*;
 import galaxy.spacecraft.entities.*;
 import galaxy.spacecraft.system.*;
 import galaxy.spacecraft.ui.*;
 import galaxy.ui.*;
+import galaxy.world.meta.*;
 import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.content.*;
@@ -26,7 +28,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.17";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.16 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.1.17 for Mindustry v160.8.");
     }
 
     @Override
@@ -52,10 +54,13 @@ public class GalaxyMod extends Mod{
 
         // Start planetary environment & interplanetary logistics systems
         preloadSpacecraftClasses();
+        galaxy.world.blocks.distribution.UndirectedMixedItemPipe.preloadClasses();
+        PlanetaryEnvironment.init();
         PlanetaryGravitySystem.init();
         PlanetaryAtmosphereSystem.init();
         galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator.registerDefaults();
         LunarDayNightSystem.init();
+        OptionalBuildMaterials.init();
         SpacecraftFleetSystem.init();
         SpacecraftSpaceSceneSystem.init();
         SpacecraftTransitEffect.init();
@@ -66,9 +71,20 @@ public class GalaxyMod extends Mod{
         // Register Galaxy item/liquid icons as PUA font emojis for sector landing banners & text
         GalaxyContentEmojis.register();
 
-        // Allow Serpulo, shared, and other planet mod content on Moon (excluding Erekir-exclusive content)
+        // Grant cross-planet build compatibility AFTER Vars.content.init() so Core Database tabs stay clean,
+        // and allow Serpulo, shared, and other planet mod content on Moon (excluding Erekir-exclusive content)
+        GalaxyTechTree.applyCrossPlanetVisibility();
         allowAllPlanetContentOnMoon();
         hideLegacyArchiveFromDatabase();
+
+        // Sync Heavy Steel Core's native core unit unlock for saves that already researched Heavy Steel Core
+        if(GalaxyBlocks.heavySteelCore != null && GalaxyBlocks.heavySteelCore.unlocked()
+            && GalaxyUnits.heavySteelMech != null && !GalaxyUnits.heavySteelMech.unlocked()){
+            GalaxyUnits.heavySteelMech.quietUnlock();
+        }
+
+        // Integrate Iron (Copper-tier), Tin (Titanium-tier), and Aluminum (Thorium-tier) ores into Serpulo
+        SerpuloOreIntegration.install();
 
         // Install enhanced Core Database item recipe viewer (Produced By / Consumed In)
         ItemRecipeInfoDialog.install();

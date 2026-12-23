@@ -47,7 +47,7 @@ public class GalaxyItems{
 
     public static void load(){
         iron = new GalaxyItem("iron", Color.valueOf("fcfcfc")){{
-            hardness = 2;
+            hardness = 1; // Same tier as Copper (Serpulo integration)
             cost = 0.8f;
         }};
 
@@ -64,14 +64,14 @@ public class GalaxyItems{
         }};
 
         aluminum = new GalaxyItem("aluminum", Color.valueOf("e8eef2")){{
-            hardness = 3;
+            hardness = 4; // Same tier as Thorium (Serpulo integration)
             cost = 0.9f;
         }};
 
         // Temporarily removed: aluminumCan & oxygenTank (sprite assets preserved)
 
         tin = new GalaxyItem("tin", Color.valueOf("e0e0e0")){{
-            hardness = 2;
+            hardness = 3; // Same tier as Titanium (Serpulo integration)
             cost = 0.8f;
         }};
 

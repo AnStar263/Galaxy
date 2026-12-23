@@ -13,8 +13,7 @@ import mindustry.type.*;
  * - Earth standard gravity is 1.0g (9.80665 m/s^2) and is the default for all vanilla/unregistered planets
  *   with zero gameplay impact.
  * - Taiyin (Moon) has lunar surface gravity = 1/6 g (~0.1667g, ~1.622 m/s^2).
- * - Gameplay effects are currently pending (no active modifications to units, bullets, or blocks yet);
- *   this system provides the canonical registry, live state tracking, HUD formatting, and extension hooks.
+ * - Gameplay effects include spacecraft orbital mechanics and Lithography Machine efficiency.
  */
 public class PlanetaryGravitySystem{
     /** Earth standard surface gravity relative baseline (1.0g). */
@@ -66,7 +65,7 @@ public class PlanetaryGravitySystem{
         if(Vars.state == null || !Vars.state.isGame() || Vars.state.isEditor()){
             return EARTH_GRAVITY;
         }
-        return getGravity(Vars.state.getPlanet());
+        return getGravity(PlanetaryEnvironment.getActivePlanet());
     }
 
     /** Returns surface gravitational acceleration in m/s^2 for a planet. */
@@ -74,12 +73,9 @@ public class PlanetaryGravitySystem{
         return getGravity(planet) * EARTH_ACCEL_MS2;
     }
 
-    /**
-     * Whether gravity currently applies gameplay modifiers.
-     * Reserved as false while gameplay effects are pending ("影响暂定").
-     */
+    /** Whether gravity currently applies gameplay modifiers (spacecraft & lithography efficiency). */
     public static boolean hasActiveEffect(){
-        return false;
+        return true;
     }
 
     public static void update(){

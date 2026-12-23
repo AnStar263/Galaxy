@@ -18,6 +18,8 @@ import arc.util.*;
 import galaxy.content.*;
 import galaxy.spacecraft.blocks.*;
 import galaxy.spacecraft.system.*;
+import galaxy.world.meta.*;
+import galaxy.world.meta.OptionalBuildMaterials.*;
 import mindustry.ai.*;
 import mindustry.ai.types.*;
 import mindustry.content.*;
@@ -66,6 +68,8 @@ public class GalaxyPlacementFragment extends PlacementFragment{
     private @Nullable Planet selectedPlanet = null;
     private float planetScrollY = 0f;
     private float categoryScrollY = 0f;
+    private boolean optionalMaterialsExpanded = false;
+    private @Nullable Block lastOptionalBlock = null;
 
     private @Nullable Block menuHoverBlock;
     private @Nullable Displayable hover;
@@ -143,6 +147,8 @@ public class GalaxyPlacementFragment extends PlacementFragment{
             planetIndexBuilt = false;
             planetScrollY = 0f;
             categoryScrollY = 0f;
+            optionalMaterialsExpanded = false;
+            lastOptionalBlock = null;
         });
 
         Events.on(ResetEvent.class, event -> {
@@ -151,6 +157,8 @@ public class GalaxyPlacementFragment extends PlacementFragment{
             selectedPlanet = null;
             planetScrollY = 0f;
             categoryScrollY = 0f;
+            optionalMaterialsExpanded = false;
+            lastOptionalBlock = null;
         });
 
         Events.run(Trigger.unitCommandChange, () -> {
@@ -559,6 +567,61 @@ public class GalaxyPlacementFragment extends PlacementFragment{
                                     req.row();
                                 }
                             }).growX().left().margin(3);
+
+                            if(displayBlock != lastOptionalBlock){
+                                lastOptionalBlock = displayBlock;
+                                optionalMaterialsExpanded = false;
+                            }
+
+                            if(displayBlock instanceof OptionalBuildMaterialBlock optBlock && optBlock.optionalMaterials().any()){
+                                topTable.row();
+                                topTable.image().color(Pal.gray).height(1f).growX().padTop(4f).padBottom(4f);
+                                topTable.row();
+                                topTable.button(hdr -> {
+                                    hdr.left().margin(5f, 8f, 5f, 8f);
+                                    Image arrow = hdr.image(optionalMaterialsExpanded ? Icon.upOpen : Icon.downOpen).size(16f).color(Pal.accent).padRight(6f).get();
+                                    arrow.update(() -> arrow.setDrawable(optionalMaterialsExpanded ? Icon.upOpen : Icon.downOpen));
+                                    hdr.add(Core.bundle.get("galaxy.opt.panel.title")).color(Pal.accent).fontScale(1.0f).left();
+                                    hdr.add().growX();
+                                    for(OptionalMaterial mat : optBlock.optionalMaterials()){
+                                        hdr.image(mat.cost.item.uiIcon).size(18f).padRight(4f)
+                                            .visible(() -> OptionalBuildMaterials.isSelected(displayBlock, mat));
+                                    }
+                                    hdr.label(() -> {
+                                        int sel = OptionalBuildMaterials.countSelected(optBlock);
+                                        int total = optBlock.optionalMaterials().size;
+                                        return (sel > 0 ? "[accent]" : "[lightgray]") + sel + "/" + total;
+                                    }).fontScale(0.95f).padLeft(4f);
+                                }, Styles.flatt, () -> {
+                                    optionalMaterialsExpanded = !optionalMaterialsExpanded;
+                                }).growX().height(36f).left();
+                                topTable.row();
+                                topTable.collapser(optList -> {
+                                    optList.background(Styles.black5);
+                                    optList.top().left().margin(6f);
+                                    optList.defaults().growX().left().padBottom(4f);
+                                    for(OptionalMaterial mat : optBlock.optionalMaterials()){
+                                        optList.button(row -> {
+                                            row.left().margin(6f, 8f, 6f, 8f);
+                                            row.image(mat.cost.item.uiIcon).size(22f).padRight(6f);
+                                            Label nameLabel = row.add(mat.displayName()).color(Color.white).fontScale(1.05f).left().get();
+                                            nameLabel.update(() -> nameLabel.setColor(OptionalBuildMaterials.isSelected(displayBlock, mat) ? Pal.accent : Color.white));
+                                            row.add().growX();
+                                            row.label(() -> {
+                                                Building core = player.core();
+                                                int reqAmt = mat.scaledAmount();
+                                                if(core == null || OptionalBuildMaterials.isInfinite(player.team())) return "*/" + reqAmt;
+                                                int have = core.items.get(mat.cost.item);
+                                                String col = have < reqAmt ? "[scarlet]" : "[white]";
+                                                return col + UI.formatAmount(have) + "[white]/" + reqAmt;
+                                            }).fontScale(1.0f).padLeft(6f);
+                                        }, Styles.flatTogglet, () -> {
+                                            OptionalBuildMaterials.toggleSelected(displayBlock, mat);
+                                            displayBlock.lastConfig = displayBlock.nextConfig();
+                                        }).checked(b -> OptionalBuildMaterials.isSelected(displayBlock, mat)).growX().height(42f).left().row();
+                                    }
+                                }, true, () -> optionalMaterialsExpanded).growX().left();
+                            }
 
                             topTable.row();
                             topTable.collapser(b -> {

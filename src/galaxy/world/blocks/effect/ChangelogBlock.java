@@ -42,6 +42,7 @@ public class ChangelogBlock extends Block{
             Color c = GalaxyFx.goldLight;
             ScrollPane pane = dialog.cont.pane(table -> {
                 table.margin(10f, 12f, 10f, 18f).top().left();
+                addEntry(table, c, "v2117", "galaxy-psionic-module", textW, iconSize, dividerW);
                 addEntry(table, c, "v2116", "galaxy-spacecraft-command-t3", textW, iconSize, dividerW);
                 addEntry(table, c, "v2115", "galaxy-magneto-howl", textW, iconSize, dividerW);
                 addEntry(table, c, "v2114", "galaxy-biochemical-plant", textW, iconSize, dividerW);

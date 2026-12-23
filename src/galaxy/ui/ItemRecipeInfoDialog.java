@@ -2,13 +2,15 @@ package galaxy.ui;
 
 import arc.*;
 import arc.graphics.*;
-import arc.scene.*;
+import arc.scene.actions.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
+import galaxy.content.*;
 import galaxy.ui.ItemRecipeDatabase.*;
 import mindustry.*;
+import mindustry.core.UI;
 import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
@@ -17,10 +19,12 @@ import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
 import mindustry.world.*;
+import mindustry.world.meta.*;
 
 /**
  * Enhanced Core Database ContentInfoDialog:
- * When viewing any Item, appends two clean vanilla-styled sections below Purpose & General:
+ * - Injects a "Last Updated" stat under General strictly for all Galaxy Mod Core Database entries.
+ * - When viewing any Item, appends two clean vanilla-styled sections below Purpose & General:
  *   - Produced By (产生于): shows producer factory/ore/drill icons + full recipe rows
  *   - Consumed In (消耗于): shows consumer factory/generator/unit-factory icons + full recipe rows
  * Clicking any factory, item, liquid, or unit icon navigates directly to its database page.
@@ -41,32 +45,118 @@ public class ItemRecipeInfoDialog extends ContentInfoDialog{
 
     @Override
     public void show(UnlockableContent content){
-        super.show(content);
+        cont.clear();
 
-        if(!(content instanceof Item item)) return;
+        Table table = new Table();
+        table.margin(10);
 
-        Table body = findContentTable();
-        if(body == null) return;
-
-        Seq<RecipeEntry> produced = ItemRecipeDatabase.getProducedBy(item);
-        Seq<RecipeEntry> consumed = ItemRecipeDatabase.getConsumedIn(item);
-
-        if(produced.any()){
-            addRecipeSection(body, "@category.galaxy-produced-by", produced, item);
+        // Compute stats every time, then inject Galaxy Mod metadata strictly for Galaxy DB entries
+        Stats stats = content.computeStats();
+        String lastUpdated = GalaxyContentMeta.getLastUpdated(content);
+        if(lastUpdated != null){
+            stats.add(GalaxyContentMeta.lastUpdatedStat, lastUpdated);
         }
-        if(consumed.any()){
-            addRecipeSection(body, "@category.galaxy-consumed-in", consumed, item);
-        }
-    }
+        var statMap = stats.toMap();
 
-    private Table findContentTable(){
-        for(Cell<?> cell : cont.getCells()){
-            Element el = cell.get();
-            if(el instanceof ScrollPane pane && pane.getWidget() instanceof Table t){
-                return t;
+        table.table(title1 -> {
+            title1.image(content.uiIcon).size(Vars.iconXLarge).scaling(Scaling.fit);
+            title1.add("[accent]" + content.localizedName + (Core.settings.getBool("console") ? "\n[gray]" + content.name : "")).padLeft(5);
+        });
+
+        table.row();
+
+        if(Vars.state.isGame() && Vars.state.data.isPatched(content)){
+            table.table(t -> {
+                t.image(Icon.info).color(Pal.lightishGray);
+                t.add("@database.patched").color(Pal.lightishGray).padLeft(4f);
+            }).pad(4f).left();
+
+            table.row();
+        }
+
+        if(content.description != null){
+            var any = statMap.size > 0;
+
+            if(any){
+                table.add("@category.purpose").color(Pal.accent).fillX().padTop(10);
+                table.row();
+            }
+
+            table.add("[lightgray]" + UI.formatIcons(content.displayDescription())).wrap().fillX().padLeft(any ? 10 : 0).width(500f).padTop(any ? 0 : 10).left();
+            table.row();
+
+            if(!stats.useCategories && any){
+                table.add("@category.general").fillX().color(Pal.accent);
+                table.row();
             }
         }
-        return null;
+
+        for(StatCat cat : statMap.keys()){
+            var map = statMap.get(cat);
+
+            if(map.size == 0) continue;
+
+            if(stats.useCategories){
+                table.add(cat.localized()).color(Pal.accent).fillX();
+                table.row();
+            }
+
+            for(Stat stat : map.keys()){
+                table.table(inset -> {
+                    inset.left();
+                    stats.statInfo(inset.add("[lightgray]" + stat.localized() + ":[] ").left().top(), stat);
+                    Seq<StatValue> arr = map.get(stat);
+                    for(StatValue value : arr){
+                        value.display(inset);
+                        inset.add().size(10f);
+                    }
+                }).fillX().padLeft(10);
+                table.row();
+            }
+        }
+
+        if(content.details != null){
+            table.add("[gray]" + (content.unlocked() || !content.hideDetails ? UI.formatIcons(content.details) : Iconc.lock + " " + Core.bundle.get("unlock.incampaign"))).pad(6).padTop(20).width(400f).wrap().fillX();
+            table.row();
+        }
+
+        if(content.credit != null){
+            table.row();
+            table.add(Core.bundle.format("content.createdby", content.credit)).color(Color.gray).padTop(40f).row();
+        }
+
+        if(Core.settings.getBool("console")){
+            table.button("@viewfields", Icon.link, Styles.grayt, () -> {
+                Class<?> contentClass = content.getClass();
+                if(contentClass.isAnonymousClass()) contentClass = contentClass.getSuperclass();
+
+                Core.app.openURI("https://mindustrygame.github.io/wiki/Modding%20Classes/" + contentClass.getSimpleName());
+            }).margin(8f).pad(4f).padTop(16f).size(300f, 50f).row();
+        }
+
+        content.displayExtra(table);
+
+        if(content instanceof Item item){
+            Seq<RecipeEntry> produced = ItemRecipeDatabase.getProducedBy(item);
+            Seq<RecipeEntry> consumed = ItemRecipeDatabase.getConsumedIn(item);
+
+            if(produced.any()){
+                addRecipeSection(table, "@category.galaxy-produced-by", produced, item);
+            }
+            if(consumed.any()){
+                addRecipeSection(table, "@category.galaxy-consumed-in", consumed, item);
+            }
+        }
+
+        ScrollPane pane = new ScrollPane(table);
+        table.marginRight(30f);
+        cont.add(pane);
+
+        if(isShown()){
+            show(Core.scene, Actions.fadeIn(0f));
+        }else{
+            show();
+        }
     }
 
     private void addRecipeSection(Table parent, String headerKey, Seq<RecipeEntry> entries, Item focusItem){

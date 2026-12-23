@@ -114,7 +114,7 @@ public class LunarDayNightSystem{
     public static boolean isMoonActive(){
         if(Vars.state == null || !Vars.state.isGame() || Vars.state.isEditor()) return false;
         if(galaxy.spacecraft.system.SpacecraftSpaceSceneSystem.isInSpaceScene()) return false;
-        return Vars.state.getPlanet() == GalaxyPlanets.moon;
+        return PlanetaryEnvironment.isMoonWorld();
     }
 
     /** Live Water Extractor efficiency multiplier: 1.0f on vanilla planets, temperature-scaled on Moon. */

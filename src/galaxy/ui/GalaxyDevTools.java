@@ -26,10 +26,12 @@ import mindustry.ui.dialogs.*;
 import java.io.*;
 
 /**
- * In-game developer mode settings panel and one-click Galaxy-only unlock / capture utilities.
+ * In-game developer mode settings panel and one-click unlock / capture utilities.
  *
- * <p>All unlock and capture actions are strictly scoped to Galaxy Mod planets and content;
- * vanilla Serpulo / Erekir and third-party planet progress remain untouched.</p>
+ * <p>Galaxy Mod buttons remain strictly scoped to Galaxy Mod planets and content (leaving vanilla
+ * Serpulo / Erekir and third-party planets untouched). A dedicated Serpulo developer action
+ * explicitly unlocks Serpulo's tech tree and captures all Serpulo sectors without touching Erekir
+ * or Taiyin-exclusive progress.</p>
  */
 public final class GalaxyDevTools{
     private static boolean initialized = false;
@@ -55,7 +57,7 @@ public final class GalaxyDevTools{
             applyCampaignSandboxIfInCampaign();
             if(Vars.state == null || !Vars.state.isCampaign()) return;
             Sector sector = Vars.state.getSector();
-            if(sector == null || !isGalaxyPlanet(sector.planet) || !hasDevCapMarker(sector)) return;
+            if(sector == null || !isDevCapturablePlanet(sector.planet) || !hasDevCapMarker(sector)) return;
             Vars.state.rules.waves = false;
             Vars.state.rules.attackMode = false;
             Vars.state.rules.disableWorldProcessors = true;
@@ -165,6 +167,14 @@ public final class GalaxyDevTools{
                         });
                     }).width(320f).height(50f).padTop(6f).row();
 
+                    panel.button(Core.bundle.get("galaxy.settings.dev.unlock-serpulo"), Icon.planet, () -> {
+                        Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.unlock-serpulo.confirm"), () -> {
+                            int techCount = unlockAllSerpuloTech();
+                            int sectorCount = captureAllSerpuloSectors();
+                            Vars.ui.showInfo(Core.bundle.format("galaxy.settings.dev.unlock-serpulo.done", techCount, sectorCount));
+                        });
+                    }).width(320f).height(50f).padTop(6f).row();
+
                     panel.button(Core.bundle.get("galaxy.settings.dev.reset-taiyin"), Icon.trash, () -> {
                         Vars.ui.showConfirm("@confirm", Core.bundle.get("galaxy.settings.dev.reset-taiyin.confirm"), () -> {
                             int count = resetTaiyinProgress();
@@ -197,6 +207,11 @@ public final class GalaxyDevTools{
         if(p == GalaxyPlanets.moon) return true;
         if(p.minfo != null && p.minfo.mod != null && GalaxyMod.MOD_NAME.equals(p.minfo.mod.name)) return true;
         return p.name != null && p.name.startsWith(GalaxyMod.MOD_NAME + "-");
+    }
+
+    /** Returns true for planets eligible for developer sector capture finalization on entry. */
+    private static boolean isDevCapturablePlanet(Planet p){
+        return isGalaxyPlanet(p) || p == Planets.serpulo;
     }
 
     /** Strictly returns true only for unlockable content belonging to Galaxy Mod (excluding Legacy Archive). */
@@ -247,24 +262,89 @@ public final class GalaxyDevTools{
         if(Core.settings != null){
             Core.settings.forceSave();
         }
+        rebuildBlockMenu();
         return unlockedSet.size;
+    }
+
+    /**
+     * Unlocks all nodes on Serpulo's tech tree (including vanilla Serpulo content and Galaxy Mod
+     * nodes mounted on Serpulo's tech tree) as well as all Serpulo sector presets.
+     * Leaves Erekir and Taiyin-exclusive tech nodes untouched.
+     */
+    public static int unlockAllSerpuloTech(){
+        Planet serpulo = Planets.serpulo;
+        if(serpulo == null) return 0;
+
+        ObjectSet<UnlockableContent> unlockedSet = new ObjectSet<>();
+        if(serpulo.techTree != null){
+            serpulo.techTree.each(node -> {
+                if(node == null || node.content == null) return;
+                node.content.unlock();
+                finishNodeRequirements(node);
+                unlockedSet.add(node.content);
+            });
+        }
+
+        if(serpulo.sectors != null){
+            for(Sector s : serpulo.sectors){
+                if(s != null && s.preset != null){
+                    s.preset.unlock();
+                    finishContentNodesOnTree(s.preset, serpulo.techTree);
+                    unlockedSet.add(s.preset);
+                }
+            }
+        }
+
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        rebuildBlockMenu();
+        return unlockedSet.size;
+    }
+
+    private static void finishContentNodesOnTree(UnlockableContent u, TechTree.TechNode root){
+        if(u == null) return;
+        if(u.techNodes != null && u.techNodes.any()){
+            for(TechTree.TechNode node : u.techNodes){
+                if(node != null && (root == null || node == root || node.rootNode == root)){
+                    finishNodeRequirements(node);
+                }
+            }
+        }else if(u.techNode != null && (root == null || u.techNode == root || u.techNode.rootNode == root)){
+            finishNodeRequirements(u.techNode);
+        }
+    }
+
+    private static void rebuildBlockMenu(){
+        if(!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null){
+            Vars.ui.hudfrag.blockfrag.rebuild();
+        }
     }
 
     private static boolean unlockContentAndNode(UnlockableContent u){
         if(u == null || !isGalaxyContent(u)) return false;
         u.unlock();
-        if(u.techNode != null){
-            if(u.techNode.requirements != null && u.techNode.finishedRequirements != null){
-                int len = Math.min(u.techNode.requirements.length, u.techNode.finishedRequirements.length);
-                for(int i = 0; i < len; i++){
-                    if(u.techNode.finishedRequirements[i] != null && u.techNode.requirements[i] != null){
-                        u.techNode.finishedRequirements[i].amount = u.techNode.requirements[i].amount;
-                    }
-                }
+        if(u.techNodes != null && u.techNodes.any()){
+            for(TechTree.TechNode node : u.techNodes){
+                finishNodeRequirements(node);
             }
-            u.techNode.save();
+        }else if(u.techNode != null){
+            finishNodeRequirements(u.techNode);
         }
         return true;
+    }
+
+    private static void finishNodeRequirements(TechTree.TechNode node){
+        if(node == null) return;
+        if(node.requirements != null && node.finishedRequirements != null){
+            int len = Math.min(node.requirements.length, node.finishedRequirements.length);
+            for(int i = 0; i < len; i++){
+                if(node.finishedRequirements[i] != null && node.requirements[i] != null){
+                    node.finishedRequirements[i].amount = node.requirements[i].amount;
+                }
+            }
+        }
+        node.save();
     }
 
     /**
@@ -276,52 +356,99 @@ public final class GalaxyDevTools{
 
         for(Planet p : Vars.content.planets()){
             if(!isGalaxyPlanet(p)) continue;
-
-            SpacecraftFleetSystem.markPlanetLanded(p);
-
-            for(Sector s : p.sectors){
-                if(s == null) continue;
-                if(s.preset != null && isGalaxyContent(s.preset)){
-                    unlockContentAndNode(s.preset);
-                }
-
-                if(s.isBeingPlayed()){
-                    Vars.state.rules.waves = false;
-                    Vars.state.rules.attackMode = false;
-                    Vars.state.rules.disableWorldProcessors = true;
-                    if(Vars.state.rules.waveTeam != null){
-                        Vars.state.rules.waveTeam.data().destroyToDerelict();
-                    }
-                    applyCapturedInfo(s, p);
-                    clearDevCapMarker(s);
-                    if(!Vars.headless && !Vars.net.client() && Vars.control != null && Vars.control.saves != null){
-                        Vars.control.saves.saveSector(s);
-                    }
-                }else if(s.save != null){
-                    // Keep player's existing sector .msav file intact; clear remaining waves/enemy bases on next entry.
-                    applyCapturedInfo(s, p);
-                    setDevCapMarker(s);
-                }else{
-                    applyCapturedInfo(s, p);
-                    s.info.spawnPosition = 0;
-                    s.info.bestCoreType = p.defaultCore != null ? p.defaultCore : Blocks.coreShard;
-                    s.saveInfo();
-                    setDevCapMarker(s);
-
-                    Fi file = resolveSectorFile(s);
-                    if(file != null){
-                        writeCapturedSectorStub(file, s);
-                        registerSectorSaveSlot(s, file);
-                    }
-                }
-                count++;
-            }
+            count += capturePlanetSectors(p, true);
         }
 
         if(Core.settings != null){
             Core.settings.forceSave();
         }
         return count;
+    }
+
+    /**
+     * Marks all sectors on Serpulo as captured without touching Taiyin, Erekir, or third-party planets.
+     * Existing Serpulo saves keep their buildings; uncaptured saves clear waves/enemy bases on next entry.
+     */
+    public static int captureAllSerpuloSectors(){
+        Planet serpulo = Planets.serpulo;
+        if(serpulo == null || serpulo.sectors == null) return 0;
+
+        int count = capturePlanetSectors(serpulo, false);
+        if(Core.settings != null){
+            Core.settings.forceSave();
+        }
+        return count;
+    }
+
+    private static int capturePlanetSectors(Planet p, boolean galaxyOnly){
+        if(p == null || p.sectors == null) return 0;
+        if(galaxyOnly){
+            SpacecraftFleetSystem.markPlanetLanded(p);
+        }
+
+        int count = 0;
+        for(Sector s : p.sectors){
+            if(s == null) continue;
+            if(s.preset != null){
+                if(galaxyOnly){
+                    if(isGalaxyContent(s.preset)){
+                        unlockContentAndNode(s.preset);
+                    }
+                }else{
+                    s.preset.unlock();
+                    finishContentNodesOnTree(s.preset, p.techTree);
+                }
+            }
+
+            if(s.isBeingPlayed()){
+                Vars.state.rules.waves = false;
+                Vars.state.rules.attackMode = false;
+                Vars.state.rules.disableWorldProcessors = true;
+                clearWaveTeamEnemies();
+                applyCapturedInfo(s, p, true);
+                clearDevCapMarker(s);
+                if(!Vars.headless && !Vars.net.client() && Vars.control != null && Vars.control.saves != null){
+                    Vars.control.saves.saveSector(s);
+                }
+            }else if(s.save != null){
+                // Keep player's existing sector .msav file intact; clear remaining waves/enemy bases on next entry if not already captured.
+                boolean alreadyPeacefulBase = s.isCaptured() && s.hasBase();
+                applyCapturedInfo(s, p, true);
+                if(!alreadyPeacefulBase){
+                    setDevCapMarker(s);
+                }
+            }else{
+                applyCapturedInfo(s, p, false);
+                s.info.spawnPosition = 0;
+                s.info.bestCoreType = p.defaultCore != null ? p.defaultCore : Blocks.coreShard;
+                s.saveInfo();
+                setDevCapMarker(s);
+
+                Fi file = resolveSectorFile(s);
+                if(file != null){
+                    writeCapturedSectorStub(file, s);
+                    registerSectorSaveSlot(s, file);
+                }
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private static void clearWaveTeamEnemies(){
+        if(Vars.state == null || Vars.state.rules == null || Vars.state.rules.waveTeam == null) return;
+        Team waveTeam = Vars.state.rules.waveTeam;
+        Teams.TeamData data = waveTeam.data();
+        if(data != null){
+            data.destroyToDerelict();
+        }
+        if(Groups.unit != null){
+            Seq<Unit> toRemove = new Seq<>();
+            Groups.unit.each(u -> u != null && u.team == waveTeam, toRemove::add);
+            for(Unit u : toRemove){
+                u.remove();
+            }
+        }
     }
 
     /** Resets all sector saves and capture progress on Taiyin (Moon) without touching Serpulo or Erekir. */
@@ -388,7 +515,7 @@ public final class GalaxyDevTools{
         return resetSet.size;
     }
 
-    private static void applyCapturedInfo(Sector s, Planet p){
+    private static void applyCapturedInfo(Sector s, Planet p, boolean saveNow){
         if(s.info == null) s.info = new SectorInfo();
         s.info.wasCaptured = true;
         s.info.hasCore = true;
@@ -398,21 +525,21 @@ public final class GalaxyDevTools{
         if(s.info.bestCoreType == null){
             s.info.bestCoreType = p.defaultCore != null ? p.defaultCore : Blocks.coreShard;
         }
-        s.saveInfo();
+        if(saveNow){
+            s.saveInfo();
+        }
     }
 
     private static void finalizeDevCapturedSector(Sector sector){
-        if(sector == null || !isGalaxyPlanet(sector.planet) || !hasDevCapMarker(sector)) return;
+        if(sector == null || !isDevCapturablePlanet(sector.planet) || !hasDevCapMarker(sector)) return;
         if(Vars.state == null || Vars.state.rules == null) return;
 
         Vars.state.rules.waves = false;
         Vars.state.rules.attackMode = false;
         Vars.state.rules.disableWorldProcessors = true;
-        if(Vars.state.rules.waveTeam != null){
-            Vars.state.rules.waveTeam.data().destroyToDerelict();
-        }
+        clearWaveTeamEnemies();
 
-        applyCapturedInfo(sector, sector.planet);
+        applyCapturedInfo(sector, sector.planet, true);
         clearDevCapMarker(sector);
         if(Core.settings != null){
             Core.settings.forceSave();

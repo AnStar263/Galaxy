@@ -14,8 +14,7 @@ import mindustry.type.*;
  *   vanilla/unregistered planets with zero gameplay impact.
  * - Taiyin (Moon) uses real lunar exosphere measurements (NASA Moon Fact Sheet / Apollo 17 LACE):
  *   surface pressure ~3e-15 atm (~3e-10 Pa, ultra-high vacuum).
- * - Gameplay effects are currently pending (no active modifications to units, bullets, or blocks yet);
- *   this system provides the canonical registry, live state tracking, HUD formatting, and extension hooks.
+ * - Gameplay effects include spacecraft orbital/reentry physics, atmospheric concentrators, and Lithography Machine efficiency.
  */
 public class PlanetaryAtmosphereSystem{
     /** Earth standard sea-level atmospheric pressure (1.0 atm). */
@@ -75,15 +74,12 @@ public class PlanetaryAtmosphereSystem{
         if(Vars.state == null || !Vars.state.isGame() || Vars.state.isEditor()){
             return EARTH_PRESSURE_ATM;
         }
-        return getPressureAtm(Vars.state.getPlanet());
+        return getPressureAtm(PlanetaryEnvironment.getActivePlanet());
     }
 
-    /**
-     * Whether atmospheric pressure currently applies gameplay modifiers.
-     * Reserved as false while gameplay effects are pending ("影响暂定").
-     */
+    /** Whether atmospheric pressure currently applies gameplay modifiers (spacecraft, concentrators & lithography efficiency). */
     public static boolean hasActiveEffect(){
-        return false;
+        return true;
     }
 
     public static void update(){

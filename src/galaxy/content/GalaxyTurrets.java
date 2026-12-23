@@ -45,7 +45,6 @@ public class GalaxyTurrets{
                 Items.copper, 45,
                 GalaxyItems.wafer, 30
             ));
-            alwaysUnlocked = true;
             targetAir = false;
             targetGround = true;
             health = 350;
