@@ -82,8 +82,8 @@ public class GalaxyTechTree{
     /**
      * Builds Taiyin (Moon)'s cleanly categorized 7-trunk technology tree (mirroring Serpulo's layout):
      *   Upper Half (Hardware &amp; Recipes — 4 trunks):
-     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Psionic Wall Upgrader / Harmonic)
-     *     2. Industry &amp; Power Branch (Ilmenite Reducer -> Regolith Smelter / Psionic Extractor -> Injector -> Reactor / Harvester)
+     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Upgrader / Standing-Wave Node / Harmonic -> Resonance Breaker)
+     *     2. Industry &amp; Power Branch (Ilmenite Reducer -> Regolith Smelter -> Ambient Thermal Generator / Psionic Extractor -> Injector -> Reactor / Harvester)
      *     3. Interstellar Spacecraft Branch (Psionic Thruster -> T3 Warp Command Core)
      *     4. Recipe Research Branch (Standalone Taiyin multi-recipe unlocks -> Resonant Crystal Synthesis)
      *   Lower Half (Forces, Campaign &amp; Resources — 3 trunks):
@@ -108,10 +108,19 @@ public class GalaxyTechTree{
                     ), () -> {});
                 });
 
+                node(GalaxyBlocks.standingWaveNode, Seq.with(
+                    new Objectives.Produce(GalaxyItems.resonantCrystal)
+                ), () -> {});
+
                 node(GalaxyTurrets.harmonic, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
                     new Objectives.Produce(GalaxyItems.resonantCrystal)
-                ), () -> {});
+                ), () -> {
+                    node(GalaxyTurrets.resonanceBreaker, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
+                        new Objectives.Produce(GalaxyItems.psionicModule)
+                    ), () -> {});
+                });
             });
 
             // ================================================================
@@ -124,7 +133,11 @@ public class GalaxyTechTree{
                     new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
                     new Objectives.Produce(GalaxyItems.moonSand),
                     new Objectives.Research(GalaxyBlocks.powerHeater)
-                ), () -> {});
+                ), () -> {
+                    node(GalaxyBlocks.ambientThermalGenerator, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.ilmeniteFoundryYard)
+                    ), () -> {});
+                });
 
                 node(GalaxyBlocks.psionicExtractor, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower)

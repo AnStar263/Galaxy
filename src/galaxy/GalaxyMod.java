@@ -59,6 +59,7 @@ public class GalaxyMod extends Mod{
         PlanetaryGravitySystem.init();
         PlanetaryAtmosphereSystem.init();
         galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator.registerDefaults();
+        PsionicOzoneSystem.init();
         LunarDayNightSystem.init();
         OptionalBuildMaterials.init();
         SpacecraftFleetSystem.init();

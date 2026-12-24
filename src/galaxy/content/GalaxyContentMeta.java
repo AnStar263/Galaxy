@@ -67,14 +67,15 @@ public final class GalaxyContentMeta{
         // Liquids (4)
         put("liquid.galaxy-ethylene", V2_1_13);
         put("liquid.galaxy-fuel", V2_1_13);
-        put("liquid.galaxy-psionic-fluid", V2_1_17);
+        put("liquid.galaxy-psionic-fluid", V2_1_17_DEC24);
         put("liquid.galaxy-thermite-fuel", V2_1_17);
 
-        // Blocks / Turrets / Environment / Spacecraft / Dev (115)
+        // Blocks / Turrets / Environment / Spacecraft / Dev (118)
         put("block.galaxy-adaptive-armor-wall", V2_1_17);
         put("block.galaxy-advanced-force-projector", V2_1_10);
         put("block.galaxy-advanced-mend-projector", V2_1_10);
         put("block.galaxy-alloy-recombiner", V2_1_10);
+        put("block.galaxy-ambient-thermal-generator", V2_1_17_DEC24);
         put("block.galaxy-arc-impact", V2_0);
         put("block.galaxy-arc-mk1", V2_1_10);
         put("block.galaxy-arc-mk2", V2_1_10);
@@ -116,7 +117,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-lightning-counter-wall", V2_0);
         put("block.galaxy-liquid-distribution-tower", V2_1_13);
         put("block.galaxy-lithography-machine", V2_1_17_DEC24);
-        put("block.galaxy-lunar-atmospheric-concentrator", V2_1_17);
+        put("block.galaxy-lunar-atmospheric-concentrator", V2_1_17_DEC24);
         put("block.galaxy-lunar-basalt", V2_1_4);
         put("block.galaxy-lunar-basalt-wall", V2_1_0);
         put("block.galaxy-lunar-boulder", V2_1_16);
@@ -153,7 +154,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-crystal-boulder", V2_1_16);
         put("block.galaxy-psionic-crystal-harvester", V2_1_17_DEC24);
         put("block.galaxy-psionic-crystal-tree", V2_1_17_DEC24);
-        put("block.galaxy-psionic-extractor", V2_1_17);
+        put("block.galaxy-psionic-extractor", V2_1_17_DEC24);
         put("block.galaxy-psionic-pool", V2_1_17);
         put("block.galaxy-psionic-reactor", V2_1_17);
         put("block.galaxy-psionic-shield-wall", V2_1_17);
@@ -162,6 +163,8 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
         put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
         put("block.galaxy-harmonic", V2_1_17_DEC24);
+        put("block.galaxy-resonance-breaker", V2_1_17_DEC24);
+        put("block.galaxy-standing-wave-node", V2_1_17_DEC24);
         put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);

@@ -1,12 +1,19 @@
 package galaxy.content;
 
+import arc.*;
 import arc.graphics.*;
 import galaxy.graphics.*;
+import galaxy.world.systems.*;
 import mindustry.content.*;
+import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
+import mindustry.world.*;
+import mindustry.world.meta.*;
 
 public class GalaxyLiquids{
+    public static final Stat psionicOzoneReactiveStat = new Stat("galaxy-ozone-reactive", StatCat.general);
+
     public static Liquid
         fuel,
         thermiteFuel,
@@ -56,12 +63,42 @@ public class GalaxyLiquids{
             coolant = false;
         }};
 
-        psionicFluid = new GalaxyLiquid("psionic-fluid", Color.valueOf("b1eaff")){{
-            temperature = 0f;
-            viscosity = 0.7f;
-            heatCapacity = 1f;
-            effect = StatusEffects.freezing;
-            lightColor = Color.valueOf("b1eaff").a(0.4f);
-        }};
+        psionicFluid = new GalaxyLiquid("psionic-fluid", Color.valueOf("b1eaff")){
+            {
+                temperature = 0f;
+                viscosity = 0.7f;
+                heatCapacity = 0f;
+                flammability = 0f;
+                explosiveness = 0f;
+                coolant = false;
+                effect = StatusEffects.freezing;
+                lightColor = Color.valueOf("b1eaff").a(0.4f);
+            }
+
+            @Override
+            public boolean canExtinguish(){
+                return false;
+            }
+
+            @Override
+            public void update(Puddle puddle){
+                PsionicOzoneSystem.updatePsionicPuddle(puddle);
+            }
+
+            @Override
+            public float react(Liquid other, float amount, Tile tile, float x, float y){
+                if(other == Liquids.ozone){
+                    PsionicOzoneSystem.reactWithOzone(tile, x, y, amount);
+                    return -amount;
+                }
+                return super.react(other, amount, tile, x, y);
+            }
+
+            @Override
+            public void setStats(){
+                super.setStats();
+                stats.add(psionicOzoneReactiveStat, Core.bundle.get("galaxy.psionic-fluid.stat.ozone"));
+            }
+        };
     }
 }

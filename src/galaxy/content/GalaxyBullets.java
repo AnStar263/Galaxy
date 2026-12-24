@@ -49,7 +49,9 @@ public class GalaxyBullets{
         cinderSlagPatch,
         cinderSlag,
         harmonicCrystal,
-        harmonicModule;
+        harmonicModule,
+        resonanceBreakerCrystal,
+        resonanceBreakerModule;
 
     // Wall bullets
     public static BulletType
@@ -1271,6 +1273,56 @@ public class GalaxyBullets{
             chainSoundVolume = 0.78f;
             shootEffect = GalaxyFx.harmonicShoot;
             hitEffect = despawnEffect = GalaxyFx.harmonicHit;
+        }};
+
+        // ============================================================
+        // 裂谐穿盾炮 (resonance-breaker) — 3x3 穿盾撕裂 + 强迫共振引爆射线
+        // ============================================================
+        resonanceBreakerCrystal = new ResonanceBreakerBulletType(){{
+            length = 348f;
+            damage = 280f;
+            pierceCap = 4;
+            pierceDamageFactor = 0.25f;
+            ammoMultiplier = 3f;
+            buildingDamageMultiplier = 0.85f;
+            unitShieldBonusDamage = 380f;
+            barrierShieldMultiplier = 2.5f;
+            dissonanceDetonateDamage = 190f;
+            resonanceRadius = 76f;
+            resonanceChainDamage = 175f;
+            resonanceSplashDamage = 48f;
+            splashDissonanceDuration = 120f;
+            refreshDissonanceDuration = 210f;
+            beamColor = Color.valueOf("bf92f9");
+            hitColor = Color.valueOf("bf92f9");
+            trailColor = Color.valueOf("7ed4ff");
+            fractureColor = Color.valueOf("7ed4ff");
+            resonanceSecondaryColor = Color.valueOf("ffe866");
+            chargeEffect = GalaxyFx.resonanceBreakerCharge;
+        }};
+
+        resonanceBreakerModule = new ResonanceBreakerBulletType(){{
+            length = 360f;
+            damage = 380f;
+            pierceCap = 6;
+            pierceDamageFactor = 0.18f;
+            ammoMultiplier = 4f;
+            reloadMultiplier = 1.10f;
+            buildingDamageMultiplier = 1.0f;
+            unitShieldBonusDamage = 560f;
+            barrierShieldMultiplier = 3.2f;
+            dissonanceDetonateDamage = 280f;
+            resonanceRadius = 92f;
+            resonanceChainDamage = 260f;
+            resonanceSplashDamage = 70f;
+            splashDissonanceDuration = 150f;
+            refreshDissonanceDuration = 240f;
+            beamColor = Color.valueOf("7ed4ff");
+            hitColor = Color.valueOf("7ed4ff");
+            trailColor = Color.valueOf("e5f7ff");
+            fractureColor = Color.valueOf("d1efff");
+            resonanceSecondaryColor = Color.valueOf("ffe866");
+            chargeEffect = GalaxyFx.resonanceBreakerCharge;
         }};
 
         // ============================================================

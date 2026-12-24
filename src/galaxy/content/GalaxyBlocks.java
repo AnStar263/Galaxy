@@ -86,6 +86,7 @@ public class GalaxyBlocks{
         handGenerator,
         fuelGenerator,
         ultimateSolarPanel,
+        ambientThermalGenerator,
         psionicReactor,
         heavySteelBattery;
 
@@ -123,7 +124,8 @@ public class GalaxyBlocks{
         adaptiveArmorWall,
         largeHeavySteelWall,
         lightningCounterWall,
-        psionicShieldWall;
+        psionicShieldWall,
+        standingWaveNode;
 
     // Effect, Storage, Cores & Special
     public static Block
@@ -347,7 +349,7 @@ public class GalaxyBlocks{
             consumeLiquid(Liquids.water, 0.3333333f).boost();
         }};
 
-        psionicExtractor = new SolidPump("psionic-extractor"){{
+        psionicExtractor = new PsionicExtractor("psionic-extractor"){{
             requirements(Category.production, with(
                 GalaxyItems.denseSteelPlate, 36,
                 GalaxyItems.steel, 54,
@@ -501,6 +503,28 @@ public class GalaxyBlocks{
             size = 4;
             powerProduction = 18f;
             consumePowerBuffered(40000f);
+        }};
+
+        ambientThermalGenerator = new AmbientThermalGenerator("ambient-thermal-generator"){{
+            requirements(Category.power, with(
+                GalaxyItems.steelPlate, 50,
+                Items.titanium, 45,
+                GalaxyItems.aluminum, 40,
+                Items.metaglass, 40,
+                Items.silicon, 45
+            ));
+            size = 3;
+            health = 780;
+            powerProduction = 16f; // 960/s peak lunar-night ΔT output
+            chargeThresholdC = 25f;
+            chargeFullRefTempC = 105f;
+            fullChargeSeconds = 72f;
+            dischargeThresholdC = 0f;
+            coldRampSpanC = 35f;
+            fullOutputDeltaTC = 240f;
+            fullDischargeSeconds = 260f;
+            ambientSound = Sounds.loopElectricHum;
+            ambientSoundVolume = 0.045f;
         }};
 
         psionicReactor = new ImpactReactor("psionic-reactor"){{
@@ -1628,6 +1652,35 @@ public class GalaxyBlocks{
             ));
             health = 4000;
             size = 3;
+        }};
+
+        standingWaveNode = new StandingWaveNode("standing-wave-node"){{
+            requirements(Category.defense, with(
+                GalaxyItems.denseSteelPlate, 24,
+                GalaxyItems.resonantCrystal, 20,
+                GalaxyItems.microchip, 12,
+                Items.metaglass, 24
+            ));
+            health = 1650;
+            size = 2;
+            minSpanTiles = 3;
+            maxSpanTiles = 11;
+            optimalMinSpan = 6;
+            optimalMaxSpan = 8;
+            optimalEfficiency = 1.25f;
+            shieldHealth = 1400f;
+            shieldRegen = 2.0f;
+            cooldownTime = 420f;
+            psionicShieldBoost = 0.40f;
+            psionicRegenBoost = 0.50f;
+            psionicFluidUse = 0.05f;
+            contactDamagePerSec = 52f;
+            contactRepelImpulse = 1.65f;
+            contactShieldDrainPerSec = 36f;
+            dissonanceDuration = 270f;
+            consumePower(2.0f);
+            ambientSound = Sounds.loopShield;
+            ambientSoundVolume = 0.04f;
         }};
 
         // ============================================================

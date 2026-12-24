@@ -5,6 +5,7 @@ import arc.struct.*;
 import arc.util.*;
 import galaxy.content.*;
 import mindustry.*;
+import mindustry.content.*;
 import mindustry.game.EventType.*;
 import mindustry.type.*;
 
@@ -29,6 +30,8 @@ public class PlanetaryAtmosphereSystem{
 
     /** Registry mapping planets to surface atmospheric pressure in atm (Earth = 1.0). */
     private static final ObjectMap<Planet, Double> planetPressures = new ObjectMap<>();
+    /** Optional explicit overrides for whether a planet's natural atmosphere contains ozone. */
+    private static final ObjectMap<Planet, Boolean> planetOzoneOverrides = new ObjectMap<>();
     private static boolean registered = false;
 
     /** Live surface atmospheric pressure (in atm) for the currently active world. */
@@ -75,6 +78,38 @@ public class PlanetaryAtmosphereSystem{
             return EARTH_PRESSURE_ATM;
         }
         return getPressureAtm(PlanetaryEnvironment.getActivePlanet());
+    }
+
+    /** Explicitly overrides whether a planet's natural atmosphere contains ozone. */
+    public static void setPlanetHasOzone(@Nullable Planet planet, boolean hasOzone){
+        if(planet == null) return;
+        planetOzoneOverrides.put(planet, hasOzone);
+    }
+
+    /**
+     * Returns true if the given planet's natural atmosphere contains ozone.
+     * Defaults to inspecting {@link galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator}'s
+     * planetary gas composition (Serpulo: true; Erekir &amp; Taiyin/vacuum: false).
+     */
+    public static boolean hasOzoneAtmosphere(@Nullable Planet planet){
+        if(planet == null) return false;
+        Boolean override = planetOzoneOverrides.get(planet);
+        if(override != null) return override;
+        LiquidStack[] gases = galaxy.world.blocks.production.PlanetaryAtmosphericConcentrator.getOutputsForPlanet(planet);
+        if(gases == null) return false;
+        for(LiquidStack stack : gases){
+            if(stack != null && stack.liquid == Liquids.ozone && stack.amount > 0f){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True only during active non-editor gameplay on a planet whose atmosphere contains ozone (never in space). */
+    public static boolean isCurrentPlanetOzone(){
+        if(Vars.state == null || !Vars.state.isGame() || Vars.state.isEditor()) return false;
+        if(galaxy.spacecraft.system.SpacecraftSpaceSceneSystem.isInSpaceScene()) return false;
+        return hasOzoneAtmosphere(PlanetaryEnvironment.getActivePlanet());
     }
 
     /** Whether atmospheric pressure currently applies gameplay modifiers (spacecraft, concentrators & lithography efficiency). */
