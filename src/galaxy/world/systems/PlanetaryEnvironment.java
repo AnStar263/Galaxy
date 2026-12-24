@@ -73,7 +73,6 @@ public final class PlanetaryEnvironment{
             || b == GalaxyBlocks.mareBasalt
             || b == GalaxyBlocks.lunarRegolith
             || b == GalaxyBlocks.psionicStone
-            || b == GalaxyBlocks.psionicVent
             || b == GalaxyBlocks.moonStoneWall
             || b == GalaxyBlocks.lunarBasaltWall
             || b == GalaxyBlocks.mareBasaltWall

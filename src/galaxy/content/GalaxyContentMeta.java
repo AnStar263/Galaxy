@@ -36,7 +36,7 @@ public final class GalaxyContentMeta{
     private static final ObjectMap<String, String> LAST_UPDATED = new ObjectMap<>();
 
     static{
-        // Items (25)
+        // Items (26)
         put("item.galaxy-aluminum", V2_1_17);
         put("item.galaxy-bio-gel", V2_1_17);
         put("item.galaxy-bronze", V2_0);
@@ -70,7 +70,7 @@ public final class GalaxyContentMeta{
         put("liquid.galaxy-psionic-fluid", V2_1_17);
         put("liquid.galaxy-thermite-fuel", V2_1_17);
 
-        // Blocks / Turrets / Environment / Spacecraft / Dev (114)
+        // Blocks / Turrets / Environment / Spacecraft / Dev (115)
         put("block.galaxy-adaptive-armor-wall", V2_1_17);
         put("block.galaxy-advanced-force-projector", V2_1_10);
         put("block.galaxy-advanced-mend-projector", V2_1_10);
@@ -101,7 +101,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-dev-wall", V2_1_10);
         put("block.galaxy-drone-factory", V2_1_10);
         put("block.galaxy-energetic-fuel-blender", V2_1_14);
-        put("block.galaxy-fuel-generator", V2_1_10);
+        put("block.galaxy-fuel-generator", V2_1_17_DEC24);
         put("block.galaxy-hand-generator", V2_0);
         put("block.galaxy-heavy-steel-battery", V2_1_10);
         put("block.galaxy-heavy-steel-bridge", V2_1_10);
@@ -129,7 +129,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-mare-basalt", V2_1_16);
         put("block.galaxy-mare-basalt-boulder", V2_1_16);
         put("block.galaxy-mare-basalt-wall", V2_1_16);
-        put("block.galaxy-mixed-item-pipe", V2_1_17_TODAY);
+        put("block.galaxy-mixed-item-pipe", V2_1_17_DEC24);
         put("block.galaxy-moon-boulder", V2_1_0);
         put("block.galaxy-moon-crater", V2_1_4);
         put("block.galaxy-moon-sand-floor", V2_1_16);
@@ -158,7 +158,6 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-reactor", V2_1_17);
         put("block.galaxy-psionic-shield-wall", V2_1_17);
         put("block.galaxy-psionic-stone", V2_1_16);
-        put("block.galaxy-psionic-vent", V2_1_17);
         put("block.galaxy-psionic-wall", V2_1_16);
         put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
         put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
@@ -221,7 +220,7 @@ public final class GalaxyContentMeta{
         put("sector.galaxy-tin-crater-basin", V2_1_17);
         put("sector.galaxy-titanium-gorge", V2_1_17);
         put("sector.galaxy-shattered-watchtower", V2_1_17_DEC23);
-        put("sector.galaxy-psionic-abyss", V2_1_17_DEC23);
+        put("sector.galaxy-psionic-abyss", V2_1_17_DEC24);
         put("sector.galaxy-thorium-caldera", V2_1_17_DEC23);
         put("sector.galaxy-ringwall-bastion", V2_1_17_DEC23);
         put("sector.galaxy-taiyin-apex-citadel", V2_1_17_DEC23);

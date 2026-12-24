@@ -25,7 +25,7 @@ import mindustry.mod.*;
 
 public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
-    private static final String MAP_PREVIEW_REV = "2.1.17-moon2";
+    private static final String MAP_PREVIEW_REV = "2.1.17-moon5";
 
     public GalaxyMod(){
         Log.info("Loaded GalaxyMod V2.1.17 for Mindustry v160.8.");

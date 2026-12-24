@@ -62,7 +62,7 @@ public class GalaxyTechTree{
             GalaxyBlocks.mareBasaltWall, GalaxyBlocks.lunarRegolithWall, GalaxyBlocks.lunarIceWall,
             GalaxyBlocks.psionicWall, GalaxyBlocks.moonBoulder, GalaxyBlocks.mareBasaltBoulder,
             GalaxyBlocks.lunarBoulder, GalaxyBlocks.lunarIceBoulder, GalaxyBlocks.psionicCrystalBoulder,
-            GalaxyBlocks.psionicCrystalTree, GalaxyBlocks.psionicVent,
+            GalaxyBlocks.psionicCrystalTree,
             GalaxyBlocks.oreIron, GalaxyBlocks.oreAluminum,
             GalaxyBlocks.oreTin, GalaxyBlocks.oreIlmenite
         };
@@ -120,7 +120,8 @@ public class GalaxyTechTree{
             ), () -> {
                 node(GalaxyBlocks.regolithSmelter, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
-                    new Objectives.Produce(GalaxyItems.moonSand)
+                    new Objectives.Produce(GalaxyItems.moonSand),
+                    new Objectives.Research(GalaxyBlocks.powerHeater)
                 ), () -> {});
 
                 node(GalaxyBlocks.psionicExtractor, Seq.with(
@@ -1043,7 +1044,7 @@ public class GalaxyTechTree{
             GalaxyBlocks.mareBasaltWall, GalaxyBlocks.lunarRegolithWall, GalaxyBlocks.lunarIceWall,
             GalaxyBlocks.psionicWall, GalaxyBlocks.moonBoulder, GalaxyBlocks.mareBasaltBoulder,
             GalaxyBlocks.lunarBoulder, GalaxyBlocks.lunarIceBoulder, GalaxyBlocks.psionicCrystalBoulder,
-            GalaxyBlocks.psionicCrystalTree, GalaxyBlocks.psionicVent,
+            GalaxyBlocks.psionicCrystalTree,
             GalaxyBlocks.oreIlmenite
         };
         for(UnlockableContent c : lunarEnvBlocks){

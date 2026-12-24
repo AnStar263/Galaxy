@@ -61,7 +61,6 @@ public class GalaxyBlocks{
         lunarIceBoulder,
         psionicCrystalBoulder,
         psionicCrystalTree,
-        psionicVent,
         oreIron,
         oreAluminum,
         oreTin,
@@ -287,13 +286,6 @@ public class GalaxyBlocks{
             mapColor = Color.valueOf("ba93e6");
         }};
 
-        psionicVent = new SteamVent("psionic-vent"){{
-            parent = blendGroup = psionicStone;
-            variants = 2;
-            attributes.set(Attribute.steam, 1f);
-            mapColor = Color.valueOf("4f4666");
-        }};
-
         oreIron = new OreBlock("ore-iron", GalaxyItems.iron){{
             variants = 1;
             oreDefault = true;
@@ -469,7 +461,7 @@ public class GalaxyBlocks{
             size = 2;
         }};
 
-        fuelGenerator = new ConsumeGenerator("fuel-generator"){{
+        fuelGenerator = new MultiFuelGenerator("fuel-generator"){{
             requirements(Category.power, with(
                 GalaxyItems.denseSteelPlate, 70,
                 Items.metaglass, 65,
@@ -480,9 +472,21 @@ public class GalaxyBlocks{
             size = 2;
             health = 320;
             hasLiquids = true;
-            powerProduction = 15f;
-            consumeLiquid(GalaxyLiquids.fuel, 0.16f);
-            drawer = new DrawMulti(new DrawDefault(), new DrawLiquidRegion(GalaxyLiquids.fuel));
+            liquidCapacity = 30f;
+            powerProduction = 30f; // 1,800/s base (Refined Fuel = 100%)
+            ambientSound = Sounds.loopSmelter;
+            ambientSoundVolume = 0.05f;
+            generateEffectRange = 4.5f;
+            fuelSparkChance = 0.015f;
+
+            // Petrochemical fuels scaled strictly by flammability / 2.0 (12/s unified consumption)
+            addFuel(Liquids.oil,               0.60f, Color.valueOf("c87a3b"), Color.valueOf("d48c46"), 0.38f, true,  false);
+            addFuel(GalaxyLiquids.ethylene,    0.70f, Color.valueOf("a6e870"), Color.valueOf("c5f598"), 0.45f, false, false);
+            addFuel(GalaxyLiquids.fuel,        1.00f, Color.valueOf("ffaa3b"), Color.valueOf("ffd280"), 0.52f, false, false);
+            addFuel(GalaxyLiquids.thermiteFuel,1.60f, Color.valueOf("ff8442"), Color.valueOf("ffaa55"), 0.65f, false, true);
+            consumeMultiFuel(12f / 60f);
+
+            drawer = new DrawMulti(new DrawDefault(), new DrawLiquidRegion());
         }};
 
         ultimateSolarPanel = new SolarBatteryPanel("ultimate-solar-panel"){{
@@ -1968,14 +1972,15 @@ public class GalaxyBlocks{
         };
 
         // ============================================================
-        // Lunar ISRU Processing — Molten Regolith Electrolytic Smelter (3x3)
-        // Extracts Silicon directly from Moon Sand via high-power Molten Regolith
-        // Electrolysis (MRE) without any Coal or Slag byproduct (preventing Slag
-        // separation into Copper/Lead on Taiyin). Lower throughput & higher power
+        // Lunar ISRU Processing — Molten Regolith Electrolytic Smelter (3x3 HeatCrafter)
+        // Extracts Silicon directly from Moon Sand via Molten Regolith Electrolysis (MRE)
+        // requiring both 12 Heat (up to 200% overheat via Copper Heat Pipes / Power Heaters)
+        // and high electrical power, with zero Coal or Slag byproduct (preventing Slag
+        // separation into Copper/Lead on Taiyin). Lower throughput & higher energy cost
         // than imported-Coal Silicon Crucibles to reward interplanetary logistics
         // while preventing coal-less lunar bases from soft-locking.
         // ============================================================
-        regolithSmelter = new GenericCrafter("regolith-smelter"){{
+        regolithSmelter = new HeatCrafter("regolith-smelter"){{
             requirements(Category.crafting, with(
                 GalaxyItems.steelPlate, 45,
                 Items.titanium, 40,
@@ -1990,6 +1995,9 @@ public class GalaxyBlocks{
             hasPower = true;
             hasItems = true;
             hasLiquids = false;
+            heatRequirement = 12f;
+            overheatScale = 0.5f;
+            maxEfficiency = 2f;
             outputItem = new ItemStack(Items.silicon, 2);
             craftEffect = Fx.smeltsmoke;
             updateEffect = Fx.fireSmoke;
@@ -2011,7 +2019,13 @@ public class GalaxyBlocks{
                     alpha = 0.85f;
                     glowScale = 6f;
                     glowIntensity = 0.50f;
-                }}
+                }},
+                new DrawHeatRegion("-heat"){{
+                    color = Color.valueOf("ff6e30");
+                    pulse = 0.25f;
+                    pulseScl = 10f;
+                }},
+                new DrawHeatInput("-heat-input")
             );
         }};
 
