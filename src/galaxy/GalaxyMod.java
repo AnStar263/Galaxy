@@ -109,8 +109,6 @@ public class GalaxyMod extends Mod{
         // Eagerly link core spacecraft classes on mod load to prevent lazy ClassLoader misses
         // if files on disk are replaced later while the client is running.
         Class<?>[] preload = {
-            galaxy.spacecraft.model.SpacecraftShuttleRoute.class,
-            galaxy.spacecraft.model.PadStationRecord.class,
             galaxy.spacecraft.physics.SpacecraftAssembler.class,
             galaxy.spacecraft.physics.OrbitalMechanics.class,
             galaxy.spacecraft.blocks.SpacecraftLaunchPadBlock.class,

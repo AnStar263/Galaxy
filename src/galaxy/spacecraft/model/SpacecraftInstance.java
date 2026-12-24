@@ -50,16 +50,7 @@ public class SpacecraftInstance{
     public float engineThrottle = 1.0f;
     /** True if the player's physical mech is riding aboard this spacecraft. */
     public boolean carriesPlayer = false;
-    /** Optional launch/target Rocket Launch Pad keys for automated shuttle logistics. */
-    public String originPadKey = "";
-    public String destPadKey = "";
-    /** Optional automated shuttle schedule (null for regular manual flights). */
-    public @arc.util.Nullable SpacecraftShuttleRoute shuttle = null;
     public SpacecraftBlueprint design = new SpacecraftBlueprint();
-
-    public boolean isAutomatedShuttle(){
-        return shuttle != null && shuttle.enabled && shuttle.isValidBinding();
-    }
 
     public float effectiveThrottle(){
         if(status == Status.STRANDED || status == Status.ORBITING) return 0f;
@@ -121,11 +112,6 @@ public class SpacecraftInstance{
         json.writeValue("anw", ambushNextWaveSec);
         json.writeValue("thr", engineThrottle);
         json.writeValue("cp", carriesPlayer);
-        if(originPadKey != null && !originPadKey.isEmpty()) json.writeValue("opk", originPadKey);
-        if(destPadKey != null && !destPadKey.isEmpty()) json.writeValue("dpk", destPadKey);
-        if(shuttle != null){
-            shuttle.writeJson(json, "sh");
-        }
         design.writeJson(json, "bp");
         json.writeObjectEnd();
     }
@@ -184,11 +170,7 @@ public class SpacecraftInstance{
         s.ambushNextWaveSec = Math.max(0f, val.getFloat("anw", 0f));
         s.engineThrottle = Math.max(0f, Math.min(1f, val.getFloat("thr", 1.0f)));
         s.carriesPlayer = val.getBoolean("cp", false);
-        s.originPadKey = val.getString("opk", "");
-        s.destPadKey = val.getString("dpk", "");
-        if(val.has("sh")){
-            s.shuttle = SpacecraftShuttleRoute.readJson(val.get("sh"));
-        }
+        // Legacy shuttle fields ("opk", "dpk", "sh") are safely ignored for backward save compatibility
         return s;
     }
 }

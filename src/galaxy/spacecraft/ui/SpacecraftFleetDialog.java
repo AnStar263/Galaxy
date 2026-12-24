@@ -92,10 +92,7 @@ public class SpacecraftFleetDialog{
             dialog.cont.pane(list -> {
                 list.top().left().defaults().pad(6f).growX();
                 Seq<SpacecraftInstance> fleet = SpacecraftFleetSystem.getFleet();
-                Seq<PadStationRecord> dockedShuttles = SpacecraftFleetSystem.getPadStations()
-                    .select(rec -> rec.hasDockedShuttle() && rec.dockedRoute != null && rec.dockedRoute.enabled);
-
-                if(fleet.isEmpty() && dockedShuttles.isEmpty()){
+                if(fleet.isEmpty()){
                     list.add(tr("galaxy.space.fleet.empty", "No active spacecraft in transit or orbit. Build a Spacecraft Dockyard to launch one!")).color(Color.lightGray).pad(20f);
                     return;
                 }
@@ -108,23 +105,13 @@ public class SpacecraftFleetDialog{
                             String aboardBadge = ship.carriesPlayer
                                 ? "  [sky][" + tr("galaxy.space.badge.mech-aboard", "MECH ABOARD") + "][]"
                                 : "";
-                            String shuttleBadge = ship.isAutomatedShuttle()
-                                ? "  [sky][" + tr("galaxy.space.badge.shuttle", "AUTO SHUTTLE") + "][]"
-                                : "";
-                            hdr.add("[accent]" + ship.name + "[]  [lightgray](" + ship.id + ")" + aboardBadge + shuttleBadge).left().growX();
+                            hdr.add("[accent]" + ship.name + "[]  [lightgray](" + ship.id + ")" + aboardBadge).left().growX();
                             hdr.add(statusBadge(ship)).right();
                         }).growX().row();
 
                         String destLabel = ship.destSectorKey != null && !ship.destSectorKey.isEmpty()
                             ? InterplanetaryLogisticsSystem.formatTarget(ship.destSectorKey)
                             : ship.destPlanetName;
-                        if(ship.isAutomatedShuttle()){
-                            String destPadLabel = SpacecraftFleetSystem.formatStationLabel(ship.destPadKey);
-                            card.add("[sky]" + SpacecraftFleetSystem.formatStationLabel(ship.originPadKey)
-                                + " -> " + destPadLabel
-                                + "  [lightgray](" + trFmt("galaxy.space.shuttle.trips", "Trips: {0} · Delivered: {1}",
-                                    ship.shuttle.completedTrips, ship.shuttle.totalItemsDelivered) + ")").wrap().left().padTop(3f).row();
-                        }
                         card.label(() -> "[lightgray]" + tr("galaxy.space.ui.dest", "Destination") + ": [white]" + destLabel
                             + "  [lightgray]| " + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + ship.design.totalCargoItems()
                             + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(ship.design.totalFuelUnits)
@@ -202,13 +189,6 @@ public class SpacecraftFleetDialog{
                                 }
                             }
 
-                            if(ship.isAutomatedShuttle()){
-                                btns.button(tr("galaxy.space.shuttle.pause-btn", "Stop Auto"), Icon.pause, () -> {
-                                    SpacecraftFleetSystem.cancelShuttleForShip(ship);
-                                    rebuildRef[0].run();
-                                }).width(135f);
-                            }
-
                             btns.button(tr("galaxy.space.btn.abandon", "Scrap"), Icon.trash, () -> {
                                 String confirmMsg = ship.carriesPlayer
                                     ? tr("galaxy.space.confirm.abandon-manned",
@@ -221,40 +201,6 @@ public class SpacecraftFleetDialog{
                             }).width(110f);
                         }).left().row();
                     }).growX().row();
-                }
-
-                // Docked Autonomous Shuttles across all planets (including off-planet ports)
-                if(!dockedShuttles.isEmpty()){
-                    list.add("[sky]" + tr("galaxy.space.shuttle.docked-header", "Docked Autonomous Shuttles")).left().padTop(8f).row();
-                    for(PadStationRecord rec : dockedShuttles){
-                        list.table(Tex.pane, card -> {
-                            card.margin(10f).left();
-                            String destPadKey = rec.dockedRoute.currentDestPadKey();
-                            SpacecraftFleetSystem.ShuttleReadiness st = SpacecraftFleetSystem.evaluateShuttleReadiness(
-                                rec.dockedShip, rec.dockedRoute, rec.padKey, rec.dockedWaitSec);
-                            card.table(hdr -> {
-                                hdr.left();
-                                hdr.add("[accent]" + rec.dockedShipName + "[]  [sky][" + tr("galaxy.space.badge.shuttle", "AUTO SHUTTLE") + "][]").left().growX();
-                                hdr.add("[lightgray]" + tr("galaxy.space.shuttle.docked", "DOCKED")).right();
-                            }).growX().row();
-
-                            card.add("[white]" + SpacecraftFleetSystem.formatStationLabel(rec.padKey)
-                                + " -> " + SpacecraftFleetSystem.formatStationLabel(destPadKey)).wrap().left().padTop(3f).row();
-                            card.add("[lightgray]" + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]"
-                                + rec.dockedShip.totalStorageCargoItems() + "/" + rec.dockedShip.totalCargoCapacity()
-                                + "  [lightgray]| " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]"
-                                + Math.round(rec.dockedShip.totalFuelUnits) + "/" + Math.round(rec.dockedShip.totalPropellantCapacity())
-                                + "  [lightgray]| " + trFmt("galaxy.space.shuttle.trips", "Trips: {0} · Delivered: {1}",
-                                    rec.dockedRoute.completedTrips, rec.dockedRoute.totalItemsDelivered)).wrap().left().padTop(3f).row();
-                            card.add(SpacecraftLaunchPadDialog.formatReadinessText(st, rec.dockedShip, rec.dockedRoute))
-                                .wrap().left().padTop(3f).row();
-
-                            card.button(tr("galaxy.space.shuttle.pause-btn", "Stop Auto"), Icon.pause, () -> {
-                                SpacecraftFleetSystem.cancelShuttleOnStation(rec);
-                                rebuildRef[0].run();
-                            }).size(145f, 36f).left().padTop(6f).row();
-                        }).growX().row();
-                    }
                 }
             }).width(paneW).maxHeight(Core.graphics.getHeight() / Scl.scl() * 0.72f);
         };

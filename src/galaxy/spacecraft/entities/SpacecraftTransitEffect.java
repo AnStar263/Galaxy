@@ -80,17 +80,6 @@ public class SpacecraftTransitEffect{
         active.add(tr);
     }
 
-    /** Vertical top-down touchdown directly onto the exact center of a 5x5 Rocket Launch Pad. */
-    public static void spawnLandingOntoPad(SpacecraftBlueprint bp, float padWorldX, float padWorldY, boolean hasAtmosphere, Runnable onTouchdown){
-        if(Vars.headless || bp == null || bp.tiles.isEmpty()){
-            if(onTouchdown != null) onTouchdown.run();
-            return;
-        }
-        float drawSz = verticalRocketDrawSize(bp);
-        ActiveTransit tr = new ActiveTransit(bp.copy(), padWorldX, padWorldY, drawSz, false, true, hasAtmosphere, onTouchdown);
-        active.add(tr);
-    }
-
     private static void updateAll(){
         if(Vars.state == null || Vars.state.isPaused()) return;
         for(int i = active.size - 1; i >= 0; i--){

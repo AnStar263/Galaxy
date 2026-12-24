@@ -10,6 +10,7 @@ import mindustry.gen.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.defense.turrets.*;
+import mindustry.world.consumers.*;
 import mindustry.world.draw.*;
 
 import static mindustry.type.ItemStack.*;
@@ -35,7 +36,8 @@ public class GalaxyTurrets{
         thunder,
         clusterLaser,
         prismTower,
-        cinder;
+        cinder,
+        resonantPulseTurret;
 
     public static void load(){
         // 1. 充能光束-小 (charge-beam-small)
@@ -522,6 +524,43 @@ public class GalaxyTurrets{
                 GalaxyLiquids.fuel, GalaxyBullets.cinderFuel,
                 GalaxyLiquids.thermiteFuel, GalaxyBullets.cinderThermiteFuel,
                 Liquids.slag, GalaxyBullets.cinderSlag
+            );
+        }};
+
+        // 21. 谐振脉冲塔 (resonant-pulse-turret / 2x2 灵能场域失谐炮塔)
+        resonantPulseTurret = new ItemTurret("resonant-pulse-turret"){{
+            requirements(Category.turret, with(
+                GalaxyItems.denseSteelPlate, 32,
+                GalaxyItems.resonantCrystal, 24,
+                GalaxyItems.microchip, 14,
+                Items.metaglass, 30
+            ));
+            size = 2;
+            health = 920;
+            range = 200f;
+            reload = 20f;
+            recoil = 1.8f;
+            rotateSpeed = 6.5f;
+            inaccuracy = 1.5f;
+            shootY = 5.5f;
+            maxAmmo = 30;
+            liquidCapacity = 24f;
+            targetAir = true;
+            targetGround = true;
+            heatColor = Color.valueOf("c996ff");
+            shootSound = Sounds.shootLaser;
+            shootSoundVolume = 0.52f;
+            soundPitchMin = 1.35f;
+            soundPitchMax = 1.55f;
+            consumePower(4f);
+            coolantMultiplier = 5f;
+            coolant = new ConsumeLiquidFilter(
+                l -> l == GalaxyLiquids.psionicFluid || l == Liquids.cryofluid,
+                0.1f
+            );
+            ammo(
+                GalaxyItems.resonantCrystal, GalaxyBullets.resonantPulseCrystal,
+                GalaxyItems.psionicModule, GalaxyBullets.resonantPulseModule
             );
         }};
 

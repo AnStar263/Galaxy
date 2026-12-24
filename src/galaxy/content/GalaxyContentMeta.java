@@ -17,6 +17,7 @@ public final class GalaxyContentMeta{
 
     public static final String DEFAULT_LAST_UPDATED = "2026-12-21 (V2.1.17)";
 
+    private static final String V2_1_17_DEC24 = "2026-12-24 (V2.1.17)";
     private static final String V2_1_17_DEC23 = "2026-12-23 (V2.1.17)";
     private static final String V2_1_17_TODAY = "2026-12-22 (V2.1.17)";
     private static final String V2_1_17 = "2026-12-21 (V2.1.17)";
@@ -52,6 +53,7 @@ public final class GalaxyContentMeta{
         put("item.galaxy-plastic", V2_1_13);
         put("item.galaxy-polyethylene-insulation-plate", V2_1_17);
         put("item.galaxy-psionic-module", V2_1_17);
+        put("item.galaxy-resonant-crystal", V2_1_17_DEC24);
         put("item.galaxy-silicon-battery", V2_0);
         put("item.galaxy-silicon-battery-empty", V2_0);
         put("item.galaxy-steel", V2_1_4);
@@ -72,7 +74,6 @@ public final class GalaxyContentMeta{
         put("block.galaxy-adaptive-armor-wall", V2_1_17);
         put("block.galaxy-advanced-force-projector", V2_1_10);
         put("block.galaxy-advanced-mend-projector", V2_1_10);
-        put("block.galaxy-advanced-overdrive-projector", V2_1_10);
         put("block.galaxy-alloy-recombiner", V2_1_10);
         put("block.galaxy-arc-impact", V2_0);
         put("block.galaxy-arc-mk1", V2_1_10);
@@ -110,7 +111,6 @@ public final class GalaxyContentMeta{
         put("block.galaxy-heavy-steel-vault", V2_1_10);
         put("block.galaxy-high-speed-stamping-press", V2_1_8);
         put("block.galaxy-ilmenite-reducer", V2_1_17_DEC23);
-        put("block.galaxy-item-sharing-vault", V2_1_10);
         put("block.galaxy-large-heavy-steel-wall", V2_0);
         put("block.galaxy-large-power-heater", V2_1_16);
         put("block.galaxy-lightning-counter-wall", V2_0);
@@ -151,7 +151,8 @@ public final class GalaxyContentMeta{
         put("block.galaxy-prasko-pad", V2_1_10);
         put("block.galaxy-prism-tower", V2_1_10);
         put("block.galaxy-psionic-crystal-boulder", V2_1_16);
-        put("block.galaxy-psionic-crystal-tree", V2_1_17);
+        put("block.galaxy-psionic-crystal-harvester", V2_1_17_DEC24);
+        put("block.galaxy-psionic-crystal-tree", V2_1_17_DEC24);
         put("block.galaxy-psionic-extractor", V2_1_17);
         put("block.galaxy-psionic-pool", V2_1_17);
         put("block.galaxy-psionic-reactor", V2_1_17);
@@ -159,20 +160,21 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-stone", V2_1_16);
         put("block.galaxy-psionic-vent", V2_1_17);
         put("block.galaxy-psionic-wall", V2_1_16);
-        put("block.galaxy-psionic-wall-upgrader", V2_1_10);
-        put("block.galaxy-regolith-smelter", V2_1_17_DEC23);
+        put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
+        put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
+        put("block.galaxy-resonant-pulse-turret", V2_1_17_DEC24);
         put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);
         put("block.galaxy-spacecraft-chem-thruster", V2_1_17);
         put("block.galaxy-spacecraft-command-t1", V2_1_17);
         put("block.galaxy-spacecraft-command-t2", V2_1_17);
-        put("block.galaxy-spacecraft-command-t3", V2_1_17);
+        put("block.galaxy-spacecraft-command-t3", V2_1_17_DEC24);
         put("block.galaxy-spacecraft-dockyard", V2_1_17);
         put("block.galaxy-spacecraft-heat-shield", V2_1_17);
         put("block.galaxy-spacecraft-hull", V2_1_15);
         put("block.galaxy-spacecraft-landing-beacon", V2_1_15);
-        put("block.galaxy-spacecraft-psionic-thruster", V2_1_17);
+        put("block.galaxy-spacecraft-psionic-thruster", V2_1_17_DEC24);
         put("block.galaxy-stamping-press", V2_1_8);
         put("block.galaxy-steel-cable-foundry", V2_0);
         put("block.galaxy-steel-drill", V2_1_17_DEC23);
@@ -182,7 +184,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-thunder", V2_1_12);
         put("block.galaxy-tsunami", V2_1_10);
         put("block.galaxy-u5c-beam", V2_1_10);
-        put("block.galaxy-ultimate-injector", V2_1_17);
+        put("block.galaxy-ultimate-injector", V2_1_17_DEC24);
         put("block.galaxy-ultimate-solar-panel", V2_1_10);
         put("block.galaxy-wafer-slicer", V2_1_10);
 
@@ -200,10 +202,11 @@ public final class GalaxyContentMeta{
         put("unit.galaxy-striker", V2_0);
         put("unit.galaxy-taianer-mech", V2_0);
 
-        // Status Effects (3)
+        // Status Effects (4)
         put("status.galaxy-plasma-burn", V2_0_1);
         put("status.galaxy-electro-shock", V2_0_1);
         put("status.galaxy-iron-impact", V2_1_12);
+        put("status.galaxy-field-dissonance", V2_1_17_DEC24);
 
         // Planets (2)
         put("planet.galaxy-moon", V2_1_17_DEC23);
@@ -226,7 +229,7 @@ public final class GalaxyContentMeta{
         put("sector.galaxy-lunar-rift", V2_1_16);
         put("sector.galaxy-far-side-citadel", V2_1_16);
 
-        // Recipe Unlock Nodes (9, ContentType.status)
+        // Recipe Unlock Nodes (10, ContentType.status)
         put("status.galaxy-recipe-branch-root", V2_1_14);
         put("status.galaxy-recipe-coal-steel", V2_1_14);
         put("status.galaxy-recipe-bronze-smelting", V2_1_14);
@@ -236,6 +239,7 @@ public final class GalaxyContentMeta{
         put("status.galaxy-recipe-bio-gel", V2_1_14);
         put("status.galaxy-recipe-plastic-synthesis", V2_1_14);
         put("status.galaxy-recipe-polyethylene-insulation", V2_1_17);
+        put("status.galaxy-recipe-resonant-crystal", V2_1_17_DEC24);
     }
 
     private GalaxyContentMeta(){

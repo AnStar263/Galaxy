@@ -71,7 +71,8 @@ public class GalaxyBlocks{
     public static Block
         steelDrill,
         heavySteelDrill,
-        psionicExtractor;
+        psionicExtractor,
+        psionicCrystalHarvester;
 
     // Distribution & Liquids
     public static Block
@@ -128,11 +129,9 @@ public class GalaxyBlocks{
     // Effect, Storage, Cores & Special
     public static Block
         heavySteelVault,
-        itemSharingVault,
         heavySteelCore,
         advancedMendProjector,
         advancedForceProjector,
-        advancedOverdriveProjector,
         changelogDatabase,
         psionicWallUpgrader;
 
@@ -283,6 +282,8 @@ public class GalaxyBlocks{
         }};
 
         psionicCrystalTree = new TreeBlock("psionic-crystal-tree"){{
+            itemDrop = GalaxyItems.resonantCrystal;
+            playerUnmineable = true;
             mapColor = Color.valueOf("ba93e6");
         }};
 
@@ -366,6 +367,26 @@ public class GalaxyBlocks{
             result = GalaxyLiquids.psionicFluid;
             liquidCapacity = 30f;
             consumePower(2f);
+        }};
+
+        psionicCrystalHarvester = new PsionicCrystalHarvester("psionic-crystal-harvester"){{
+            requirements(Category.production, with(
+                GalaxyItems.denseSteelPlate, 30,
+                GalaxyItems.steelPlate, 45,
+                GalaxyItems.wafer, 25,
+                Items.metaglass, 30
+            ));
+            targetBlock = psionicCrystalTree;
+            size = 2;
+            health = 460;
+            tier = 5;
+            range = 5;
+            drillTime = 150f;
+            itemCapacity = 20;
+            liquidCapacity = 24f;
+            optionalBoostIntensity = 1.5f;
+            consumePower(2f);
+            consumeLiquid(Liquids.cryofluid, 0.06f).boost();
         }};
 
         // ============================================================
@@ -1484,7 +1505,7 @@ public class GalaxyBlocks{
             };
         }};
 
-        ultimateInjector = new GenericCrafter("ultimate-injector"){{
+        ultimateInjector = new MultiRecipeCrafter("ultimate-injector"){{
             requirements(Category.crafting, with(
                 Items.copper, 70,
                 Items.lead, 60,
@@ -1497,19 +1518,37 @@ public class GalaxyBlocks{
             health = 600;
             size = 5;
             itemCapacity = 80;
+            hasItems = true;
             hasLiquids = true;
+            hasPower = true;
             liquidCapacity = 60f;
             buildCostMultiplier = 0.75f;
-            craftTime = 210f;
             drawer = DrawFrameSequence.synced("", 54, 0.20f, 0.05f);
             consumePower(30f);
-            consumeItems(with(
-                GalaxyItems.denseSteelPlate, 1,
-                GalaxyItems.siliconBattery, 5,
-                GalaxyItems.compositeFabric, 2
-            ));
-            consumeLiquid(GalaxyLiquids.psionicFluid, 0.4f);
-            outputItem = new ItemStack(GalaxyItems.psionicModule, 1);
+
+            // Recipe 0 (default unlocked): 1 Dense Steel Plate + 5 Silicon Battery + 2 Composite Fabric
+            //   + 24/s Psionic Fluid -> 1 Psionic Module / 3.5s
+            addRecipe(
+                with(
+                    GalaxyItems.denseSteelPlate, 1,
+                    GalaxyItems.siliconBattery, 5,
+                    GalaxyItems.compositeFabric, 2
+                ),
+                LiquidStack.with(GalaxyLiquids.psionicFluid, 24f / 60f),
+                new ItemStack(GalaxyItems.psionicModule, 1),
+                210f
+            );
+            // Recipe 1 (campaign-locked until capturing Psionic Abyss via GalaxyRecipes.injectorResonantCrystal):
+            //   6 Moon Sand + 2 Microchip + 18/s Psionic Fluid -> 4 Resonant Crystal / 2.0s (2.0/s)
+            addRecipe(
+                with(
+                    GalaxyItems.moonSand, 6,
+                    GalaxyItems.microchip, 2
+                ),
+                LiquidStack.with(GalaxyLiquids.psionicFluid, 18f / 60f),
+                new ItemStack(GalaxyItems.resonantCrystal, 4),
+                120f
+            );
         }};
 
         // ============================================================
@@ -1603,21 +1642,7 @@ public class GalaxyBlocks{
             itemCapacity = 1800;
         }};
 
-        itemSharingVault = new CoreBlock("item-sharing-vault"){{
-            requirements(Category.effect, with(
-                Items.plastanium, 120,
-                GalaxyItems.wafer, 45,
-                GalaxyItems.steelPlate, 90,
-                GalaxyItems.aluminum, 60,
-                GalaxyItems.tinPlate, 80
-            ));
-            size = 3;
-            health = 2400;
-            itemCapacity = 600;
-            unitType = UnitTypes.alpha;
-            unitCapModifier = 4;
-            requiresCoreZone = false;
-        }};
+        // Temporarily removed: itemSharingVault (sprite assets preserved)
 
         heavySteelCore = new CoreBlock("heavy-steel-core"){
             {
@@ -1689,26 +1714,7 @@ public class GalaxyBlocks{
             consumeItem(GalaxyItems.wafer).boost();
         }};
 
-        advancedOverdriveProjector = new OverdriveProjector("advanced-overdrive-projector"){{
-            requirements(Category.effect, with(
-                Items.surgeAlloy, 20,
-                Items.graphite, 40,
-                GalaxyItems.steelCable, 60,
-                GalaxyItems.bronzePlate, 25,
-                Items.thorium, 30
-            ));
-            size = 3;
-            health = 780;
-            range = 115f;
-            speedBoost = 1.9f;
-            speedBoostPhase = 0.8f;
-            useTime = 360f;
-            phaseRangeBoost = 35f;
-            reload = 60f;
-            buildCostMultiplier = 0.75f;
-            consumePower(5.5f);
-            consumeItem(GalaxyItems.wafer).boost();
-        }};
+        // Temporarily removed: advancedOverdriveProjector (sprite assets preserved)
 
         changelogDatabase = new ChangelogBlock("changelog-database"){{
             requirements(Category.effect, with(Items.copper, 1));
@@ -1720,6 +1726,7 @@ public class GalaxyBlocks{
         psionicWallUpgrader = new PsionicWallUpgrader("psionic-wall-upgrader"){{
             requirements(Category.effect, with(
                 GalaxyItems.psionicModule, 25,
+                GalaxyItems.resonantCrystal, 20,
                 GalaxyItems.compositeFabric, 40
             ));
             health = 450;
@@ -1963,10 +1970,10 @@ public class GalaxyBlocks{
         // ============================================================
         // Lunar ISRU Processing — Molten Regolith Electrolytic Smelter (3x3)
         // Extracts Silicon directly from Moon Sand via high-power Molten Regolith
-        // Electrolysis (MRE) without any Coal, outputting molten Slag as a byproduct
-        // (never stalls if Slag is full). Lower throughput & higher power than
-        // imported-Coal Silicon Crucibles to reward interplanetary logistics while
-        // preventing coal-less lunar bases from soft-locking.
+        // Electrolysis (MRE) without any Coal or Slag byproduct (preventing Slag
+        // separation into Copper/Lead on Taiyin). Lower throughput & higher power
+        // than imported-Coal Silicon Crucibles to reward interplanetary logistics
+        // while preventing coal-less lunar bases from soft-locking.
         // ============================================================
         regolithSmelter = new GenericCrafter("regolith-smelter"){{
             requirements(Category.crafting, with(
@@ -1980,14 +1987,10 @@ public class GalaxyBlocks{
             health = 740;
             craftTime = 120f;
             itemCapacity = 24;
-            liquidCapacity = 60f;
             hasPower = true;
             hasItems = true;
-            hasLiquids = true;
-            ignoreLiquidFullness = true;
-            dumpExtraLiquid = true;
+            hasLiquids = false;
             outputItem = new ItemStack(Items.silicon, 2);
-            outputLiquid = new LiquidStack(Liquids.slag, 6f / 60f);
             craftEffect = Fx.smeltsmoke;
             updateEffect = Fx.fireSmoke;
             updateEffectChance = 0.08f;
@@ -1999,7 +2002,9 @@ public class GalaxyBlocks{
 
             drawer = new DrawMulti(
                 new DrawRegion("-bottom"),
-                new DrawLiquidTile(Liquids.slag, 7f){{ alpha = 0.92f; }},
+                new DrawArcSmelt(){{
+                    particleRad = 5.5f;
+                }},
                 new DrawDefault(),
                 new DrawGlowRegion("-top"){{
                     color = Color.valueOf("ffb870");

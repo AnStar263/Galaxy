@@ -47,7 +47,9 @@ public class GalaxyBullets{
         cinderThermitePatch,
         cinderThermiteFuel,
         cinderSlagPatch,
-        cinderSlag;
+        cinderSlag,
+        resonantPulseCrystal,
+        resonantPulseModule;
 
     // Wall bullets
     public static BulletType
@@ -1190,6 +1192,88 @@ public class GalaxyBullets{
             7f, 0.30f, 8f, 4.3f, 60f * 3f,
             Color.valueOf("b8340e"), Color.valueOf("ff6e1a"), Color.valueOf("ffe082"), Color.valueOf("ff661a")
         );
+
+        // ============================================================
+        // 谐振脉冲塔 (resonant-pulse-turret) — 穿透失谐脉冲 + 分叉谐振电弧
+        // ============================================================
+        BulletType resonantArcLight = new BulletType(0.0001f, 0f){{
+            lifetime = 8f;
+            hitEffect = Fx.none;
+            despawnEffect = Fx.none;
+            hittable = false;
+            collidesAir = true;
+            collidesGround = true;
+            status = GalaxyStatusEffects.fieldDissonance;
+            statusDuration = 150f;
+        }};
+
+        BulletType resonantArcHeavy = new BulletType(0.0001f, 0f){{
+            lifetime = 8f;
+            hitEffect = Fx.none;
+            despawnEffect = Fx.none;
+            hittable = false;
+            collidesAir = true;
+            collidesGround = true;
+            status = GalaxyStatusEffects.fieldDissonance;
+            statusDuration = 180f;
+        }};
+
+        resonantPulseCrystal = new BasicBulletType(8.5f, 44f){{
+            width = 9f;
+            height = 16f;
+            shrinkY = 0.15f;
+            lifetime = 25f;
+            pierce = true;
+            pierceCap = 3;
+            pierceBuilding = true;
+            ammoMultiplier = 3f;
+            backColor = Color.valueOf("bf92f9");
+            frontColor = Color.valueOf("f5ebff");
+            trailColor = Color.valueOf("8a73c6");
+            trailWidth = 2.0f;
+            trailLength = 7;
+            hitColor = Color.valueOf("bf92f9");
+            status = GalaxyStatusEffects.fieldDissonance;
+            statusDuration = 240f;
+            lightning = 2;
+            lightningLength = 7;
+            lightningLengthRand = 3;
+            lightningDamage = 18f;
+            lightningColor = Color.valueOf("dfbfff");
+            lightningType = resonantArcLight;
+            shootEffect = GalaxyFx.resonantPulseShoot;
+            hitEffect = despawnEffect = GalaxyFx.resonantPulseHit;
+        }};
+
+        resonantPulseModule = new BasicBulletType(9.5f, 76f){{
+            width = 11f;
+            height = 20f;
+            shrinkY = 0.12f;
+            lifetime = 23f;
+            pierce = true;
+            pierceCap = 5;
+            pierceBuilding = true;
+            ammoMultiplier = 5f;
+            reloadMultiplier = 1.15f;
+            splashDamage = 26f;
+            splashDamageRadius = 24f;
+            backColor = Color.valueOf("7ed4ff");
+            frontColor = Color.white;
+            trailColor = Color.valueOf("bf92f9");
+            trailWidth = 2.5f;
+            trailLength = 9;
+            hitColor = Color.valueOf("b1eaff");
+            status = GalaxyStatusEffects.fieldDissonance;
+            statusDuration = 300f;
+            lightning = 3;
+            lightningLength = 9;
+            lightningLengthRand = 4;
+            lightningDamage = 26f;
+            lightningColor = Color.valueOf("b1eaff");
+            lightningType = resonantArcHeavy;
+            shootEffect = GalaxyFx.resonantPulseShoot;
+            hitEffect = despawnEffect = GalaxyFx.resonantPulseHit;
+        }};
 
         // ============================================================
         // Psionic Ground Mech Bullets

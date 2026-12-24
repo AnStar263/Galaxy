@@ -30,7 +30,8 @@ public class GalaxyRecipes{
         bioPaper,
         bioGel,
         polymerPlastic,
-        polymerInsulation;
+        polymerInsulation,
+        injectorResonantCrystal;
 
     public static void load(){
         // Root hub node of the Recipe Research tech tree branch (always visible/unlocked)
@@ -106,6 +107,15 @@ public class GalaxyRecipes{
             with(GalaxyItems.plastic, 140, GalaxyItems.aluminum, 180, Items.coal, 200)
         );
         bind(GalaxyBlocks.polymerCompressor, 2, polymerInsulation);
+
+        // 5. Ultimate Injector (recipe 0 = Psionic Module stays unlocked by default;
+        //    recipe 1 = Resonant Crystal synthesis unlocks on Taiyin after Psionic Abyss)
+        injectorResonantCrystal = new RecipeUnlock(
+            "recipe-resonant-crystal",
+            GalaxyItems.resonantCrystal,
+            with(GalaxyItems.moonSand, 300, GalaxyItems.microchip, 120, GalaxyItems.resonantCrystal, 80)
+        );
+        bind(GalaxyBlocks.ultimateInjector, 1, injectorResonantCrystal);
     }
 
     private static void bind(mindustry.world.Block block, int recipeIndex, RecipeUnlock unlock){

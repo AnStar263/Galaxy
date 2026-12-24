@@ -139,6 +139,7 @@ public class GalaxySpacecraftBlocks{
                 GalaxyItems.denseSteelPlate, 120,
                 GalaxyItems.highEndProcessor, 15,
                 GalaxyItems.psionicModule, 25,
+                GalaxyItems.resonantCrystal, 30,
                 Items.phaseFabric, 50
             ));
             size = 3;
@@ -154,6 +155,7 @@ public class GalaxySpacecraftBlocks{
             requirements(Category.effect, with(
                 GalaxyItems.denseSteelPlate, 50,
                 GalaxyItems.psionicModule, 12,
+                GalaxyItems.resonantCrystal, 18,
                 GalaxyItems.microchip, 12
             ));
             thrusterType = ThrusterType.PSIONIC;

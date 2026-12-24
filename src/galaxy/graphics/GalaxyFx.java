@@ -102,7 +102,10 @@ public class GalaxyFx{
         psionicShootSmall,
         psionicHitSmall,
         psionicShootBig,
-        psionicBlast;
+        psionicBlast,
+        fieldDissonanceEffect,
+        resonantPulseShoot,
+        resonantPulseHit;
 
     public static void load(){
         plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
@@ -461,6 +464,37 @@ public class GalaxyFx{
             Fill.square(e.x, e.y, 5f * e.fout(), 45f);
             randLenVectors(e.id, 8, 3f + 28f * e.finpow(), (x, y) ->
                 Fill.circle(e.x + x, e.y + y, 1.1f + 2.2f * e.fout()));
+            color();
+        });
+
+        fieldDissonanceEffect = new Effect(28f, e -> {
+            color(Color.valueOf("dfbfff"), Color.valueOf("8a73c6"), e.fin());
+            alpha(0.80f * e.fout());
+            stroke(1.1f * e.fout());
+            Lines.poly(e.x, e.y, 4, 3.2f + 4.5f * e.fin(), 45f);
+            randLenVectors(e.id, 2, 2f + 7f * e.fin(), (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 4, 1.4f * e.fout(), 45f));
+            color();
+        });
+
+        resonantPulseShoot = new Effect(14f, e -> {
+            color(Color.valueOf("f5ebff"), Color.valueOf("bf92f9"), e.fin());
+            Drawf.tri(e.x, e.y, 3.2f * e.fout(), 12f * e.fout(), e.rotation);
+            stroke(1.2f * e.fout());
+            randLenVectors(e.id, 4, 2f + 13f * e.fin(), e.rotation, 24f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 3.0f * e.fout()));
+            color();
+        });
+
+        resonantPulseHit = new Effect(20f, e -> {
+            e.scaled(10f, s -> {
+                color(Color.valueOf("f5ebff"), Color.valueOf("bf92f9"), s.fin());
+                stroke(1.8f * s.fout());
+                Lines.poly(e.x, e.y, 4, 2.5f + 11f * s.fin(), 45f);
+            });
+            color(Color.valueOf("dfbfff"), Color.valueOf("7ed4ff"), e.fin());
+            randLenVectors(e.id, 5, 2f + 15f * e.finpow(), (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 4, 2.1f * e.fout(), 45f));
             color();
         });
     }

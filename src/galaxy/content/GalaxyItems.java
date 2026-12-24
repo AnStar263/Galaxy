@@ -30,6 +30,7 @@ public class GalaxyItems{
         siliconBatteryEmpty,
         siliconBattery,
         psionicModule,
+        resonantCrystal,
         moonSand,
         ilmenite;
 
@@ -147,6 +148,12 @@ public class GalaxyItems{
         psionicModule = new GalaxyItem("psionic-module", Color.valueOf("b1eaff")){{
             charge = 2.0f;
             cost = 2.5f;
+        }};
+
+        resonantCrystal = new GalaxyItem("resonant-crystal", Color.valueOf("bf92f9")){{
+            hardness = 5;
+            charge = 1.2f;
+            cost = 2.0f;
         }};
 
         moonSand = new GalaxyItem("moon-sand", Color.valueOf("f0ffff")){{

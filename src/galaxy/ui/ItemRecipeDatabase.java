@@ -133,6 +133,8 @@ public class ItemRecipeDatabase{
                 indexGenericCrafter(gc);
             }else if(b instanceof Separator sep){
                 indexSeparator(sep);
+            }else if(b instanceof PsionicCrystalHarvester pch){
+                indexCrystalHarvester(pch);
             }else if(b instanceof WallCrafter wc){
                 indexWallCrafter(wc);
             }else if(b instanceof Fracker fr){
@@ -275,6 +277,16 @@ public class ItemRecipeDatabase{
                 addConsumed(in.item, full);
             }
         }
+    }
+
+    private static void indexCrystalHarvester(PsionicCrystalHarvester pch){
+        if(pch.targetBlock == null || pch.targetBlock.itemDrop == null) return;
+        Item drop = pch.targetBlock.itemDrop;
+        RecipeEntry e = new RecipeEntry(pch.targetBlock, KIND_MINING);
+        e.miningDrills.add(pch);
+        e.itemOutputs = new ItemStack[]{new ItemStack(drop, 1)};
+        e.craftTime = pch.drillTime;
+        addProduced(drop, e);
     }
 
     private static void indexWallCrafter(WallCrafter wc){

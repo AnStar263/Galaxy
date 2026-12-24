@@ -297,6 +297,7 @@ public class MoonPlanetGenerator extends PlanetGenerator{
         }
 
         decoration(0.011f);
+        scatterPsionicCrystalTrees(spawn.x, spawn.y, enemies);
 
         // Post-Serpulo baseline threat so procedural lunar sectors match endgame expedition pacing
         float scaledThreat = Mathf.clamp(0.45f + threat * 0.55f, 0.45f, 1.0f);
@@ -376,6 +377,103 @@ public class MoonPlanetGenerator extends PlanetGenerator{
                     if(t != null && !t.solid() && !t.floor().isLiquid){
                         t.setOverlay(oreBlock);
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Scatters sparse natural Psionic Crystal Tree clusters along the shores of
+     * Psionic Pools in procedural lunar sectors, keeping spawns and narrow corridors clear.
+     */
+    private void scatterPsionicCrystalTrees(int spawnX, int spawnY, Seq<?> enemySpawns){
+        Seq<Tile> candidates = new Seq<>();
+        for(int y = 8; y < height - 8; y++){
+            for(int x = 8; x < width - 8; x++){
+                Tile t = tiles.getn(x, y);
+                if(t.solid() || t.floor().isLiquid || t.overlay() != Blocks.air) continue;
+                if(Mathf.within(x, y, spawnX, spawnY, 18f)) continue;
+
+                boolean nearPool = false;
+                for(int dy = -4; dy <= 4 && !nearPool; dy++){
+                    for(int dx = -4; dx <= 4; dx++){
+                        if(dx * dx + dy * dy > 16) continue;
+                        Tile nt = tiles.get(x + dx, y + dy);
+                        if(nt != null && nt.floor() == GalaxyBlocks.psionicPool){
+                            nearPool = true;
+                            break;
+                        }
+                    }
+                }
+                if(!nearPool) continue;
+
+                // Ensure open ground around the tree so narrow paths never choke
+                int openNeighbors = 0;
+                for(int dy = -1; dy <= 1; dy++){
+                    for(int dx = -1; dx <= 1; dx++){
+                        if(dx == 0 && dy == 0) continue;
+                        Tile nt = tiles.get(x + dx, y + dy);
+                        if(nt != null && !nt.solid() && !nt.floor().isLiquid){
+                            openNeighbors++;
+                        }
+                    }
+                }
+                if(openNeighbors >= 6){
+                    candidates.add(t);
+                }
+            }
+        }
+
+        // Deterministic Fisher-Yates shuffle using sector Rand
+        for(int i = candidates.size - 1; i > 0; i--){
+            candidates.swap(i, rand.nextInt(i + 1));
+        }
+        int placed = 0;
+        int maxTrees = 20;
+        for(Tile t : candidates){
+            if(placed >= maxTrees) break;
+            if(t.solid() || t.overlay() != Blocks.air) continue;
+
+            // Skip enemy spawn neighborhoods
+            boolean nearEnemy = false;
+            for(int i = 0; i < enemySpawns.size; i++){
+                // Check via Blocks.spawn overlay in radius 14
+                for(int dy = -14; dy <= 14 && !nearEnemy; dy += 2){
+                    for(int dx = -14; dx <= 14; dx += 2){
+                        Tile et = tiles.get(t.x + dx, t.y + dy);
+                        if(et != null && et.overlay() == Blocks.spawn){
+                            nearEnemy = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if(nearEnemy) continue;
+
+            // Form natural 1-2 tree clusters with breathing room between clusters
+            boolean tooClose = false;
+            for(int dy = -2; dy <= 2 && !tooClose; dy++){
+                for(int dx = -2; dx <= 2; dx++){
+                    Tile nt = tiles.get(t.x + dx, t.y + dy);
+                    if(nt != null && nt.block() == GalaxyBlocks.psionicCrystalTree){
+                        tooClose = true;
+                        break;
+                    }
+                }
+            }
+            if(tooClose) continue;
+
+            t.setBlock(GalaxyBlocks.psionicCrystalTree);
+            placed++;
+
+            // 55% chance to grow a paired adjacent crystal tree so twin-beam harvesters can lock onto both beams
+            if(placed < maxTrees && rand.chance(0.55f)){
+                int dir = rand.nextInt(4);
+                Tile pair = tiles.get(t.x + Geometry.d4x(dir), t.y + Geometry.d4y(dir));
+                if(pair != null && !pair.solid() && !pair.floor().isLiquid && pair.overlay() == Blocks.air
+                    && !Mathf.within(pair.x, pair.y, spawnX, spawnY, 18f)){
+                    pair.setBlock(GalaxyBlocks.psionicCrystalTree);
+                    placed++;
                 }
             }
         }

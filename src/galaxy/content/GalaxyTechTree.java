@@ -80,137 +80,192 @@ public class GalaxyTechTree{
     }
 
     /**
-     * Builds Taiyin (Moon)'s focused technology tree:
-     *   1. Psionic Industry, Power, Defense & T3 Interstellar Spacecraft
-     *   2. Psionic Resources & Psionic Combat Formations (Ground Mechs + T4/T5 Cruisers)
-     *   3. Lunar Natural Minerals & In-Situ Resource Utilization (Ilmenite, Moon Sand)
-     *   4. Taiyin 12-Sector Nonlinear Campaign Network
+     * Builds Taiyin (Moon)'s cleanly categorized 6-trunk technology tree (mirroring Serpulo's layout):
+     *   Upper Half (Hardware — 3 trunks):
+     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Psionic Wall Upgrader)
+     *     2. Industry & Power Branch (Ilmenite Reducer -> Regolith Smelter / Psionic Extractor -> Injector -> Reactor)
+     *     3. Interstellar Spacecraft Branch (Psionic Thruster -> T3 Warp Command Core)
+     *   Lower Half (Forces, Campaign & Resources — 3 trunks):
+     *     4. Units Branch (Psionic Dagger -> Fortress -> Reign / Striker -> Eradicator)
+     *     5. Campaign Sectors Branch (8-Sector Multi-Branch DAG: 1 -> 3 -> 1 -> 2 -> 1)
+     *     6. Materials Branch (Ilmenite -> Moon Sand / Psionic Fluid -> Psionic Module)
      */
     private static TechNode buildTaiyinTechTree(){
         return nodeRoot("moon", GalaxyBlocks.changelogDatabase, true, () -> {
             // ================================================================
-            // 1. Psionic Extraction, Synthesis, Power, Defense & T3 Spacecraft
+            // [Upper-Left] 1. Defense Branch (防御线)
             // ================================================================
-            node(GalaxyBlocks.psionicExtractor, () -> {
-                node(GalaxyBlocks.ultimateInjector, Seq.with(
-                    new Objectives.Produce(GalaxyLiquids.psionicFluid)
+            node(GalaxyBlocks.adaptiveArmorWall, Seq.with(
+                new Objectives.Produce(GalaxyLiquids.psionicFluid)
+            ), () -> {
+                node(GalaxyBlocks.psionicShieldWall, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                    new Objectives.Produce(GalaxyItems.psionicModule)
                 ), () -> {
-                    node(GalaxyBlocks.psionicReactor, () -> {});
-                    node(GalaxyBlocks.psionicShieldWall, () -> {
-                        node(GalaxyBlocks.psionicWallUpgrader, () -> {});
-                    });
-                    node(GalaxySpacecraftBlocks.spacecraftPsionicThruster, () -> {
-                        node(GalaxySpacecraftBlocks.spacecraftCommandT3, Seq.with(
-                            new Objectives.Research(GalaxySpacecraftBlocks.spacecraftCommandT2)
-                        ), () -> {});
-                    });
+                    node(GalaxyBlocks.psionicWallUpgrader, Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.thoriumCaldera)
+                    ), () -> {});
                 });
 
-                node(GalaxyBlocks.adaptiveArmorWall, Seq.with(
-                    new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                node(GalaxyTurrets.resonantPulseTurret, Seq.with(
+                    new Objectives.Produce(GalaxyItems.resonantCrystal)
                 ), () -> {});
             });
 
             // ================================================================
-            // 2. Psionic Resources & Psionic Combat Formations
+            // [Upper-Center] 2. Industry & Power Branch (工厂与能源线)
             // ================================================================
-            nodeProduce(GalaxyLiquids.psionicFluid, () -> {
-                nodeProduce(GalaxyItems.psionicModule, () -> {
-                    // T4/T5 Psionic-Infused Aerospace Cruisers (upgrade from Serpulo's Spreader)
-                    node(GalaxyUnits.striker,
-                        with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.wafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
-                        Seq.with(
-                            new Objectives.Research(GalaxyUnits.spreader),
-                            new Objectives.Research(Blocks.exponentialReconstructor)
-                        ), () -> {
-                            node(GalaxyUnits.eradicator,
-                                with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.wafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
-                                Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
-                        });
-                });
+            node(GalaxyBlocks.ilmeniteReducer, Seq.with(
+                new Objectives.Produce(GalaxyItems.ilmenite)
+            ), () -> {
+                node(GalaxyBlocks.regolithSmelter, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
+                    new Objectives.Produce(GalaxyItems.moonSand)
+                ), () -> {});
 
-                // Psionic Ground Mech Upgrade Chain (via vanilla Ground Factory & Reconstructors)
-                node(GalaxyUnits.psionicDagger, Seq.with(
-                    new Objectives.Research(Blocks.groundFactory),
-                    new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                node(GalaxyBlocks.psionicExtractor, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower)
                 ), () -> {
-                    node(GalaxyUnits.psionicFortress,
-                        with(Items.silicon, 1400, Items.titanium, 900, GalaxyItems.denseSteelPlate, 450, GalaxyItems.psionicModule, 30),
-                        Seq.with(new Objectives.Research(Blocks.multiplicativeReconstructor)), () -> {
-                            node(GalaxyUnits.psionicReign,
-                                with(Items.silicon, 4500, Items.plastanium, 3000, Items.surgeAlloy, 2250, GalaxyItems.denseSteelPlate, 900, GalaxyItems.psionicModule, 600),
-                                Seq.with(new Objectives.Research(Blocks.tetrativeReconstructor)), () -> {});
-                        });
+                    node(GalaxyBlocks.ultimateInjector, Seq.with(
+                        new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                    ), () -> {
+                        node(GalaxyBlocks.psionicReactor, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                            new Objectives.Produce(Items.thorium),
+                            new Objectives.Produce(GalaxyItems.psionicModule)
+                        ), () -> {});
+
+                        node(GalaxyRecipes.injectorResonantCrystal, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss)
+                        ), () -> {});
+                    });
                 });
+
+                node(GalaxyBlocks.psionicCrystalHarvester, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower)
+                ), () -> {});
             });
 
             // ================================================================
-            // 3. Lunar Natural Minerals & In-Situ Resource Utilization (ISRU)
+            // [Upper-Right] 3. Interstellar Spacecraft Branch (深空航天线)
             // ================================================================
-            nodeProduce(GalaxyItems.ilmenite, () -> {
-                node(GalaxyBlocks.ilmeniteReducer, () -> {});
-            });
-            nodeProduce(GalaxyItems.moonSand, () -> {
-                node(GalaxyBlocks.regolithSmelter, () -> {});
+            node(GalaxySpacecraftBlocks.spacecraftPsionicThruster, Seq.with(
+                new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                new Objectives.Produce(GalaxyItems.psionicModule)
+            ), () -> {
+                node(GalaxySpacecraftBlocks.spacecraftCommandT3, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.taiyinApexCitadel),
+                    new Objectives.Research(GalaxySpacecraftBlocks.spacecraftCommandT2)
+                ), () -> {});
             });
 
             // ================================================================
-            // 4. Campaign Sectors Branch (Taiyin / Moon — 8-Sector Hardcore Interplanetary DAG)
-            // Layout: 1 -> 2 -> 2 -> 1 -> 1 -> 1 (beachhead -> ISRU & polar ice -> KREEP thorium &
-            //         orbital lithography hub -> psionic abyss -> ringwall bastion -> apex citadel)
+            // [Lower-Left] 4. Units Branch (兵种线)
+            // ================================================================
+            node(GalaxyUnits.psionicDagger, Seq.with(
+                new Objectives.Research(Blocks.groundFactory),
+                new Objectives.Produce(GalaxyLiquids.psionicFluid)
+            ), () -> {
+                // Ground Psionic Mech Chain
+                node(GalaxyUnits.psionicFortress,
+                    with(Items.silicon, 1400, Items.titanium, 900, GalaxyItems.denseSteelPlate, 450, GalaxyItems.psionicModule, 30),
+                    Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                        new Objectives.Produce(GalaxyItems.psionicModule),
+                        new Objectives.Research(Blocks.multiplicativeReconstructor)
+                    ), () -> {
+                        node(GalaxyUnits.psionicReign,
+                            with(Items.silicon, 4500, Items.plastanium, 3000, Items.surgeAlloy, 2250, GalaxyItems.denseSteelPlate, 900, GalaxyItems.psionicModule, 600),
+                            Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                                new Objectives.Research(Blocks.tetrativeReconstructor)
+                            ), () -> {});
+                    });
+
+                // Aerospace Psionic Cruiser Chain (upgrades from Serpulo's Spreader)
+                node(GalaxyUnits.striker,
+                    with(GalaxyItems.denseSteelPlate, 1200, GalaxyItems.wafer, 750, GalaxyItems.compositeFabric, 525, GalaxyItems.psionicModule, 225),
+                    Seq.with(
+                        new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
+                        new Objectives.Produce(GalaxyItems.psionicModule),
+                        new Objectives.Research(GalaxyUnits.spreader),
+                        new Objectives.Research(Blocks.exponentialReconstructor)
+                    ), () -> {
+                        node(GalaxyUnits.eradicator,
+                            with(GalaxyItems.denseSteelPlate, 2400, GalaxyItems.wafer, 1500, GalaxyItems.compositeFabric, 1200, GalaxyItems.psionicModule, 600, GalaxyItems.siliconBattery, 600),
+                            Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                                new Objectives.Research(Blocks.tetrativeReconstructor)
+                            ), () -> {});
+                    });
+            });
+
+            // ================================================================
+            // [Lower-Center] 5. Campaign Sectors Branch (战役区块线 — 1 -> 3 -> 1 -> 2 -> 1)
             // ================================================================
             node(GalaxySectors.tranquilLanding, Seq.with(
                 new SpacecraftLandedObjective(GalaxyPlanets.moon)
             ), () -> {
-                // Western ISRU & KREEP Trunk: Ilmenite Metallurgy -> Far-Side Thorium Caldera
+                // West Wing: In-Situ Metallurgy Powerhouse
                 node(GalaxySectors.ilmeniteFoundryYard, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
                     new Objectives.Produce(GalaxyItems.ilmenite),
-                    new Objectives.Research(GalaxyBlocks.ilmeniteReducer),
-                    new Objectives.Research(GalaxyBlocks.regolithSmelter)
+                    new Objectives.Research(GalaxyBlocks.ilmeniteReducer)
+                ), () -> {});
+
+                // Center Mainline: Limb Orbital Recon -> Psionic Convergence -> Far-Side Dual Offensive -> Finale
+                node(GalaxySectors.shatteredWatchtower, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
+                    new Objectives.Research(GalaxyBlocks.regolithSmelter),
+                    new Objectives.Research(GalaxyBlocks.lithographyMachine)
                 ), () -> {
-                    node(GalaxySectors.thoriumCaldera, Seq.with(
+                    // Tri-Branch Convergence: requires mastering ISRU, Polar H2, and silencing the Limb Watchtower
+                    node(GalaxySectors.psionicAbyss, Seq.with(
                         new Objectives.SectorComplete(GalaxySectors.ilmeniteFoundryYard),
                         new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
-                        new Objectives.Produce(GalaxyItems.aluminum)
+                        new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower),
+                        new Objectives.Research(GalaxyBlocks.psionicExtractor)
                     ), () -> {
-                        // Dual-Branch Convergence: Psionic Abyss requires both KREEP Thorium & Orbital Hub
-                        node(GalaxySectors.psionicAbyss, Seq.with(
-                            new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
-                            new Objectives.SectorComplete(GalaxySectors.shatteredWatchtower),
-                            new Objectives.Produce(Items.thorium),
-                            new Objectives.Research(GalaxyBlocks.psionicExtractor)
+                        // Far-Side Fork Left: Waterless KREEP Thorium Power Pit (unlocks Reactor, Wall Upgrader & Striker)
+                        node(GalaxySectors.thoriumCaldera, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                            new Objectives.Produce(GalaxyLiquids.psionicFluid)
+                        ), () -> {});
+
+                        // Far-Side Fork Right: Outer Double-Ring Fortress (unlocks Psionic Thruster & T5 Reign/Eradicator)
+                        node(GalaxySectors.ringwallBastion, Seq.with(
+                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
+                            new Objectives.Produce(GalaxyItems.psionicModule),
+                            new Objectives.Research(GalaxyBlocks.adaptiveArmorWall),
+                            new Objectives.Research(GalaxyUnits.psionicFortress)
                         ), () -> {
-                            node(GalaxySectors.ringwallBastion, Seq.with(
-                                new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
-                                new Objectives.Produce(GalaxyLiquids.psionicFluid),
-                                new Objectives.Produce(GalaxyItems.psionicModule),
-                                new Objectives.Research(GalaxyBlocks.adaptiveArmorWall),
-                                new Objectives.Research(GalaxyUnits.psionicFortress)
-                            ), () -> {
-                                node(GalaxySectors.taiyinApexCitadel, Seq.with(
-                                    new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
-                                    new Objectives.Research(GalaxyBlocks.psionicReactor),
-                                    new Objectives.Research(GalaxyBlocks.ultimateInjector),
-                                    new Objectives.Research(GalaxySpacecraftBlocks.spacecraftPsionicThruster),
-                                    new Objectives.Research(GalaxySpacecraftBlocks.spacecraftCommandT3)
-                                ), () -> {});
-                            });
+                            // Endgame Convergence: requires BOTH Far-Side branches + Psionic Reactor & Thruster
+                            node(GalaxySectors.taiyinApexCitadel, Seq.with(
+                                new Objectives.SectorComplete(GalaxySectors.thoriumCaldera),
+                                new Objectives.SectorComplete(GalaxySectors.ringwallBastion),
+                                new Objectives.Research(GalaxyBlocks.psionicReactor),
+                                new Objectives.Research(GalaxySpacecraftBlocks.spacecraftPsionicThruster)
+                            ), () -> {});
                         });
                     });
                 });
 
-                // Eastern Polar Ice & Orbital Lithography Hub Trunk
+                // East Wing: Polar Water-Ice & Electrolytic Hydrogen Lifeline
                 node(GalaxySectors.frostRidgeOutpost, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.tranquilLanding),
                     new Objectives.Produce(GalaxyItems.moonSand),
-                    new Objectives.Research(GalaxyBlocks.regolithSmelter)
-                ), () -> {
-                    node(GalaxySectors.shatteredWatchtower, Seq.with(
-                        new Objectives.SectorComplete(GalaxySectors.frostRidgeOutpost),
-                        new Objectives.Produce(Liquids.cryofluid),
-                        new Objectives.Research(GalaxyBlocks.lithographyMachine)
-                    ), () -> {});
+                    new Objectives.Produce(GalaxyItems.aluminum)
+                ), () -> {});
+            });
+
+            // ================================================================
+            // [Lower-Right] 6. Materials Branch (材料线)
+            // ================================================================
+            nodeProduce(GalaxyItems.ilmenite, () -> {
+                nodeProduce(GalaxyItems.moonSand, () -> {});
+                nodeProduce(GalaxyLiquids.psionicFluid, () -> {
+                    nodeProduce(GalaxyItems.psionicModule, () -> {});
+                    nodeProduce(GalaxyItems.resonantCrystal, () -> {});
                 });
             });
         });
@@ -277,17 +332,24 @@ public class GalaxyTechTree{
             mountSerpuloProduce(emptyBatNode, GalaxyItems.siliconBattery);
         }
 
-        TechNode titaniumNode = findInTree(Planets.serpulo.techTree, Items.titanium);
-        if(titaniumNode != null){
-            TechNode tinNode = mountSerpuloProduce(titaniumNode, GalaxyItems.tin);
+        TechNode leadNode = findInTree(Planets.serpulo.techTree, Items.lead);
+        if(leadNode != null){
+            // Mount Tin as a direct sibling of Titanium under Lead (same tier, positioned between Titanium and Metaglass)
+            TechNode tinNode = mountSerpuloProduce(leadNode, GalaxyItems.tin);
+            TechNode metaglassNode = findInTree(leadNode, Items.metaglass);
+            if(metaglassNode != null && leadNode.children.contains(metaglassNode)){
+                leadNode.children.remove(metaglassNode);
+                leadNode.children.add(metaglassNode);
+            }
             mountSerpuloProduce(tinNode, GalaxyItems.tinPlate);
             TechNode bronzeNode = mountSerpuloProduce(tinNode, GalaxyItems.bronze);
             mountSerpuloProduce(bronzeNode, GalaxyItems.bronzePlate);
         }
 
-        TechNode thoriumNode = findInTree(Planets.serpulo.techTree, Items.thorium);
-        if(thoriumNode != null){
-            mountSerpuloProduce(thoriumNode, GalaxyItems.aluminum);
+        TechNode titaniumNode = findInTree(Planets.serpulo.techTree, Items.titanium);
+        if(titaniumNode != null){
+            // Mount Aluminum as a direct sibling of Thorium under Titanium (same tier; keeps Titanium -> Thorium 0px aligned)
+            mountSerpuloProduce(titaniumNode, GalaxyItems.aluminum);
         }
 
         TechNode oilNode = findInTree(Planets.serpulo.techTree, Liquids.oil);
@@ -298,13 +360,14 @@ public class GalaxyTechTree{
             TechNode ethyleneNode = mountSerpuloProduce(oilNode, GalaxyLiquids.ethylene);
             TechNode plasticNode = mountSerpuloProduce(ethyleneNode, GalaxyItems.plastic);
             mountSerpuloProduce(plasticNode, GalaxyItems.polyethyleneInsulationPlate);
-            mountSerpuloProduce(ethyleneNode, GalaxyItems.bioGel);
         }
 
         TechNode sporeNode = findInTree(Planets.serpulo.techTree, Items.sporePod);
         if(sporeNode != null){
             TechNode threadNode = mountSerpuloProduce(sporeNode, GalaxyItems.thread);
             mountSerpuloProduce(threadNode, GalaxyItems.steelCable);
+
+            mountSerpuloProduce(sporeNode, GalaxyItems.bioGel);
 
             TechNode paperNode = mountSerpuloProduce(sporeNode, GalaxyItems.paper);
             mountSerpuloProduce(paperNode, GalaxyItems.compositeFabric);
@@ -336,10 +399,10 @@ public class GalaxyTechTree{
         // ----------------------------------------------------------------
         // 4. Power Generation & Storage (4 blocks)
         // ----------------------------------------------------------------
-        TechNode combustionNode = findInTree(Planets.serpulo.techTree, Blocks.combustionGenerator);
-        if(combustionNode != null){
-            // Early manual power right in the starter phase
-            mountSerpuloNode(combustionNode, GalaxyBlocks.handGenerator);
+        TechNode powerNode = findInTree(Planets.serpulo.techTree, Blocks.powerNode);
+        if(powerNode != null){
+            // Mounted under Power Node (sibling of Solar Panel) so Power Node's horizontal branch never pierces it
+            mountSerpuloNode(powerNode, GalaxyBlocks.handGenerator);
         }
 
         TechNode steamGenNode = findInTree(Planets.serpulo.techTree, Blocks.steamGenerator);
@@ -431,10 +494,14 @@ public class GalaxyTechTree{
                 GalaxyBlocks.lithographyMachine,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.windsweptIslands), new Objectives.Produce(GalaxyItems.tin))
             );
+        }
 
-            // Electrolyzer unblocked from Catalytic Refinery: buildable once Titanium + Tin + Bronze exist (saltFlats)
+        // Electrolyzer splits Water (not Cryofluid): mount under Water Extractor (also unlocks at saltFlats!)
+        // keeping Melter -> Separator 0px aligned
+        TechNode waterExtNode = findInTree(Planets.serpulo.techTree, Blocks.waterExtractor);
+        if(waterExtNode != null){
             TechNode electroNode = mountSerpuloNode(
-                cryoMixerNode,
+                waterExtNode,
                 GalaxyBlocks.lunarElectrolyzer,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.saltFlats), new Objectives.Produce(GalaxyItems.bronzePlate))
             );
@@ -452,11 +519,12 @@ public class GalaxyTechTree{
             );
         }
 
-        TechNode sporePressNode = findInTree(Planets.serpulo.techTree, Blocks.sporePress);
-        if(sporePressNode != null){
+        // Biochemical Plant processes Spore Pods grown by Cultivator (keeps Spore Press symmetric)
+        TechNode cultivatorNode = findInTree(Planets.serpulo.techTree, Blocks.cultivator);
+        if(cultivatorNode != null){
             // Biochemical Plant needs Aluminum + Tin -> unlocked at extractionOutpost (after Thorium+Al)
             TechNode bioPlantNode = mountSerpuloNode(
-                sporePressNode,
+                cultivatorNode,
                 GalaxyBlocks.biochemicalPlant,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.extractionOutpost), new Objectives.Produce(GalaxyItems.aluminum))
             );
@@ -543,12 +611,6 @@ public class GalaxyTechTree{
 
         TechNode vaultNode = findInTree(Planets.serpulo.techTree, Blocks.vault);
         if(vaultNode != null){
-            // Item Sharing Vault unblocked from Heavy Steel Vault (no Dense Steel Plate required; needs Aluminum + Tin Plate)
-            mountSerpuloNode(
-                vaultNode,
-                GalaxyBlocks.itemSharingVault,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.extractionOutpost), new Objectives.Produce(GalaxyItems.aluminum))
-            );
             // Heavy Steel Vault waits for Dense Steel Plate at coastline
             mountSerpuloNode(
                 vaultNode,
@@ -570,10 +632,11 @@ public class GalaxyTechTree{
         registerSerpuloVisibility(GalaxyUnits.heavySteelMech);
 
         // Advanced Projectors strictly AFTER vanilla Force/Overdrive (impact0078 -> navalFortress!)
-        TechNode mendProjNode = findInTree(Planets.serpulo.techTree, Blocks.mendProjector);
-        if(mendProjNode != null){
+        // Mount Advanced Mend Projector atop Repair Turret on the green repair chain so Mend Projector stays symmetric
+        TechNode repairTurretNode = findInTree(Planets.serpulo.techTree, Blocks.repairTurret);
+        if(repairTurretNode != null){
             mountSerpuloNode(
-                mendProjNode,
+                repairTurretNode,
                 GalaxyBlocks.advancedMendProjector,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.steelCable))
             );
@@ -588,21 +651,15 @@ public class GalaxyTechTree{
             );
         }
 
-        TechNode overdriveProjNode = findInTree(Planets.serpulo.techTree, Blocks.overdriveProjector);
-        if(overdriveProjNode != null){
-            mountSerpuloNode(
-                overdriveProjNode,
-                GalaxyBlocks.advancedOverdriveProjector,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.navalFortress), new Objectives.Produce(GalaxyItems.steelCable))
-            );
-        }
-
-        // DIY Spacecraft T1 & T2 require capturing Planetary Terminal (Serpulo campaign finale)
+        // Reparent vanilla Advanced Launch Pad (and its Landing Pad -> Interplanetary Accelerator +
+        // Galaxy DIY Spacecraft T1/T2 subtree) directly under Core: Shard (Serpulo root, index 0)
+        // so it forms a clean standalone aerospace trunk while keeping all unlock objectives unchanged.
         TechNode launchPadNode = findInTree(Planets.serpulo.techTree, Blocks.advancedLaunchPad);
         if(launchPadNode == null){
             launchPadNode = findInTree(Planets.serpulo.techTree, Blocks.launchPad);
         }
         if(launchPadNode != null){
+            reparentSerpuloNode(launchPadNode, Planets.serpulo.techTree, 0);
             TechNode dockNode = mountSerpuloNode(
                 launchPadNode,
                 GalaxySpacecraftBlocks.spacecraftDockyard,
@@ -672,23 +729,14 @@ public class GalaxyTechTree{
                 GalaxyTurrets.chargeBeamSmall,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.frontier), new Objectives.Produce(GalaxyItems.wafer))
             );
+            // Position chargeBeamSmall between meltdown and shockMine for 0px symmetry on Lancer
+            TechNode shockMineNode = findInTree(lancerNode, Blocks.shockMine);
+            if(shockMineNode != null && lancerNode.children.contains(shockMineNode)){
+                lancerNode.children.remove(shockMineNode);
+                lancerNode.children.add(shockMineNode);
+            }
 
-            TechNode particleEnergyNode = mountSerpuloNode(
-                chargeBeamNode,
-                GalaxyTurrets.particleEnergyLauncher,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor))
-            );
-            mountSerpuloNode(
-                particleEnergyNode,
-                GalaxyTurrets.prismTower,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(GalaxyItems.circuitBoard))
-            );
-            mountSerpuloNode(
-                particleEnergyNode,
-                GalaxyTurrets.u5cBeam,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(Items.thorium))
-            );
-
+            // Narrower Particle Laser on left (adjacent to Meltdown) and wider Particle Energy on right (adjacent to Shock Mine)
             TechNode particleLaserNode = mountSerpuloNode(
                 chargeBeamNode,
                 GalaxyTurrets.particleLaser,
@@ -705,6 +753,22 @@ public class GalaxyTechTree{
                 GalaxyTurrets.clusterLaser,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.mycelialBastion), new Objectives.Produce(GalaxyItems.compositeFabric))
             );
+
+            TechNode particleEnergyNode = mountSerpuloNode(
+                chargeBeamNode,
+                GalaxyTurrets.particleEnergyLauncher,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor))
+            );
+            mountSerpuloNode(
+                particleEnergyNode,
+                GalaxyTurrets.prismTower,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(GalaxyItems.circuitBoard))
+            );
+            mountSerpuloNode(
+                particleEnergyNode,
+                GalaxyTurrets.u5cBeam,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(Items.thorium))
+            );
         }
 
         TechNode rippleNode = findInTree(Planets.serpulo.techTree, Blocks.ripple);
@@ -715,15 +779,10 @@ public class GalaxyTechTree{
                 GalaxyTurrets.particleProjector,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.stainedMountains), new Objectives.Produce(Items.titanium))
             );
-            // Stage 2 (perilousHarbor): Seagull (needs Plastanium)
-            mountSerpuloNode(
-                projNode,
-                GalaxyTurrets.seagull,
-                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor), new Objectives.Produce(Items.plastanium))
-            );
+            // Symmetric 3-way layout under Particle Projector: [Polaris (w=2), Seagull (w=1), Particle Oscillator (w=2)]
             // Stage 2 (facility32m): Polaris & Tsunami (needs Bronze Plate + Wafer)
             TechNode polarisNode = mountSerpuloNode(
-                rippleNode,
+                projNode,
                 GalaxyTurrets.polaris,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.facility32m), new Objectives.Produce(Items.plastanium))
             );
@@ -737,6 +796,12 @@ public class GalaxyTechTree{
                 polarisNode,
                 GalaxyTurrets.burstScatter,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.tarFields), new Objectives.Produce(Items.thorium))
+            );
+            // Stage 2 (perilousHarbor): Seagull (needs Plastanium)
+            mountSerpuloNode(
+                projNode,
+                GalaxyTurrets.seagull,
+                Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor), new Objectives.Produce(Items.plastanium))
             );
             // Stage 4 (impact0078): Particle Oscillator (needs Dense Steel Plate)
             TechNode oscNode = mountSerpuloNode(
@@ -757,11 +822,12 @@ public class GalaxyTechTree{
             );
         }
 
-        TechNode scorchNode = findInTree(Planets.serpulo.techTree, Blocks.scorch);
-        if(scorchNode != null){
+        // Cinder is a liquid flamethrower turret: mount under Wave (liquid turret branch; keeps Scorch symmetric)
+        TechNode waveNode = findInTree(Planets.serpulo.techTree, Blocks.wave);
+        if(waveNode != null){
             // Cinder needs Plastic + Fuel -> testingGrounds (after Catalytic Refinery & Polymer Compressor)
             mountSerpuloNode(
-                scorchNode,
+                waveNode,
                 GalaxyTurrets.cinder,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.testingGrounds), new Objectives.Produce(GalaxyItems.plastic))
             );
@@ -771,10 +837,11 @@ public class GalaxyTechTree{
         // 8. Non-Psionic Units & Unit Factories (3 factories + 6 units)
         //    (heavySteelMech is already mounted under heavySteelCore above)
         // ----------------------------------------------------------------
-        TechNode groundFactoryNode = findInTree(Planets.serpulo.techTree, Blocks.groundFactory);
-        if(groundFactoryNode != null){
+        // Mount Magneto Howl under Dagger (matching vanilla Nova & Crawler; keeps Ground Factory symmetric)
+        TechNode daggerNode = findInTree(Planets.serpulo.techTree, UnitTypes.dagger);
+        if(daggerNode != null){
             mountSerpuloNode(
-                groundFactoryNode,
+                daggerNode,
                 GalaxyUnits.magnetoHowl,
                 with(Items.silicon, 900, GalaxyItems.steelPlate, 650, GalaxyItems.bronzePlate, 450, GalaxyItems.wafer, 300),
                 Seq.with(new Objectives.SectorComplete(SectorPresets.perilousHarbor), new Objectives.Produce(GalaxyItems.wafer))
@@ -789,16 +856,17 @@ public class GalaxyTechTree{
                 Seq.with(new Objectives.SectorComplete(SectorPresets.windsweptIslands), new Objectives.Produce(GalaxyItems.siliconBattery))
             );
 
-            // Taianer Pad (needs Dense Steel Plate + Steel Cable) -> desolateRift
+            // Taianer Pad -> Taianer Mech -> Prasko Pad -> Prasko Airship (linear chain matches Flare width = 2,
+            // keeping Air Factory -> Naval Factory 0px aligned)
             TechNode taianerPadNode = mountSerpuloNode(
                 droneFacNode,
                 GalaxyBlocks.taianerPad,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.desolateRift), new Objectives.Produce(GalaxyItems.steelCable))
             );
-            mountSerpuloNode(taianerPadNode, GalaxyUnits.taianerMech);
+            TechNode taianerMechNode = mountSerpuloNode(taianerPadNode, GalaxyUnits.taianerMech);
             // Prasko Pad (needs Composite Fabric) -> weatheredChannels
             TechNode praskoPadNode = mountSerpuloNode(
-                taianerPadNode,
+                taianerMechNode,
                 GalaxyBlocks.praskoPad,
                 Seq.with(new Objectives.SectorComplete(SectorPresets.weatheredChannels), new Objectives.Produce(GalaxyItems.compositeFabric))
             );
@@ -876,6 +944,27 @@ public class GalaxyTechTree{
                 GalaxyRecipes.polymerInsulation,
                 Seq.with(new Objectives.Research(GalaxyBlocks.polymerCompressor))
             );
+        }
+    }
+
+    private static void reparentSerpuloNode(TechNode node, TechNode newParent, int insertIndex){
+        if(node == null || newParent == null || node == newParent) return;
+        if(node.parent != null){
+            node.parent.children.remove(node);
+        }
+        node.parent = newParent;
+        if(!newParent.children.contains(node)){
+            int idx = Math.max(0, Math.min(insertIndex, newParent.children.size));
+            newParent.children.insert(idx, node);
+        }
+        updateDepths(node);
+    }
+
+    private static void updateDepths(TechNode node){
+        if(node == null) return;
+        node.depth = node.parent == null ? 0 : node.parent.depth + 1;
+        for(TechNode child : node.children){
+            updateDepths(child);
         }
     }
 

@@ -1,9 +1,7 @@
 package galaxy.spacecraft.ui;
 
 import arc.*;
-import arc.graphics.*;
 import arc.math.*;
-import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import galaxy.spacecraft.blocks.*;
@@ -18,18 +16,16 @@ import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
 
 /**
- * Interactive 5x5 Rocket Launch Pad & Interplanetary Shuttle Port Console.
- * Supports dockyard loading, port naming, outbound/inbound buffer inspection,
- * manual DIY flight planning + boarding, ground unloading, and autonomous
- * round-trip shuttle route scheduling between cross-planet pads.
+ * Interactive 5x5 Rocket Launch Pad Console.
+ * Empty pads can pull an assembled spacecraft from a nearby dockyard;
+ * loaded pads display full orbital flight analysis, destination selection,
+ * boarding toggle, rescue targets, ground unloading, and seamless top-down ignition.
  */
 public class SpacecraftLaunchPadDialog{
-    private static final float[] THRESHOLD_OPTIONS = {0f, 0.25f, 0.50f, 0.75f, 1.0f};
-
     public static void show(SpacecraftLaunchPadBlock.LaunchPadBuild pad){
         if(pad == null || Vars.headless) return;
-        Planet fromPlanet = PlanetaryEnvironment.getActivePlanet();
-        if(fromPlanet == null) fromPlanet = mindustry.content.Planets.serpulo;
+        Planet activePlanet = PlanetaryEnvironment.getActivePlanet();
+        final Planet fromPlanet = activePlanet != null ? activePlanet : mindustry.content.Planets.serpulo;
 
         BaseDialog dialog = new BaseDialog(tr("galaxy.space.pad.title", "Rocket Launch Pad Console"));
         dialog.addCloseButton();
@@ -45,53 +41,12 @@ public class SpacecraftLaunchPadDialog{
         };
 
         Table body = new Table();
-        float paneW = Math.min(780f, Core.graphics.getWidth() / Scl.scl() - 32f);
+        float paneW = Math.min(760f, Core.graphics.getWidth() / Scl.scl() - 32f);
 
         Runnable[] refresh = new Runnable[1];
-        Planet finalFromPlanet = fromPlanet;
         refresh[0] = () -> {
             body.clear();
             boolean campaignMode = SpacecraftFleetSystem.isCampaignActive();
-
-            // Port Identity & Conveyor/Conduit Buffer Status (always visible)
-            body.table(Tex.pane, portBox -> {
-                portBox.margin(10f).left();
-                portBox.table(nameRow -> {
-                    nameRow.left();
-                    nameRow.add(tr("galaxy.space.pad.station-name", "Port Name:") + " ").left();
-                    String initName = pad.stationName != null && !pad.stationName.isEmpty()
-                        ? pad.stationName : pad.displayStationName();
-                    nameRow.field(initName, s -> {
-                        pad.stationName = s != null ? s.trim() : "";
-                        if(campaignMode) SpacecraftFleetSystem.syncLivePadToRegistry(pad, false);
-                    }).width(240f).maxTextLength(28).left();
-                }).left().row();
-
-                int outCount = pad.totalOutboundBuffered();
-                int inCount = pad.items != null ? pad.items.total() : 0;
-                float fuelAmt = pad.liquids != null ? pad.liquids.currentAmount() : 0f;
-                String fuelName = pad.liquids != null && fuelAmt > 0.1f && pad.liquids.current() != null
-                    ? pad.liquids.current().localizedName : "-";
-
-                portBox.table(statRow -> {
-                    statRow.left();
-                    statRow.add("[lightgray]" + tr("galaxy.space.pad.buf-outbound", "Outbound Buffer") + ": [white]" + outCount
-                        + "/" + SpacecraftLaunchPadBlock.OUTBOUND_TOTAL_CAP
-                        + "  [lightgray]| " + tr("galaxy.space.pad.buf-inbound", "Inbound Unload") + ": [white]" + inCount
-                        + "  [lightgray]| " + tr("galaxy.space.pad.buf-fuel", "Pad Fuel") + ": [white]" + Math.round(fuelAmt)
-                        + " (" + fuelName + ")[]").wrap().left();
-                    if(outCount > 0 && pad.team != null && pad.team.core() != null){
-                        statRow.button(tr("galaxy.space.pad.reclaim-outbound", "Return to Core"), Icon.box, () -> {
-                            int moved = pad.reclaimOutboundToCore();
-                            if(Vars.ui != null && Vars.ui.hudfrag != null && moved > 0){
-                                Vars.ui.hudfrag.showToast(Icon.box, trFmt("galaxy.space.pad.reclaim-done",
-                                    "Returned {0} buffered items to Core.", moved));
-                            }
-                            refresh[0].run();
-                        }).height(34f).padLeft(10f);
-                    }
-                }).left().padTop(5f).row();
-            }).growX().padBottom(8f).row();
 
             // Case 1: Pad is empty -> allow quick-loading from a nearby Dockyard
             if(!pad.hasLoadedShip()){
@@ -137,7 +92,7 @@ public class SpacecraftLaunchPadDialog{
                 return;
             }
 
-            // Case 2: Loaded upright spacecraft ready for route planning, ignition, or shuttle automation
+            // Case 2: Loaded upright spacecraft ready for route planning & ignition
             SpacecraftBlueprint bp = pad.loadedShip;
             Planet destPlanet = selectedPlanet[0];
             boolean isRescue = rescueTarget[0] != null && rescueTarget[0].status == SpacecraftInstance.Status.STRANDED;
@@ -145,7 +100,7 @@ public class SpacecraftLaunchPadDialog{
                 Planet rp = Vars.content.planet(rescueTarget[0].destPlanetName);
                 if(rp != null) destPlanet = rp;
             }
-            OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, finalFromPlanet, destPlanet, isRescue);
+            OrbitalMechanics.RouteAnalysis route = OrbitalMechanics.analyzeRoute(bp, fromPlanet, destPlanet, isRescue);
 
             body.table(Tex.pane, top -> {
                 top.margin(10f).left();
@@ -155,7 +110,6 @@ public class SpacecraftLaunchPadDialog{
                     nr.field(shipName[0], s -> {
                         shipName[0] = s;
                         pad.loadedShipName = s;
-                        if(campaignMode) SpacecraftFleetSystem.syncLivePadToRegistry(pad, false);
                     }).width(220f).left();
                 }).left().row();
 
@@ -165,22 +119,21 @@ public class SpacecraftLaunchPadDialog{
                     : (bp.torqueRatio <= OrbitalMechanics.MAX_TORQUE_RATIO ? "[accent]" : "[scarlet]");
                 String dvCol = route.dvOk ? "[green]" : "[scarlet]";
                 String heatCol = route.heatOk ? "[green]" : "[scarlet]";
-                int cargoCap = bp.totalCargoCapacity();
-                int cargoNow = bp.totalStorageCargoItems();
 
                 top.add(tr("galaxy.space.ui.cmd-tier", "Command") + ": [white]T" + bp.commandTier
                     + "  | " + tr("galaxy.space.ui.size", "Hull") + ": " + spanCol + bp.width + "x" + bp.height + "/" + bp.maxSpan + "[]"
-                    + "  | " + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + cargoNow + "/" + cargoCap + "[]"
-                    + "  | " + tr("galaxy.space.ui.fuel", "Fuel") + ": [white]" + Math.round(bp.totalFuelUnits) + "/" + Math.round(bp.totalPropellantCapacity()) + "[]").wrap().left().padTop(6f).row();
+                    + "  | " + tr("galaxy.space.ui.mass", "Mass") + ": [white]" + Math.round(bp.dryMass) + "t + "
+                    + Math.round(bp.fuelMass) + "t Fuel + " + Math.round(bp.cargoMass) + "t Cargo").wrap().left().padTop(6f).row();
 
                 top.add(tr("galaxy.space.ui.twr", "TWR") + ": " + twrCol + String.format("%.2f", bp.twr) + "[]"
                     + "  | Isp: [white]" + Math.round(bp.effectiveIsp) + "s[]"
                     + "  | " + tr("galaxy.space.ui.torque", "Torque") + ": " + trqCol + Math.round(bp.torqueRatio * 100f) + "%[]"
-                    + "  | " + tr("galaxy.space.ui.heat", "Heat Shield") + ": " + heatCol + Math.round(bp.leadingShieldCoverage * 100f) + "%[]").left().padTop(4f).row();
+                    + "  | " + tr("galaxy.space.ui.cargo", "Cargo") + ": [white]" + bp.totalCargoItems() + "[]").wrap().left().padTop(4f).row();
 
                 top.add(tr("galaxy.space.ui.dv", "Delta-V") + ": " + dvCol + Math.round(bp.availableDeltaV)
                     + " / " + Math.round(route.totalDv) + " m/s[]"
-                    + "  (" + Math.round(route.ascentDv) + "+" + Math.round(route.transferDv) + "+" + Math.round(route.landingDv) + ")").wrap().left().padTop(4f).row();
+                    + "  (" + Math.round(route.ascentDv) + "+" + Math.round(route.transferDv) + "+" + Math.round(route.landingDv) + ")"
+                    + "  | " + tr("galaxy.space.ui.heat", "Heat Shield") + ": " + heatCol + Math.round(bp.leadingShieldCoverage * 100f) + "%[]").wrap().left().padTop(4f).row();
 
                 int capPct = Math.round(route.routeCaptureRatio * 100f);
                 int riskPct = Math.round(route.ambushRisk * 100f);
@@ -214,12 +167,7 @@ public class SpacecraftLaunchPadDialog{
                 }
             }).growX().row();
 
-            // Automated Interplanetary Shuttle Section (Campaign only)
-            if(campaignMode){
-                buildShuttleSection(body, pad, finalFromPlanet, paneW - 28f, refresh[0]);
-            }
-
-            // Manual Destination Planet & Sector Selection
+            // Destination Planet & Sector Selection
             body.table(Tex.pane, mid -> {
                 mid.margin(10f).left();
                 mid.add("[accent]" + tr("galaxy.space.ui.dest-select", "Destination Planet & Landing Zone")).left().row();
@@ -228,7 +176,7 @@ public class SpacecraftLaunchPadDialog{
                 mid.table(plRow -> {
                     plRow.left().defaults().height(34f).pad(3f);
                     for(Planet p : Vars.content.planets()){
-                        if(p == finalFromPlanet || !p.accessible || p.sectors == null || p.sectors.isEmpty()) continue;
+                        if(p == fromPlanet || !p.accessible || p.sectors == null || p.sectors.isEmpty()) continue;
                         anyDestPlanet[0] = true;
                         String pn = p.localizedName != null ? p.localizedName : p.name;
                         boolean sel = selectedPlanet[0] == p && rescueTarget[0] == null;
@@ -345,216 +293,8 @@ public class SpacecraftLaunchPadDialog{
         };
 
         refresh[0].run();
-        dialog.cont.pane(body).width(paneW).maxHeight(Core.graphics.getHeight() / Scl.scl() * 0.80f);
+        dialog.cont.pane(body).width(paneW).maxHeight(Core.graphics.getHeight() / Scl.scl() * 0.78f);
         dialog.show();
-    }
-
-    private static void buildShuttleSection(
-        Table body,
-        SpacecraftLaunchPadBlock.LaunchPadBuild pad,
-        Planet fromPlanet,
-        float innerW,
-        Runnable refresh
-    ){
-        String myKey = pad.getPadKey();
-        if(myKey.isEmpty()) return;
-
-        SpacecraftFleetSystem.syncLivePadToRegistry(pad, false);
-        Seq<PadStationRecord> remotePads = SpacecraftFleetSystem.getRemotePadStationsFor(fromPlanet);
-        SpacecraftShuttleRoute sr = pad.shuttleRoute;
-        boolean enabled = sr != null && sr.enabled;
-
-        body.table(Tex.pane, sbox -> {
-            sbox.margin(10f).left();
-            sbox.table(hdr -> {
-                hdr.left();
-                hdr.add("[sky]" + tr("galaxy.space.shuttle.title", "Automated Interplanetary Shuttle")).left().growX();
-                String toggleTxt = enabled
-                    ? "[sky]" + tr("galaxy.space.shuttle.enabled", "Auto-Shuttle: ON")
-                    : tr("galaxy.space.shuttle.disabled", "Auto-Shuttle: OFF");
-                hdr.button(toggleTxt, Icon.refresh, Styles.togglet, () -> {
-                    if(pad.shuttleRoute == null){
-                        pad.shuttleRoute = new SpacecraftShuttleRoute();
-                        pad.shuttleRoute.homePadKey = myKey;
-                        pad.shuttleRoute.headingToTarget = true;
-                        if(!remotePads.isEmpty()){
-                            pad.shuttleRoute.targetPadKey = remotePads.first().padKey;
-                        }
-                    }
-                    if(pad.shuttleRoute.homePadKey.isEmpty()) pad.shuttleRoute.homePadKey = myKey;
-                    if(!pad.shuttleRoute.enabled && pad.shuttleRoute.targetPadKey.isEmpty() && !remotePads.isEmpty()){
-                        pad.shuttleRoute.targetPadKey = remotePads.first().padKey;
-                    }
-                    pad.shuttleRoute.enabled = !pad.shuttleRoute.enabled;
-                    SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                    refresh.run();
-                }).checked(enabled).size(195f, 36f).right();
-            }).growX().row();
-
-            sbox.add("[lightgray]" + tr("galaxy.space.shuttle.desc",
-                "Feed cargo via conveyors and propellant via conduits directly into this Launch Pad. Once fueled and loaded, this DIY ship will autonomously shuttle back and forth."))
-                .wrap().width(innerW).left().padTop(4f).row();
-
-            if(remotePads.isEmpty()){
-                sbox.add("[accent]* " + tr("galaxy.space.shuttle.no-remote-pads",
-                    "No Rocket Launch Pads detected on other planets yet. Build a 5x5 Rocket Launch Pad on your destination planet first."))
-                    .wrap().width(innerW).left().padTop(6f).row();
-                return;
-            }
-
-            if(pad.shuttleRoute == null){
-                pad.shuttleRoute = new SpacecraftShuttleRoute();
-                pad.shuttleRoute.homePadKey = myKey;
-                pad.shuttleRoute.targetPadKey = remotePads.first().padKey;
-                pad.shuttleRoute.headingToTarget = true;
-            }
-            SpacecraftShuttleRoute route = pad.shuttleRoute;
-            // Ensure remote partner pad selection stays anchored to this pad as one endpoint
-            String initialPartnerKey = myKey.equals(route.homePadKey) ? route.targetPadKey : route.homePadKey;
-            boolean partnerStillValid = remotePads.contains(r -> r.padKey.equals(initialPartnerKey));
-            String resolvedPartnerKey = initialPartnerKey;
-            if(!partnerStillValid){
-                route.homePadKey = myKey;
-                route.targetPadKey = remotePads.first().padKey;
-                route.headingToTarget = true;
-                resolvedPartnerKey = route.targetPadKey;
-            }
-            final String activePartnerKey = resolvedPartnerKey;
-
-            sbox.add("[white]" + tr("galaxy.space.shuttle.partner-pad", "Bound Destination Port:")).left().padTop(6f).row();
-            sbox.table(pRow -> {
-                pRow.left().defaults().height(34f).pad(3f);
-                int col = 0;
-                for(PadStationRecord rec : remotePads){
-                    boolean sel = rec.padKey.equals(activePartnerKey);
-                    String lbl = (sel ? "[sky]" : "[white]") + rec.stationName
-                        + " [lightgray](" + InterplanetaryLogisticsSystem.formatTarget(rec.sectorKey) + ")";
-                    pRow.button(lbl, Styles.togglet, () -> {
-                        route.homePadKey = myKey;
-                        route.targetPadKey = rec.padKey;
-                        route.headingToTarget = true;
-                        SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                        refresh.run();
-                    }).checked(sel).minWidth(200f);
-                    if(++col % 2 == 0) pRow.row();
-                }
-            }).left().padTop(3f).row();
-
-            // Cargo filters & dispatch thresholds
-            sbox.table(cfg -> {
-                cfg.left().defaults().height(36f).padRight(8f).padTop(6f);
-
-                Seq<String> outF = route.filterForPad(myKey);
-                Seq<String> retF = route.filterForPad(activePartnerKey);
-                cfg.button(trFmt("galaxy.space.shuttle.out-filter", "Outbound Filter ({0})",
-                    outF.isEmpty() ? tr("galaxy.space.shuttle.any", "Any") : String.valueOf(outF.size)), Icon.box, () -> {
-                    showItemFilterDialog(tr("galaxy.space.shuttle.out-filter-title", "Outbound Cargo Filter (Departing Here)"), outF, () -> {
-                        SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                        refresh.run();
-                    });
-                }).minWidth(175f);
-
-                cfg.button(trFmt("galaxy.space.shuttle.ret-filter", "Return Filter ({0})",
-                    retF.isEmpty() ? tr("galaxy.space.shuttle.any", "Any") : String.valueOf(retF.size)), Icon.box, () -> {
-                    showItemFilterDialog(tr("galaxy.space.shuttle.ret-filter-title", "Return Cargo Filter (From Destination)"), retF, () -> {
-                        SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                        refresh.run();
-                    });
-                }).minWidth(175f);
-
-                cfg.button(trFmt("galaxy.space.shuttle.min-cargo", "Load >= {0}%", Math.round(route.minCargoFraction * 100f)), () -> {
-                    float next = THRESHOLD_OPTIONS[0];
-                    for(int i = 0; i < THRESHOLD_OPTIONS.length; i++){
-                        if(Math.abs(THRESHOLD_OPTIONS[i] - route.minCargoFraction) < 0.05f){
-                            next = THRESHOLD_OPTIONS[(i + 1) % THRESHOLD_OPTIONS.length];
-                            break;
-                        }
-                    }
-                    route.minCargoFraction = next;
-                    SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                    refresh.run();
-                }).minWidth(125f);
-
-                cfg.button(route.unloadToCoreFallback
-                    ? "[green]" + tr("galaxy.space.shuttle.core-fb-on", "Core Overflow: ON")
-                    : "[lightgray]" + tr("galaxy.space.shuttle.core-fb-off", "Core Overflow: OFF"),
-                    Styles.togglet, () -> {
-                        route.unloadToCoreFallback = !route.unloadToCoreFallback;
-                        SpacecraftFleetSystem.syncLivePadToRegistry(pad, true);
-                        refresh.run();
-                    }).checked(route.unloadToCoreFallback).minWidth(150f);
-            }).left().row();
-
-            if(route.enabled){
-                SpacecraftFleetSystem.ShuttleReadiness st = SpacecraftFleetSystem.evaluateShuttleReadiness(
-                    pad.loadedShip, route, myKey, pad.shuttleDwellSec);
-                String statusLine = formatReadinessText(st, pad.loadedShip, route);
-                sbox.add(statusLine + "  [lightgray](" + trFmt("galaxy.space.shuttle.trips", "Trips: {0} · Delivered: {1}",
-                    route.completedTrips, route.totalItemsDelivered) + ")").wrap().width(innerW).left().padTop(6f).row();
-            }
-        }).growX().padTop(8f).row();
-    }
-
-    public static String formatReadinessText(
-        SpacecraftFleetSystem.ShuttleReadiness st,
-        SpacecraftBlueprint bp,
-        SpacecraftShuttleRoute route
-    ){
-        return switch(st){
-            case READY -> "[green]" + tr("galaxy.space.shuttle.st.ready", "Ready — auto-launching shortly!");
-            case WAIT_CARGO -> {
-                int cap = bp != null ? bp.totalCargoCapacity() : 0;
-                int now = bp != null ? bp.totalStorageCargoItems() : 0;
-                int pct = cap > 0 ? Math.round(now * 100f / cap) : 100;
-                yield "[accent]" + trFmt("galaxy.space.shuttle.st.cargo", "Loading cargo ({0}% / {1}% target)...",
-                    pct, Math.round(route.minCargoFraction * 100f));
-            }
-            case WAIT_FUEL_OR_DESIGN -> "[scarlet]" + tr("galaxy.space.shuttle.st.fuel", "Waiting for safe propellant / Delta-V & hull check...");
-            case WAIT_DEST_BUSY -> "[accent]" + tr("galaxy.space.shuttle.st.busy", "Waiting for destination Launch Pad to clear...");
-            case WAIT_DEST_MISSING -> "[scarlet]" + tr("galaxy.space.shuttle.st.missing", "Destination Launch Pad missing!");
-            case INVALID_ROUTE -> "[scarlet]" + tr("galaxy.space.shuttle.st.invalid", "Invalid route (must connect two different planets).");
-            default -> "[lightgray]" + tr("galaxy.space.shuttle.disabled", "Auto-Shuttle: OFF");
-        };
-    }
-
-    private static void showItemFilterDialog(String title, Seq<String> filterList, Runnable onChanged){
-        BaseDialog dlg = new BaseDialog(title);
-        dlg.addCloseButton();
-
-        Table grid = new Table();
-        Runnable[] rebuild = new Runnable[1];
-        rebuild[0] = () -> {
-            grid.clear();
-            int cols = 8;
-            int idx = 0;
-            for(Item item : Vars.content.items()){
-                if(item == null || item.isHidden()) continue;
-                boolean sel = filterList.contains(item.name);
-                grid.button(b -> {
-                    b.image(item.uiIcon).size(26f);
-                }, Styles.togglet, () -> {
-                    if(filterList.contains(item.name)){
-                        filterList.remove(item.name);
-                    }else{
-                        filterList.add(item.name);
-                    }
-                    onChanged.run();
-                    rebuild[0].run();
-                }).checked(sel).size(44f).pad(3f).tooltip(item.localizedName);
-                if(++idx % cols == 0) grid.row();
-            }
-        };
-        rebuild[0].run();
-
-        dlg.cont.add("[lightgray]" + tr("galaxy.space.shuttle.filter-hint",
-            "Tap items to toggle. Leave empty to load any item fed into the pad.")).wrap().width(420f).padBottom(8f).row();
-        dlg.cont.pane(grid).maxHeight(360f).pad(6f).row();
-        dlg.buttons.button(tr("galaxy.space.shuttle.filter-clear", "Clear (Allow Any)"), Icon.trash, () -> {
-            filterList.clear();
-            onChanged.run();
-            rebuild[0].run();
-        }).size(200f, 50f);
-        dlg.show();
     }
 
     private static Planet defaultTargetPlanet(Planet current){
