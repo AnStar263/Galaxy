@@ -506,14 +506,17 @@ public class GalaxyFx{
             color();
         });
 
-        harmonicOverchargeShoot = new Effect(18f, e -> {
+        harmonicOverchargeShoot = new Effect(20f, e -> {
+            Draw.z(Layer.effect + 0.5f);
             Draw.blend(Blending.additive);
+            color(Color.valueOf("ffaa2b"), e.color, e.fout());
+            Drawf.tri(e.x, e.y, 8.2f * e.fout(), 30f * e.fout(), e.rotation);
             color(Color.white, e.color, e.fin());
-            Drawf.tri(e.x, e.y, 6.2f * e.fout(), 24f * e.fout(), e.rotation);
-            stroke(1.8f * e.fout());
-            Lines.poly(e.x, e.y, 4, 3f + 11f * e.fin(), e.rotation);
-            randLenVectors(e.id, 7, 4f + 22f * e.fin(), e.rotation, 38f, (x, y) ->
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 5.2f * e.fout()));
+            Drawf.tri(e.x, e.y, 4.4f * e.fout(), 20f * e.fout(), e.rotation);
+            stroke(2.2f * e.fout());
+            Lines.poly(e.x, e.y, 4, 4f + 14f * e.fin(), e.rotation);
+            randLenVectors(e.id, 8, 5f + 26f * e.fin(), e.rotation, 42f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 6.5f * e.fout()));
             Draw.blend();
             color();
         });
@@ -530,8 +533,8 @@ public class GalaxyFx{
             color();
         });
 
-        // MOBA Statikk-Shiv style jagged multi-layer conductive chain lightning
-        conductiveArcChain = new Effect(18f, 320f, e -> {
+        // MOBA Statikk-Shiv style high-visibility yellow conductive chain lightning
+        conductiveArcChain = new Effect(26f, 360f, e -> {
             if(!(e.data instanceof ConductiveArcData d)) return;
             float dx = d.toX - e.x, dy = d.toY - e.y;
             float dst = Mathf.dst(dx, dy);
@@ -539,17 +542,16 @@ public class GalaxyFx{
 
             float nx = dx / dst, ny = dy / dst;
             float px = -ny, py = nx;
-            int links = Math.max(3, Mathf.ceil(dst / 7.5f));
+            int links = Math.max(4, Mathf.ceil(dst / 9f));
             float spacing = dst / links;
-            float jitter = Math.min(5.5f, dst * 0.14f);
-            float fout = e.fout();
+            float jitter = Math.min(8.5f, Math.max(3.5f, dst * 0.19f));
+            float vis = Mathf.pow(e.fout(), 0.65f);
 
-            Draw.z(Layer.bullet + 1.5f);
-            Draw.blend(Blending.additive);
+            Draw.z(Layer.effect + 1.2f);
 
-            // Pass 1: Wide outer sky-blue / primary electric aura
-            stroke((d.stroke * 2.3f) * fout);
-            color(e.color, 0.55f * fout);
+            // Pass 1 (Normal blend): Crisp amber-gold outer bolt body so lightning stays vivid on bright floors
+            stroke((d.stroke * 1.9f) * vis);
+            color(d.secondaryColor, 0.90f * vis);
             Lines.beginLine();
             Lines.linePoint(e.x, e.y);
             fxRand.setSeed(e.id * 31L + 7L);
@@ -561,23 +563,74 @@ public class GalaxyFx{
             Lines.linePoint(d.toX, d.toY);
             Lines.endLine();
 
-            // Pass 2: Secondary violet harmonic fork filament (subtle phase-shifted arc)
-            stroke((d.stroke * 1.15f) * fout);
-            color(d.secondaryColor, 0.78f * fout);
+            // Pass 2 (Normal blend): Solid electric-yellow primary bolt following exact same path
+            stroke((d.stroke * 1.25f) * vis);
+            color(e.color, 0.96f * vis);
+            Lines.beginLine();
+            Lines.linePoint(e.x, e.y);
+            fxRand.setSeed(e.id * 31L + 7L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter);
+                Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
+            }
+            Lines.linePoint(d.toX, d.toY);
+            Lines.endLine();
+
+            // Switch to additive for glowing electric halo, crackling fork filament, sub-sparks & white core
+            Draw.blend(Blending.additive);
+
+            // Pass 3: Wide golden-yellow outer electric bloom
+            stroke((d.stroke * 3.4f) * vis);
+            color(d.secondaryColor, 0.42f * vis);
+            Lines.beginLine();
+            Lines.linePoint(e.x, e.y);
+            fxRand.setSeed(e.id * 31L + 7L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter);
+                Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
+            }
+            Lines.linePoint(d.toX, d.toY);
+            Lines.endLine();
+
+            // Pass 4: Secondary crackling phase-shifted yellow arc filament
+            stroke((d.stroke * 1.1f) * vis);
+            color(e.color, 0.85f * vis);
             Lines.beginLine();
             Lines.linePoint(e.x, e.y);
             fxRand.setSeed(e.id * 53L + 19L);
             for(int i = 1; i < links; i++){
                 float len = i * spacing;
-                float off = fxRand.range(jitter * 1.25f);
+                float off = fxRand.range(jitter * 1.35f);
                 Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
             }
             Lines.linePoint(d.toX, d.toY);
             Lines.endLine();
 
-            // Pass 3: Blinding white inner bolt core following Pass 1 path
-            stroke(Math.max(0.9f, d.stroke * 0.75f * fout));
-            color(Color.white, 0.95f * fout);
+            // Pass 5: Short jagged side-branch sparks jutting out from bolt vertices
+            stroke(Math.max(1.2f, d.stroke * 0.65f * vis));
+            color(e.color, 0.90f * vis);
+            fxRand.setSeed(e.id * 31L + 7L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter);
+                if(i % 2 == 1){
+                    float vx = e.x + nx * len + px * off;
+                    float vy = e.y + ny * len + py * off;
+                    float sign = (i % 4 == 1) ? 1f : -1f;
+                    float bx = vx + (nx * 4.5f + px * sign * 6.5f);
+                    float by = vy + (ny * 4.5f + py * sign * 6.5f);
+                    float tx = bx + (nx * 4f + px * sign * 4.5f);
+                    float ty = by + (ny * 4f + py * sign * 4.5f);
+                    Lines.line(vx, vy, bx, by);
+                    Lines.line(bx, by, tx, ty);
+                }
+            }
+
+            // Pass 6: Blinding white inner lightning core
+            stroke(Math.max(1.3f, d.stroke * 0.72f * vis));
+            color(Color.white, 0.98f * vis);
             Lines.beginLine();
             Lines.linePoint(e.x, e.y);
             fxRand.setSeed(e.id * 31L + 7L);
@@ -589,49 +642,80 @@ public class GalaxyFx{
             Lines.linePoint(d.toX, d.toY);
             Lines.endLine();
 
+            // Bright electric anchor flashes at both endpoints
+            color(e.color, 0.80f * vis);
+            Fill.circle(e.x, e.y, d.stroke * 1.45f * vis);
+            Fill.circle(d.toX, d.toY, d.stroke * 1.75f * vis);
+            color(Color.white, 0.95f * vis);
+            Fill.circle(e.x, e.y, d.stroke * 0.70f * vis);
+            Fill.circle(d.toX, d.toY, d.stroke * 0.85f * vis);
+
             Draw.blend();
+            Drawf.light(e.x, e.y, d.toX, d.toY, d.stroke * 7.5f, e.color, 0.75f * vis);
             color();
         });
 
-        conductiveNodeHit = new Effect(18f, e -> {
-            Draw.z(Layer.bullet + 1.6f);
+        conductiveNodeHit = new Effect(24f, e -> {
+            float vis = Mathf.pow(e.fout(), 0.7f);
+            Draw.z(Layer.effect + 1.3f);
+            // Normal-blend golden ring for crisp contrast on bright lunar terrain
+            color(Color.valueOf("ffaa2b"), e.color, e.fout());
+            stroke(2.6f * vis);
+            Lines.poly(e.x, e.y, 4, 4.5f + 16f * e.fin(), 45f);
+
             Draw.blend(Blending.additive);
+            color(e.color, 0.75f * vis);
+            Fill.circle(e.x, e.y, 8.5f * vis);
+            color(Color.white, 0.95f * vis);
+            Fill.circle(e.x, e.y, 4.4f * vis);
+            stroke(2.0f * vis);
             color(Color.white, e.color, e.fin());
-            Fill.circle(e.x, e.y, 4.2f * e.fout());
-            stroke(1.6f * e.fout());
-            Lines.poly(e.x, e.y, 4, 3.5f + 11f * e.fin(), 45f);
-            randLenVectors(e.id, 6, 3f + 16f * e.finpow(), (x, y) ->
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 4.2f * e.fout()));
+            randLenVectors(e.id, 8, 4f + 22f * e.finpow(), (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 6.8f * vis));
             Draw.blend();
+            Drawf.light(e.x, e.y, 28f * vis, e.color, 0.65f * vis);
             color();
         });
 
-        conductiveSoloBurst = new Effect(20f, e -> {
-            Draw.z(Layer.bullet + 1.6f);
+        conductiveSoloBurst = new Effect(26f, e -> {
+            float vis = Mathf.pow(e.fout(), 0.7f);
+            Draw.z(Layer.effect + 1.3f);
+
+            // Normal-blend golden shockwave ring
+            color(Color.valueOf("ffaa2b"), e.color, e.fout());
+            stroke(3.2f * vis);
+            Lines.circle(e.x, e.y, 6f + 24f * e.fin());
+
             Draw.blend(Blending.additive);
-            color(e.color, Color.valueOf("bf92f9"), e.fin());
-            stroke(2.2f * e.fout());
-            Lines.circle(e.x, e.y, 5f + 16f * e.fin());
-            stroke(1.4f * e.fout());
-            color(Color.white, e.color, e.fin());
-            for(int i = 0; i < 4; i++){
-                float baseAng = e.id * 37f + i * 90f;
-                float r1 = 4f + 6f * e.fin();
-                float r2 = 10f + 14f * e.fin();
-                float mx = e.x + Angles.trnsx(baseAng + 18f, (r1 + r2) * 0.5f);
-                float my = e.y + Angles.trnsy(baseAng + 18f, (r1 + r2) * 0.5f);
-                Lines.line(
-                    e.x + Angles.trnsx(baseAng, r1),
-                    e.y + Angles.trnsy(baseAng, r1),
-                    mx, my
-                );
-                Lines.line(
-                    mx, my,
-                    e.x + Angles.trnsx(baseAng - 12f, r2),
-                    e.y + Angles.trnsy(baseAng - 12f, r2)
-                );
+            color(e.color, 0.75f * vis);
+            Fill.circle(e.x, e.y, 10f * vis);
+            color(Color.white, 0.95f * vis);
+            Fill.circle(e.x, e.y, 5f * vis);
+
+            // Six bold jagged yellow-white lightning forks crackling outward
+            for(int i = 0; i < 6; i++){
+                float baseAng = e.id * 37f + i * 60f;
+                float r1 = 4f + 8f * e.fin();
+                float r2 = 14f + 22f * e.fin();
+                float mx = e.x + Angles.trnsx(baseAng + 20f, (r1 + r2) * 0.5f);
+                float my = e.y + Angles.trnsy(baseAng + 20f, (r1 + r2) * 0.5f);
+                float x1 = e.x + Angles.trnsx(baseAng, r1);
+                float y1 = e.y + Angles.trnsy(baseAng, r1);
+                float x2 = e.x + Angles.trnsx(baseAng - 14f, r2);
+                float y2 = e.y + Angles.trnsy(baseAng - 14f, r2);
+
+                stroke(3.0f * vis);
+                color(e.color, 0.88f * vis);
+                Lines.line(x1, y1, mx, my);
+                Lines.line(mx, my, x2, y2);
+
+                stroke(1.4f * vis);
+                color(Color.white, 0.98f * vis);
+                Lines.line(x1, y1, mx, my);
+                Lines.line(mx, my, x2, y2);
             }
             Draw.blend();
+            Drawf.light(e.x, e.y, 38f * vis, e.color, 0.80f * vis);
             color();
         });
     }

@@ -38,12 +38,12 @@ public class ConductivePulseBulletType extends BasicBulletType{
     /** Extra solo-target overload multiplier if no other enemies exist within chainRange. */
     public float soloOverloadMultiplier = 0.5f;
     /** Visual cascade delay between consecutive chain hops in ticks. */
-    public float chainHopDelay = 1.8f;
+    public float chainHopDelay = 1.4f;
     /** Visual stroke width of the primary conductive arc. */
-    public float chainStroke = 2.2f;
+    public float chainStroke = 3.4f;
 
-    public Color chainColor = Color.valueOf("7ed4ff");
-    public Color chainSecondaryColor = Color.valueOf("bf92f9");
+    public Color chainColor = Color.valueOf("ffe866");
+    public Color chainSecondaryColor = Color.valueOf("ffaa2b");
 
     public StatusEffect chainStatus = StatusEffects.none;
     public float chainStatusDuration = 180f;
@@ -78,21 +78,23 @@ public class ConductivePulseBulletType extends BasicBulletType{
         super.draw(b);
         if(!isOvercharged(b)) return;
 
-        float pulse = 1f + Mathf.absin(Time.time + b.id * 5f, 2f, 0.22f);
-        Draw.z(Layer.bullet + 0.5f);
+        float pulse = 1f + Mathf.absin(Time.time + b.id * 5f, 1.8f, 0.28f);
+        Draw.z(Layer.bullet + 0.6f);
+
+        // Crisp amber-yellow outer diamond readable on bright floors
+        Draw.color(chainSecondaryColor, 0.90f);
+        Lines.stroke(2.4f * pulse);
+        Lines.poly(b.x, b.y, 4, (width * 0.62f + 3.8f) * pulse, b.rotation() + 45f);
+
         Draw.blend(Blending.additive);
+        Draw.color(chainColor, 0.78f);
+        Fill.circle(b.x, b.y, width * 0.48f * pulse);
 
-        Draw.color(chainColor, 0.65f);
-        Lines.stroke(1.6f * pulse);
-        Lines.poly(b.x, b.y, 4, (width * 0.55f + 2.5f) * pulse, b.rotation() + 45f);
-
-        Draw.color(chainSecondaryColor, 0.55f);
-        Fill.circle(b.x, b.y, width * 0.36f * pulse);
-
-        Draw.color(Color.white, 0.9f);
-        Fill.circle(b.x, b.y, width * 0.18f);
+        Draw.color(Color.white, 0.95f);
+        Fill.circle(b.x, b.y, width * 0.24f);
 
         Draw.blend();
+        Drawf.light(b.x, b.y, width * 2.2f, chainColor, 0.65f);
         Draw.reset();
     }
 
@@ -161,7 +163,7 @@ public class ConductivePulseBulletType extends BasicBulletType{
                 build.damage(b.team, hopDmg * b.buildingDamageMultiplier);
             }
 
-            float stroke = Math.max(1.25f, chainStroke * (1f - hop * 0.08f));
+            float stroke = Math.max(2.2f, chainStroke * (1f - hop * 0.05f));
             scheduleArcEffect(hop, curX, curY, nextX, nextY, stroke);
 
             curX = nextX;

@@ -142,6 +142,7 @@ public class UndirectedMixedItemPipe extends Block{
         outputsPower = false;
         conductivePower = true;
         connectedPower = true;
+        enableDrawStatus = false;
         clipSize = 48f;
         itemCapacity = maxPacketsPerTile;
         unloadable = true;
