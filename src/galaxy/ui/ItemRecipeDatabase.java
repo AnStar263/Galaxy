@@ -203,6 +203,7 @@ public class ItemRecipeDatabase{
                 : LiquidStack.empty;
             e.itemOutputs = t.output != null ? new ItemStack[]{t.output} : ItemStack.empty;
             e.craftTime = t.craftTime;
+            e.recipeUnlock = t.unlock;
             registerEntry(e);
         }
     }

@@ -9,6 +9,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import galaxy.type.*;
 import galaxy.world.meta.*;
 import galaxy.world.meta.OptionalBuildMaterials.*;
 import galaxy.world.systems.*;
@@ -28,14 +29,15 @@ import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 
 /**
- * Upgradeable process-node Lithography Machine (e.g. 100nm -> 10nm -> 1nm).
+ * Multi-process semiconductor Lithography Machine (e.g. 100nm -> 10nm -> 1nm).
  * - Efficiency scales with planetary atmospheric pressure & gravity:
  *   Serpulo (1 atm, 1g) = 0.60x (-40%); Taiyin/Moon (3e-15 atm, 1/6g) = 4.20x (+320%, max).
- * - Supports optional build material Polyethylene Insulation Plate:
+ * - Supports optional build material Multilayer Insulation Plate:
  *   with insulation installed it operates all day; without it, it shuts down above 30°C.
- * - Each building starts at Tier 0 (100nm) and can be upgraded in-place using core items.
- * - `saveConfig` is disabled so blueprints cannot copy unlocked upgrade tiers for free;
- *   `config()` only exports the optional material bitmask.
+ * - Tier 0 (100nm) is unlocked by default; higher process nodes (10nm, 1nm) unlock via the
+ *   Tech Tree's Recipe Research branch in campaign mode (always unlocked in custom / sandbox).
+ * - Supports blueprint & pick config copying for both the active process tier and optional materials,
+ *   while safely clamping locked tiers to the first unlocked tier in campaign mode.
  */
 public class LithographyMachine extends GenericCrafter implements OptionalBuildMaterialBlock{
     public static final float MAX_ENV_MULT = 4.20f;
@@ -44,8 +46,13 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
     public static final double GRAVITY_COEFF = 1.2;
     public static final float MAX_UNINSULATED_TEMP_C = 30.0f;
 
+    /** Bitmask tag: low 16 bits hold optional build-material flags; optionally combines with TIER_CONFIG_TAG. */
     public static final int OPT_CONFIG_MASK_TAG = 0x10000;
+    /** Command tag: low 16 bits hold the optional material bitIndex to retrofit in-place. */
     public static final int CMD_INSTALL_OPT_TAG = 0x20000;
+    /** Combined config tag: bits [20..27] store the selected process tier index alongside OPT_CONFIG_MASK_TAG. */
+    public static final int TIER_CONFIG_TAG     = 0x40000;
+    public static final int TIER_SHIFT          = 20;
 
     public static final Stat envEfficiencyStat = new Stat("galaxy-env-efficiency", StatCat.crafting);
     public static final Stat optionalMaterialsStat = new Stat("galaxy-optional-materials", StatCat.general);
@@ -53,6 +60,7 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
     public Seq<ProcessTier> tiers = new Seq<>();
     public Seq<OptionalMaterial> optionalMaterials = new Seq<>();
     public @Nullable OptionalMaterial thermalInsulationMaterial;
+    private transient int lastSelectedTier = 0;
 
     public static class ProcessTier{
         public final String label;
@@ -61,8 +69,9 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
         public final float powerPerTick;
         public final ItemStack output;
         public final float craftTime;
-        public final ItemStack[] upgradeCost;
         public final Color laserColor;
+        /** Optional campaign-only tech-tree unlock; null means always unlocked by default. */
+        public @Nullable RecipeUnlock unlock;
 
         public ProcessTier(
             String label,
@@ -71,7 +80,6 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
             float powerPerTick,
             ItemStack output,
             float craftTime,
-            ItemStack[] upgradeCost,
             Color laserColor
         ){
             this.label = label;
@@ -80,28 +88,44 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
             this.powerPerTick = powerPerTick;
             this.output = output;
             this.craftTime = craftTime;
-            this.upgradeCost = upgradeCost != null ? upgradeCost : ItemStack.empty;
             this.laserColor = laserColor != null ? laserColor : Pal.accent;
         }
+
+        /** True in custom/sandbox modes, or when no unlock is required, or once researched in campaign. */
+        public boolean isUnlocked(){
+            return unlock == null || unlock.isAvailable();
+        }
+    }
+
+    public static int packConfig(int tierIndex, int optMask){
+        return OPT_CONFIG_MASK_TAG | TIER_CONFIG_TAG
+            | ((Math.max(0, tierIndex) & 0xFF) << TIER_SHIFT)
+            | (optMask & 0xFFFF);
     }
 
     public LithographyMachine(String name){
         super(name);
         configurable = true;
-        saveConfig = false;
+        saveConfig = true;
         clearOnDoubleTap = false;
 
         config(Integer.class, (LithographyBuild build, Integer cmd) -> {
-            if(cmd == -1){
-                build.tryUpgrade();
-            }else if((cmd & CMD_INSTALL_OPT_TAG) != 0){
+            if((cmd & CMD_INSTALL_OPT_TAG) != 0){
                 build.tryInstallOptionalBit(cmd & 0xFFFF);
             }else if((cmd & OPT_CONFIG_MASK_TAG) != 0){
                 // Defer consumption until placeEnded() (after overwrote()) so cancelled deconstruction never double-charges
                 build.pendingBuildOptMask = cmd & 0xFFFF;
-            }else{
+                if((cmd & TIER_CONFIG_TAG) != 0){
+                    build.setActiveTier((cmd >>> TIER_SHIFT) & 0xFF);
+                }
+            }else if(cmd >= 0){
                 build.setActiveTier(cmd);
             }
+        });
+        configClear((LithographyBuild build) -> {
+            int fallback = firstUnlockedTierIndex();
+            lastSelectedTier = fallback;
+            build.setActiveTier(fallback);
         });
     }
 
@@ -167,12 +191,14 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
 
     @Override
     public Object nextConfig(){
-        return OPT_CONFIG_MASK_TAG | OptionalBuildMaterials.getSelectedMask(this);
+        int tier = isTierUnlocked(lastSelectedTier) ? lastSelectedTier : firstUnlockedTierIndex();
+        return packConfig(tier, OptionalBuildMaterials.getSelectedMask(this));
     }
 
     @Override
     public void onPicked(Tile tile){
         if(tile != null && tile.build instanceof LithographyBuild lb){
+            lastSelectedTier = lb.activeTier;
             OptionalBuildMaterials.setSelectedMask(this, lb.optionalMask);
         }
     }
@@ -236,10 +262,27 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
         float powerPerTick,
         ItemStack output,
         float craftTime,
-        ItemStack[] upgradeCost,
         Color laserColor
     ){
-        tiers.add(new ProcessTier(label, inputs, waterPerTick, powerPerTick, output, craftTime, upgradeCost, laserColor));
+        tiers.add(new ProcessTier(label, inputs, waterPerTick, powerPerTick, output, craftTime, laserColor));
+    }
+
+    public void bindTierUnlock(int index, RecipeUnlock unlock){
+        if(index >= 0 && index < tiers.size && unlock != null){
+            tiers.get(index).unlock = unlock;
+            unlock.bind(this, index);
+        }
+    }
+
+    public boolean isTierUnlocked(int index){
+        return index >= 0 && index < tiers.size && tiers.get(index).isUnlocked();
+    }
+
+    public int firstUnlockedTierIndex(){
+        for(int i = 0; i < tiers.size; i++){
+            if(tiers.get(i).isUnlocked()) return i;
+        }
+        return 0;
     }
 
     @Override
@@ -314,25 +357,23 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
                 list.left().defaults().left().padBottom(5f);
                 for(int i = 0; i < tiers.size; i++){
                     ProcessTier t = tiers.get(i);
+                    boolean unlocked = t.isUnlocked();
                     list.table(Styles.grayPanel, row -> {
                         row.left().margin(6f, 8f, 6f, 8f);
-                        buildTierBadge(row, t);
-                        buildTierRecipeFlow(row, t, 26f);
+                        if(!unlocked){
+                            row.image(Icon.lock).color(Pal.remove).size(18f).padRight(6f);
+                        }
+                        row.table(flow -> {
+                            flow.left();
+                            buildTierBadge(flow, t);
+                            buildTierRecipeFlow(flow, t, 26f);
+                        }).color(unlocked ? Color.white : Color.gray);
                         row.add("  " + Strings.autoFixed(t.craftTime / 60f, 1) + "s · "
                                 + Strings.autoFixed(t.powerPerTick * 60f, 0) + "/s⚡")
-                            .color(Color.lightGray).fontScale(0.85f).padLeft(6f);
-
-                        if(t.upgradeCost.length > 0){
-                            row.row();
-                            row.table(costRow -> {
-                                costRow.left();
-                                costRow.add(Core.bundle.get("galaxy.litho.upgrade-cost") + ": ")
-                                    .color(Pal.gray).fontScale(0.82f).padRight(4f);
-                                for(ItemStack s : t.upgradeCost){
-                                    costRow.add(buildStackIcon(s.item.uiIcon, String.valueOf(s.amount), Color.white, 20f))
-                                        .size(20f).padRight(4f);
-                                }
-                            }).colspan(2).left().padTop(4f);
+                            .color(unlocked ? Color.lightGray : Pal.gray).fontScale(0.85f).padLeft(6f);
+                        if(!unlocked){
+                            row.add(" [" + Core.bundle.get("galaxy.recipe.locked") + "]")
+                                .color(Pal.remove).fontScale(0.82f).padLeft(6f);
                         }
                     }).left().growX().row();
                 }
@@ -368,14 +409,14 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
         return true;
     }
 
-    private static void buildTierBadge(Table row, ProcessTier t){
+    public static void buildTierBadge(Table row, ProcessTier t){
         row.table(Tex.button, badge -> {
             badge.margin(2f, 6f, 2f, 6f);
             badge.add(t.label).color(t.laserColor).fontScale(0.85f);
         }).padRight(8f);
     }
 
-    private static void buildTierRecipeFlow(Table row, ProcessTier t, float iconSize){
+    public static void buildTierRecipeFlow(Table row, ProcessTier t, float iconSize){
         for(int i = 0; i < t.inputs.length; i++){
             if(i > 0) row.add("+").color(Pal.lightishGray).padLeft(4f).padRight(4f);
             ItemStack in = t.inputs[i];
@@ -578,8 +619,8 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
             Color fallback = Pal.accent;
             float craftImpact = 0f;
             if(build instanceof LithographyBuild lb){
-                tierIdx = lb.activeTier;
                 fallback = lb.currentTier().laserColor;
+                tierIdx = lb.activeTier;
                 craftImpact = lb.craftImpact;
             }
 
@@ -631,11 +672,18 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
     }
 
     public class LithographyBuild extends GenericCrafterBuild implements OptionalBuildMaterialBuild{
-        public int unlockedTier = 0;
         public int activeTier = 0;
         public int optionalMask = 0;
         public transient int pendingBuildOptMask = 0;
         public float craftImpact = 0f;
+
+        @Override
+        public void placed(){
+            super.placed();
+            if(!isTierUnlocked(activeTier)){
+                activeTier = firstUnlockedTierIndex();
+            }
+        }
 
         @Override
         public int getInstalledOptionalMask(){
@@ -693,7 +741,7 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
 
         @Override
         public Object config(){
-            return OPT_CONFIG_MASK_TAG | optionalMask;
+            return packConfig(activeTier, optionalMask);
         }
 
         @Override
@@ -708,38 +756,25 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
         }
 
         public ProcessTier currentTier(){
-            unlockedTier = Mathf.clamp(unlockedTier, 0, tiers.size - 1);
-            activeTier = Mathf.clamp(activeTier, 0, unlockedTier);
+            if(activeTier < 0 || activeTier >= tiers.size || !tiers.get(activeTier).isUnlocked()){
+                activeTier = firstUnlockedTierIndex();
+            }
             return tiers.get(activeTier);
         }
 
         public void setActiveTier(int tier){
-            int clamped = Mathf.clamp(tier, 0, unlockedTier);
+            int clamped = Mathf.clamp(tier, 0, tiers.size - 1);
+            if(!tiers.get(clamped).isUnlocked()){
+                if(!isTierUnlocked(activeTier)){
+                    activeTier = firstUnlockedTierIndex();
+                    progress = 0f;
+                }
+                return;
+            }
             if(clamped != activeTier){
                 activeTier = clamped;
                 progress = 0f;
             }
-        }
-
-        public void tryUpgrade(){
-            int nextIdx = unlockedTier + 1;
-            if(nextIdx >= tiers.size) return;
-
-            ProcessTier next = tiers.get(nextIdx);
-            CoreBlock.CoreBuild core = team.core();
-            boolean infinite = Vars.state.rules.infiniteResources;
-            if(!infinite && (core == null || !core.items.has(next.upgradeCost))){
-                return;
-            }
-
-            if(!infinite){
-                core.items.remove(next.upgradeCost);
-            }
-            unlockedTier = nextIdx;
-            activeTier = nextIdx;
-            progress = 0f;
-            Sounds.blockPlace1.at(this);
-            Fx.placeBlock.at(x, y, size);
         }
 
         @Override
@@ -875,52 +910,34 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
                 for(int i = 0; i < tiers.size; i++){
                     final int idx = i;
                     ProcessTier t = tiers.get(i);
+                    boolean unlocked = t.isUnlocked();
 
-                    if(i <= unlockedTier){
+                    if(unlocked){
                         panel.button(btn -> {
                             btn.left().margin(4f, 8f, 4f, 8f);
                             buildTierBadge(btn, t);
                             buildTierRecipeFlow(btn, t, 28f);
                         }, Styles.flatTogglet, () -> {
+                            lastSelectedTier = idx;
                             configure(idx);
                             deselect();
                         }).checked(b -> activeTier == idx).height(44f).row();
-                    }else if(i == unlockedTier + 1){
-                        boolean canAfford = infinite || (core != null && core.items.has(t.upgradeCost));
-                        panel.table(Styles.grayPanel, upRow -> {
-                            upRow.left().margin(5f, 8f, 5f, 8f);
-                            buildTierBadge(upRow, t);
-                            upRow.add(buildStackIcon(t.output.item.uiIcon, String.valueOf(t.output.amount), Color.white, 24f))
-                                .size(24f).padRight(8f);
-
-                            upRow.table(costs -> {
-                                costs.left();
-                                for(ItemStack s : t.upgradeCost){
-                                    int have = core == null ? 0 : core.items.get(s.item);
-                                    Color col = (infinite || have >= s.amount) ? Pal.accent : Pal.remove;
-                                    costs.image(s.item.uiIcon).size(18f).padRight(2f);
-                                    costs.add((infinite ? "∞" : have) + "/" + s.amount)
-                                        .color(col).fontScale(0.76f).padRight(6f);
-                                }
-                            }).left().growX();
-
-                            upRow.button(Core.bundle.get("galaxy.litho.upgrade"), Icon.upOpen, Styles.flatt, () -> {
-                                configure(-1);
-                                Time.run(2f, () -> {
-                                    if(isValid() && Vars.control != null && Vars.control.input != null && Vars.control.input.config != null){
-                                        Vars.control.input.config.showConfig(this);
-                                    }
-                                });
-                            }).disabled(!canAfford).height(34f).padLeft(6f);
-                        }).row();
                     }else{
-                        panel.table(Styles.grayPanel, lkRow -> {
-                            lkRow.left().margin(5f, 8f, 5f, 8f);
-                            buildTierBadge(lkRow, t);
-                            lkRow.image(Icon.lock).color(Pal.gray).size(18f).padRight(6f);
-                            lkRow.add(Core.bundle.get("galaxy.litho.locked"))
-                                .color(Pal.gray).fontScale(0.82f);
-                        }).row();
+                        panel.button(btn -> {
+                            btn.left().margin(4f, 8f, 4f, 8f);
+                            btn.image(Icon.lock).color(Pal.remove).size(18f).padRight(6f);
+                            btn.table(flow -> {
+                                flow.left();
+                                buildTierBadge(flow, t);
+                                buildTierRecipeFlow(flow, t, 26f);
+                            }).color(new Color(0.55f, 0.55f, 0.55f, 0.72f));
+                            btn.add(Core.bundle.get("galaxy.recipe.locked"))
+                                .color(Pal.gray).fontScale(0.78f).padLeft(10f);
+                        }, Styles.flatt, () -> {
+                            if(Vars.ui != null && t.unlock != null){
+                                Vars.ui.showInfoFade(Core.bundle.format("galaxy.recipe.locked-tip", t.unlock.localizedName));
+                            }
+                        }).height(44f).row();
                     }
                 }
                 if(optionalMaterials.any()){
@@ -997,13 +1014,12 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
 
         @Override
         public byte version(){
-            return 2;
+            return 3;
         }
 
         @Override
         public void write(Writes write){
             super.write(write);
-            write.b(unlockedTier);
             write.b(activeTier);
             write.i(optionalMask);
         }
@@ -1011,14 +1027,17 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
         @Override
         public void read(Reads read, byte revision){
             super.read(read, revision);
-            if(revision >= 1){
-                unlockedTier = Mathf.clamp(read.b(), 0, Math.max(0, tiers.size - 1));
-                activeTier = Mathf.clamp(read.b(), 0, unlockedTier);
+            if(revision >= 3){
+                activeTier = Mathf.clamp(read.b(), 0, Math.max(0, tiers.size - 1));
+                optionalMask = read.i();
+            }else if(revision >= 1){
+                int legacyUnlocked = Mathf.clamp(read.b(), 0, Math.max(0, tiers.size - 1));
+                activeTier = Mathf.clamp(read.b(), 0, legacyUnlocked);
+                optionalMask = revision >= 2 ? read.i() : 0;
             }else{
-                unlockedTier = 0;
                 activeTier = 0;
+                optionalMask = 0;
             }
-            optionalMask = revision >= 2 ? read.i() : 0;
         }
     }
 }

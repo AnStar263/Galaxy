@@ -5,6 +5,7 @@ import galaxy.audio.*;
 import galaxy.graphics.*;
 import galaxy.world.blocks.defense.*;
 import mindustry.content.*;
+import mindustry.entities.part.*;
 import mindustry.entities.pattern.*;
 import mindustry.gen.*;
 import mindustry.type.*;
@@ -37,7 +38,7 @@ public class GalaxyTurrets{
         clusterLaser,
         prismTower,
         cinder,
-        resonantPulseTurret;
+        harmonic;
 
     public static void load(){
         // 1. 充能光束-小 (charge-beam-small)
@@ -527,41 +528,62 @@ public class GalaxyTurrets{
             );
         }};
 
-        // 21. 谐振脉冲塔 (resonant-pulse-turret / 2x2 灵能场域失谐炮塔)
-        resonantPulseTurret = new ItemTurret("resonant-pulse-turret"){{
+        // 21. 震弧 (harmonic / 4x4 幽灵上位双联灵能脉冲炮塔，可选供电启用电刀链式导电)
+        harmonic = new HarmonicTurret("harmonic"){{
             requirements(Category.turret, with(
-                GalaxyItems.denseSteelPlate, 32,
-                GalaxyItems.resonantCrystal, 24,
-                GalaxyItems.microchip, 14,
-                Items.metaglass, 30
+                GalaxyItems.denseSteelPlate, 180,
+                GalaxyItems.resonantCrystal, 120,
+                GalaxyItems.microchip, 70,
+                Items.surgeAlloy, 140,
+                Items.plastanium, 120
             ));
-            size = 2;
-            health = 920;
-            range = 200f;
-            reload = 20f;
-            recoil = 1.8f;
-            rotateSpeed = 6.5f;
-            inaccuracy = 1.5f;
-            shootY = 5.5f;
-            maxAmmo = 30;
-            liquidCapacity = 24f;
+            size = 4;
+            health = 3520;
+            range = 300f;
+            reload = 6.5f;
+            recoil = 2.4f;
+            recoilTime = 13f;
+            rotateSpeed = 4.6f;
+            inaccuracy = 2f;
+            shootCone = 24f;
+            shake = 1.6f;
+            shootY = 14.5f;
+            maxAmmo = 50;
+            liquidCapacity = 80f;
             targetAir = true;
             targetGround = true;
+            shoot = new ShootAlternate(9.5f);
+            recoils = 2;
+            drawer = new DrawTurret(){{
+                for(int i = 0; i < 2; i++){
+                    int f = i;
+                    parts.add(new RegionPart("-barrel-" + (i == 0 ? "l" : "r")){{
+                        progress = PartProgress.recoil;
+                        recoilIndex = f;
+                        under = true;
+                        moveY = -2.8f;
+                    }});
+                }
+            }};
             heatColor = Color.valueOf("c996ff");
+            chargeLowColor = Color.valueOf("7ed4ff");
+            chargeReadyColor = Color.valueOf("bf92f9");
             shootSound = Sounds.shootLaser;
-            shootSoundVolume = 0.52f;
-            soundPitchMin = 1.35f;
-            soundPitchMax = 1.55f;
-            consumePower(4f);
-            coolantMultiplier = 5f;
+            shootSoundVolume = 0.48f;
+            soundPitchMin = 1.22f;
+            soundPitchMax = 1.38f;
+            conductivePowerUse = 10f;
+            minPowerFraction = 0.5f;
+            coolantMultiplier = 1.5f;
             coolant = new ConsumeLiquidFilter(
                 l -> l == GalaxyLiquids.psionicFluid || l == Liquids.cryofluid,
-                0.1f
+                0.35f
             );
             ammo(
-                GalaxyItems.resonantCrystal, GalaxyBullets.resonantPulseCrystal,
-                GalaxyItems.psionicModule, GalaxyBullets.resonantPulseModule
+                GalaxyItems.resonantCrystal, GalaxyBullets.harmonicCrystal,
+                GalaxyItems.psionicModule, GalaxyBullets.harmonicModule
             );
+            limitRange(8f);
         }};
 
         // Vanilla turret ammo additions: Iron rounds for Duo (15 dmg) & Salvo (25 dmg), 2x ammo, x0.9 target speed

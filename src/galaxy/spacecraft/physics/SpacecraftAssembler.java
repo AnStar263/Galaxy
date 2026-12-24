@@ -414,20 +414,21 @@ public class SpacecraftAssembler{
 
             if(mb instanceof SpacecraftThrusterBlock tb){
                 thrusterCount++;
-                int bx0 = b.tileX() + mb.sizeOffset;
-                int bx1 = bx0 + mb.size - 1;
-                int by0 = b.tileY() + mb.sizeOffset;
+                int rot = Mathf.mod(b.rotation, 4);
+                int ndx = Geometry.d4x(rot);
+                int ndy = Geometry.d4y(rot);
                 boolean blocked = false;
-                for(int cxTile = bx0; cxTile <= bx1 && !blocked; cxTile++){
-                    for(int step = 1; step <= tb.nozzleClearance; step++){
-                        if(occupiedShipCells.contains(Point2.pack(cxTile, by0 - step))){
+                for(int i = 0; i < mb.size && !blocked; i++){
+                    mb.nearbySide(b.tileX(), b.tileY(), rot, i, Tmp.p1);
+                    for(int step = 0; step < tb.nozzleClearance; step++){
+                        if(occupiedShipCells.contains(Point2.pack(Tmp.p1.x + ndx * step, Tmp.p1.y + ndy * step))){
                             blocked = true;
                             break;
                         }
                     }
                 }
                 if(blocked){
-                    bp.errors.add(tr("galaxy.space.err.nozzle-blocked", "Thruster exhaust blocked below nozzle."));
+                    bp.errors.add(tr("galaxy.space.err.nozzle-blocked", "Thruster exhaust clearance blocked in front of nozzle."));
                     bp.errorTilePositions.add(b.pos());
                 }
             }

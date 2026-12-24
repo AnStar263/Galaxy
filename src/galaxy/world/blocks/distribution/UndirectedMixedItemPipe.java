@@ -83,6 +83,7 @@ public class UndirectedMixedItemPipe extends Block{
     };
 
     private static final int ROUTE_REFRESH_TICKS = 8;
+    private static final int WAVE_REFRESH_TICKS = 30;
     private static final int MAX_DRAINING_TRAILS = 24;
     /** Unified world-space silk ribbon length (~2.2 tiles) used across BOTH flowing and trapped states. */
     private static final float TRAIL_MAX_WORLD = 17.5f;
@@ -94,6 +95,23 @@ public class UndirectedMixedItemPipe extends Block{
     private static final float HELIX_K = 0.31875f; // ~2.46 tiles per full figure-8 S-wave cycle
     /** Inner face of the 8px Erekir armor end-wall (1.0 - 8/32 = 0.75). */
     private static final float WALL_BOUNCE_T = 0.76f;
+
+    /** Electrophoresis outer-wall pulse speed (tiles/second) & periodic sweep interval (seconds). */
+    private static final float EP_WAVE_SPEED = 11.0f;
+    private static final float EP_WAVE_PERIOD = 2.6f;
+    private static final float EP_WAVELENGTH = EP_WAVE_SPEED * EP_WAVE_PERIOD; // 28.6 tiles
+    /** Active length behind the leading ion front covered by the 3-band electrophoresis packet (tiles). */
+    private static final float EP_ACTIVE_SPAN = 2.85f;
+    /** Outer pipe armor wall centerline offset (world units from tile center, aligns with blue induction collars). */
+    private static final float EP_WALL_OFF = 2.85f;
+    /** Outer 45-degree chamfer inset where two closed sides meet (world units). */
+    private static final float EP_CHAMFER_INSET = 1.90f;
+    /** Quadratic Bezier control coordinate for inner 45-degree collar fillets (world units). */
+    private static final float EP_FILLET_CTRL = 2.70f;
+    /** Single-threaded render-time scratch arrays for zero-GC electrophoresis quad strip rendering. */
+    private static final float[] epX = new float[12];
+    private static final float[] epY = new float[12];
+    private static final float[] epD = new float[12];
 
     /** Monotonic topology counter bumped whenever any pipe joins, leaves, or toggles a side. */
     private static long topologyRevision = 1L;
@@ -119,6 +137,11 @@ public class UndirectedMixedItemPipe extends Block{
         underBullets = true;
         floating = true;
         hasItems = true;
+        hasPower = true;
+        consumesPower = true;
+        outputsPower = false;
+        conductivePower = true;
+        connectedPower = true;
         clipSize = 48f;
         itemCapacity = maxPacketsPerTile;
         unloadable = true;
@@ -397,10 +420,19 @@ public class UndirectedMixedItemPipe extends Block{
         private final IntMap<ItemRoute> routes = new IntMap<>();
         private final LongMap<ItemRoute> excludedRoutes = new LongMap<>();
         private final IntQueue bfsQueue = new IntQueue();
+        private final IntQueue waveQueue = new IntQueue();
         private int[] extPortNodes;
         private byte[] extPortDirs;
         private byte[] extPortTiers;
         private int extPortCount;
+
+        /** BFS hop distance from nearest external power feed point (tiles), driving outer-wall electrophoresis VFX. */
+        public int[] waveDist;
+        /** Continuous traveling electrophoresis wave head (tiles), phase-locked across all tiles in this network. */
+        public float waveHead;
+        private long lastWaveClockTick = -1L;
+        private long waveRefreshTick = -999L;
+        private int waveSeedHash = 0;
 
         private static final class ItemRoute{
             long computedTick = -999L;
@@ -412,6 +444,93 @@ public class UndirectedMixedItemPipe extends Block{
         public PipeNetwork(long topoRev, mindustry.game.Team team){
             this.topoRev = topoRev;
             this.team = team;
+            this.waveHead = wrapWaveMod((Time.time / 60f) * EP_WAVE_SPEED, EP_WAVELENGTH);
+        }
+
+        public void tickPowerWave(float efficiency){
+            if(Vars.headless || efficiency <= 0.001f) return;
+            long now = Vars.state != null ? Vars.state.updateId : -1L;
+            if(now >= 0L && lastWaveClockTick == now) return;
+            lastWaveClockTick = now;
+            waveHead += (EP_WAVE_SPEED / 60f) * Time.delta * Mathf.clamp(efficiency);
+            if(waveHead >= EP_WAVELENGTH){
+                waveHead = wrapWaveMod(waveHead, EP_WAVELENGTH);
+            }
+        }
+
+        /**
+         * Lazily computes a cached BFS hop-distance field from all direct external power feed points
+         * so outer-wall electrophoresis waves launch smoothly from connected power nodes/sources and
+         * propagate continuously across every connected branch.
+         */
+        public void ensurePowerWave(){
+            if(Vars.headless) return;
+            int n = nodes.size;
+            if(n == 0) return;
+
+            long now = Vars.state != null ? Vars.state.updateId : 0L;
+            if(waveDist != null && waveDist.length == n && now - waveRefreshTick < WAVE_REFRESH_TICKS && waveRefreshTick >= 0L){
+                return;
+            }
+            waveRefreshTick = now;
+
+            waveQueue.clear();
+            int hash = 0x9e3779b9;
+            int fallbackIdx = 0;
+            int fallbackPos = Integer.MAX_VALUE;
+
+            for(int i = 0; i < n; i++){
+                UndirectedMixedItemPipeBuild p = nodes.get(i);
+                if(p == null || !p.isValid()) continue;
+                if(p.tile != null){
+                    int posKey = (p.tile.y << 16) | (p.tile.x & 0xFFFF);
+                    if(posKey < fallbackPos){
+                        fallbackPos = posKey;
+                        fallbackIdx = i;
+                    }
+                }
+                if(p.isDirectPowerFeed(this)){
+                    waveQueue.addLast(i);
+                    hash = hash * 31 + (i + 1);
+                }
+            }
+
+            if(waveQueue.isEmpty()){
+                waveQueue.addLast(fallbackIdx);
+                hash = hash * 31 + (fallbackIdx + 1) + 0x517cc1b7;
+            }
+
+            if(waveDist != null && waveDist.length == n && hash == waveSeedHash){
+                return;
+            }
+            waveSeedHash = hash;
+
+            if(waveDist == null || waveDist.length != n){
+                waveDist = new int[n];
+            }
+            java.util.Arrays.fill(waveDist, -1);
+
+            int seedCount = waveQueue.size;
+            for(int k = 0; k < seedCount; k++){
+                int u = waveQueue.removeFirst();
+                if(waveDist[u] == -1){
+                    waveDist[u] = 0;
+                    waveQueue.addLast(u);
+                }
+            }
+
+            while(!waveQueue.isEmpty()){
+                int u = waveQueue.removeFirst();
+                int nextDist = waveDist[u] + 1;
+                int[] adj = pipeAdj[u];
+                for(int d = 0; d < 4; d++){
+                    int v = adj[d];
+                    if(v >= 0 && waveDist[v] == -1){
+                        waveDist[v] = nextDist;
+                        waveQueue.addLast(v);
+                    }
+                }
+            }
         }
 
         public void buildGraph(){
@@ -518,7 +637,7 @@ public class UndirectedMixedItemPipe extends Block{
                 if(sink == null || !sink.isValid() || !sink.enabled || sink.team != team) continue;
                 if(excludeSourceId >= 0 && sink.id() == excludeSourceId) continue;
                 UndirectedMixedItemPipeBuild pipe = nodes.get(u);
-                if(!pipe.enabled || !sink.acceptItem(pipe, item)) continue;
+                if(!pipe.hasDrivePower() || !sink.acceptItem(pipe, item)) continue;
 
                 route.hasAnySink = true;
                 byte tier = extPortTiers[i];
@@ -542,7 +661,7 @@ public class UndirectedMixedItemPipe extends Block{
                 if(sink == null || !sink.isValid() || !sink.enabled || sink.team != team) continue;
                 if(excludeSourceId >= 0 && sink.id() == excludeSourceId) continue;
                 UndirectedMixedItemPipeBuild pipe = nodes.get(u);
-                if(!pipe.enabled || !sink.acceptItem(pipe, item)) continue;
+                if(!pipe.hasDrivePower() || !sink.acceptItem(pipe, item)) continue;
 
                 route.seededSinks.add(sink.id());
                 if(hops[u] == -1){
@@ -556,7 +675,7 @@ public class UndirectedMixedItemPipe extends Block{
                 int[] adj = pipeAdj[u];
                 for(int d = 0; d < 4; d++){
                     int v = adj[d];
-                    if(v >= 0 && hops[v] == -1 && nodes.get(v).enabled){
+                    if(v >= 0 && hops[v] == -1 && nodes.get(v).hasDrivePower()){
                         hops[v] = (byte)((d + 2) & 3);
                         bfsQueue.addLast(v);
                     }
@@ -604,9 +723,48 @@ public class UndirectedMixedItemPipe extends Block{
         private final Seq<FlowRibbon> ribbons = new Seq<>(MAX_DRAINING_TRAILS);
         private float transferBudget = 1f;
         private boolean needsPacketRebuild = false;
+        /** Smoothly interpolated [0..1] energized state for outer-wall electrophoresis & stalled-item dimming. */
+        public float powerSmooth = 0f;
 
         PipeNetwork net;
         int netIndex = -1;
+
+        /** Returns true when this pipe is enabled and has electric drive power. */
+        public boolean hasDrivePower(){
+            return enabled && (!block.hasPower || efficiency > 0.001f);
+        }
+
+        /**
+         * Conducts power seamlessly to adjacent UndirectedMixedItemPipe tiles as well as power nodes,
+         * generators, batteries, and other conductive blocks, without acting as an unintended power
+         * bridge between regular adjacent non-conductive factories or turrets.
+         */
+        @Override
+        public boolean conductsTo(Building other){
+            if(!super.conductsTo(other) || other == null || other.block == null) return false;
+            return other instanceof UndirectedMixedItemPipeBuild
+                || other.block.outputsPower
+                || !other.block.consumesPower
+                || other.block.conductivePower;
+        }
+
+        boolean isDirectPowerFeed(PipeNetwork currentNet){
+            if(power != null && !power.links.isEmpty()) return true;
+            if(tile != null){
+                for(int d = 0; d < 4; d++){
+                    Building nb = tile.nearbyBuild(d);
+                    if(nb == null || !nb.isValid() || nb.team != team || nb.power == null) continue;
+                    if(nb instanceof UndirectedMixedItemPipeBuild otherPipe){
+                        if(otherPipe.net != currentNet && otherPipe.hasDrivePower()){
+                            return true;
+                        }
+                    }else if(conductsTo(nb) && nb.conductsTo(this)){
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
 
         public boolean isSideBlocked(int dir){
             return (blockedMask & (1 << (dir & 3))) != 0;
@@ -742,7 +900,7 @@ public class UndirectedMixedItemPipe extends Block{
         // ---- Item I/O & Internal Packet Handoff ----
 
         boolean canAcceptInternal(){
-            return enabled && packets.size < maxPacketsPerTile && items.total() < maxPacketsPerTile;
+            return hasDrivePower() && packets.size < maxPacketsPerTile && items.total() < maxPacketsPerTile;
         }
 
         void acceptInternalPacket(PipePacket pkt){
@@ -758,7 +916,7 @@ public class UndirectedMixedItemPipe extends Block{
 
         @Override
         public boolean acceptItem(Building source, Item item){
-            if(!enabled || item == null) return false;
+            if(!hasDrivePower() || item == null) return false;
             if(packets.size >= maxPacketsPerTile || items.total() >= maxPacketsPerTile) return false;
 
             if(source instanceof UndirectedMixedItemPipeBuild){
@@ -1202,12 +1360,20 @@ public class UndirectedMixedItemPipe extends Block{
                 rebuildPacketsFromItems();
             }
 
-            // Smoothly pull draining sink-exit trails into their destination buildings
-            float ed = edelta();
-            float dt = ed > 0f ? ed : Time.delta;
-            float step = (travelTilesPerSecond / 60f) * dt;
+            boolean powered = hasDrivePower();
+            float targetPower = powered ? Mathf.clamp(efficiency) : 0f;
+            if(!Vars.headless){
+                powerSmooth = Mathf.approachDelta(powerSmooth, targetPower, 1f / 14f);
+                if(powered){
+                    ensureNetwork().tickPowerWave(efficiency);
+                }
+            }
+
+            // Smoothly pull already-exited sink tails into their destination buildings even on power loss
+            float ed = powered ? edelta() : 0f;
             if(!Vars.headless && ribbons.size > 0){
-                float drainDist = step * Vars.tilesize;
+                float drainDt = ed > 0f ? ed : Time.delta;
+                float drainDist = (travelTilesPerSecond / 60f) * drainDt * Vars.tilesize;
                 for(int i = ribbons.size - 1; i >= 0; i--){
                     FlowRibbon r = ribbons.get(i);
                     r.maxWorldLen -= drainDist;
@@ -1219,8 +1385,10 @@ public class UndirectedMixedItemPipe extends Block{
                 }
             }
 
-            if(!enabled || packets.isEmpty()) return;
+            if(!powered || ed <= 0f || packets.isEmpty()) return;
 
+            float dt = ed;
+            float step = (travelTilesPerSecond / 60f) * dt;
             transferBudget = Math.min(transferBudget + (itemsPerSecond / 60f) * ed, 4.0f);
             PipeNetwork network = ensureNetwork();
 
@@ -1591,10 +1759,15 @@ public class UndirectedMixedItemPipe extends Block{
                 drawTasselStreams();
             }
 
-            // 3. Translucent metaglass cover & bronze coupling collars OVER the tassels
+            // 3. Translucent metaglass cover & blue induction collars OVER the tassels
             if(topRegions[shape].found()){
                 Draw.z(Layer.block - 0.02f);
                 Draw.rect(topRegions[shape], x, y, rot);
+            }
+
+            // 4. Periodic outer-wall electrophoresis pulse (strictly on Layer.blockAdditive to avoid SpriteCache blend leak)
+            if(powerSmooth > 0.01f){
+                drawOuterElectrophoresis(mask);
             }
 
             Draw.reset();
@@ -1606,10 +1779,11 @@ public class UndirectedMixedItemPipe extends Block{
             for(int i = 0; i < ribbons.size; i++){
                 FlowRibbon r = ribbons.get(i);
                 if(r.item == null || r.trailX == null || r.trailCount < 2) continue;
-                drawWorldSilkRibbon(r.item.color, r.trailX, r.trailY, r.trailCount, r.maxWorldLen, r.glow, true);
+                drawWorldSilkRibbon(r.item.color, r.trailX, r.trailY, r.trailCount, r.maxWorldLen, r.glow, true, 1f);
             }
 
-            // 2b. Unified world-space silk ribbons for ALL packets (flowing, pulsing, backed-up & double-helix!)
+            // 2b. Unified world-space silk ribbons for ALL packets (dim slightly when stalled without power)
+            float powerAlpha = 0.55f + 0.45f * Mathf.clamp(powerSmooth);
             for(int i = 0; i < packets.size; i++){
                 PipePacket pkt = packets.get(i);
                 if(pkt.item == null) continue;
@@ -1619,7 +1793,7 @@ public class UndirectedMixedItemPipe extends Block{
                 }
                 drawWorldSilkRibbon(
                     pkt.item.color, pkt.trailX, pkt.trailY, pkt.trailCount,
-                    TRAIL_MAX_WORLD, pkt.bounceGlow, pkt.blockedAtExit
+                    TRAIL_MAX_WORLD, pkt.bounceGlow, pkt.blockedAtExit, powerAlpha
                 );
             }
             Draw.color();
@@ -1638,7 +1812,8 @@ public class UndirectedMixedItemPipe extends Block{
             int n,
             float fadeSpanWorld,
             float glow,
-            boolean suppressTip
+            boolean suppressTip,
+            float alphaMul
         ){
             if(n < 2 || fadeSpanWorld <= 0.1f) return;
 
@@ -1698,13 +1873,13 @@ public class UndirectedMixedItemPipe extends Block{
                 float shLx1 = px + nx * shHalfW, shLy1 = py + ny * shHalfW;
                 float shRx1 = px - nx * shHalfW, shRy1 = py - ny * shHalfW;
                 float shC1 = Tmp.c1.set(baseColor).lerp(Color.white, 0.18f * impact)
-                    .a(Math.min(1f, (0.48f + 0.18f * impact) * body)).toFloatBits();
+                    .a(Math.min(1f, (0.48f + 0.18f * impact) * body * alphaMul)).toFloatBits();
 
                 float coHalfW = (0.05f + 0.14f * body) * wScale;
                 float coLx1 = px + nx * coHalfW, coLy1 = py + ny * coHalfW;
                 float coRx1 = px - nx * coHalfW, coRy1 = py - ny * coHalfW;
                 float coC1 = Tmp.c1.set(baseColor).lerp(Color.white, Math.min(0.85f, 0.36f * u + 0.34f * impact))
-                    .a(Math.min(1f, (0.86f + 0.14f * impact) * body)).toFloatBits();
+                    .a(Math.min(1f, (0.86f + 0.14f * impact) * body * alphaMul)).toFloatBits();
 
                 if(k > 0){
                     Fill.quad(shLx0, shLy0, shC0, shRx0, shRy0, shC0, shRx1, shRy1, shC1, shLx1, shLy1, shC1);
@@ -1712,6 +1887,325 @@ public class UndirectedMixedItemPipe extends Block{
                 }
                 shLx0 = shLx1; shLy0 = shLy1; shRx0 = shRx1; shRy0 = shRy1; shC0 = shC1;
                 coLx0 = coLx1; coLy0 = coLy1; coRx0 = coRx1; coRy0 = coRy1; coC0 = coC1;
+            }
+        }
+
+        // ---- Outer-Wall Electrophoresis Pulse VFX ----
+
+        private void drawOuterElectrophoresis(int mask){
+            PipeNetwork network = ensureNetwork();
+            network.ensurePowerWave();
+            if(network.waveDist == null || netIndex < 0 || netIndex >= network.waveDist.length) return;
+
+            float d0 = network.waveDist[netIndex];
+            if(d0 < 0f) return;
+
+            int[] adj = network.pipeAdj[netIndex];
+            boolean op0 = (mask & 1) != 0;
+            boolean op1 = (mask & 2) != 0;
+            boolean op2 = (mask & 4) != 0;
+            boolean op3 = (mask & 8) != 0;
+
+            float e0 = op0 && adj[0] >= 0 ? 0.5f * (d0 + network.waveDist[adj[0]]) : d0 + 0.5f;
+            float e1 = op1 && adj[1] >= 0 ? 0.5f * (d0 + network.waveDist[adj[1]]) : d0 + 0.5f;
+            float e2 = op2 && adj[2] >= 0 ? 0.5f * (d0 + network.waveDist[adj[2]]) : d0 + 0.5f;
+            float e3 = op3 && adj[3] >= 0 ? 0.5f * (d0 + network.waveDist[adj[3]]) : d0 + 0.5f;
+
+            // Fast O(1) culling: ~85% of tiles outside the active electrophoresis pulse exit immediately
+            float minD = Math.min(d0, Math.min(Math.min(e0, e1), Math.min(e2, e3))) - 0.35f;
+            float maxD = Math.max(d0, Math.max(Math.max(e0, e1), Math.max(e2, e3))) + 0.50f;
+            float span = maxD - minD;
+            float waveHead = network.waveHead;
+            float lagStart = wrapWaveMod(waveHead - maxD, EP_WAVELENGTH);
+            if(lagStart > EP_ACTIVE_SPAN && lagStart + span < EP_WAVELENGTH){
+                return;
+            }
+
+            // Must draw additive glow on Layer.blockAdditive (31f) so SpriteBatch -> BuildingCacheLayer.normal
+            // (30f) never leaks GL_SRC_ALPHA, GL_ONE onto cached world blocks.
+            Draw.z(Layer.blockAdditive);
+            Draw.blend(Blending.additive);
+
+            float powerScale = Mathf.clamp(powerSmooth);
+            float shimmerTime = Time.time * 0.42f;
+            int openCnt = (op0 ? 1 : 0) + (op1 ? 1 : 0) + (op2 ? 1 : 0) + (op3 ? 1 : 0);
+
+            if(openCnt == 0){
+                // Isolated tile: continuous 10-vertex closed octagonal outer collar ring (seamless start/end at +E mid)
+                float w = EP_WALL_OFF;
+                float c = EP_CHAMFER_INSET;
+                epX[0] = x + w; epY[0] = y;     epD[0] = d0 + w * 0.06f;
+                epX[1] = x + w; epY[1] = y + c; epD[1] = d0 + (w + c) * 0.06f;
+                epX[2] = x + c; epY[2] = y + w; epD[2] = d0 + (c + w) * 0.06f;
+                epX[3] = x - c; epY[3] = y + w; epD[3] = d0 + (-c + w) * 0.06f;
+                epX[4] = x - w; epY[4] = y + c; epD[4] = d0 + (-w + c) * 0.06f;
+                epX[5] = x - w; epY[5] = y - c; epD[5] = d0 + (-w - c) * 0.06f;
+                epX[6] = x - c; epY[6] = y - w; epD[6] = d0 + (-c - w) * 0.06f;
+                epX[7] = x + c; epY[7] = y - w; epD[7] = d0 + (c - w) * 0.06f;
+                epX[8] = x + w; epY[8] = y - c; epD[8] = d0 + (w - c) * 0.06f;
+                epX[9] = x + w; epY[9] = y;     epD[9] = d0 + w * 0.06f;
+                drawElectrophoresisStrip(10, waveHead, powerScale, shimmerTime);
+            }else if(openCnt == 1){
+                // Dead-end: one continuous 9-vertex U-shaped strip wrapping smoothly around the beveled cap
+                int openDir = op0 ? 0 : (op1 ? 1 : (op2 ? 2 : 3));
+                float fx = Geometry.d4x(openDir), fy = Geometry.d4y(openDir);
+                float lx = -fy, ly = fx;
+                float w = EP_WALL_OFF, c = EP_CHAMFER_INSET;
+                float eOpen = pickEdgeD(openDir, e0, e1, e2, e3);
+                float capD = eOpen < d0 ? d0 + 0.45f : d0;
+                float wMid = Mathf.lerp(eOpen, capD, 0.38f);
+                float wCh1 = Mathf.lerp(eOpen, capD, 0.72f);
+                float wCh2 = Mathf.lerp(eOpen, capD, 0.90f);
+
+                epX[0] = x + fx *  4.0f + lx *  w; epY[0] = y + fy *  4.0f + ly *  w; epD[0] = eOpen;
+                epX[1] = x + fx *  1.2f + lx *  w; epY[1] = y + fy *  1.2f + ly *  w; epD[1] = wMid;
+                epX[2] = x + fx * -c    + lx *  w; epY[2] = y + fy * -c    + ly *  w; epD[2] = wCh1;
+                epX[3] = x + fx * -w    + lx *  c; epY[3] = y + fy * -w    + ly *  c; epD[3] = wCh2;
+                epX[4] = x + fx * -w;              epY[4] = y + fy * -w;              epD[4] = capD;
+                epX[5] = x + fx * -w    - lx *  c; epY[5] = y + fy * -w    - ly *  c; epD[5] = wCh2;
+                epX[6] = x + fx * -c    - lx *  w; epY[6] = y + fy * -c    - ly *  w; epD[6] = wCh1;
+                epX[7] = x + fx *  1.2f - lx *  w; epY[7] = y + fy *  1.2f - ly *  w; epD[7] = wMid;
+                epX[8] = x + fx *  4.0f - lx *  w; epY[8] = y + fy *  4.0f - ly *  w; epD[8] = eOpen;
+                drawElectrophoresisStrip(9, waveHead, powerScale, shimmerTime);
+            }else if(openCnt == 2 && ((op0 && op2) || (op1 && op3))){
+                // Straight pipe: two parallel 7-vertex outer wall rails
+                int axisDir = op0 ? 0 : 1;
+                float fx = Geometry.d4x(axisDir), fy = Geometry.d4y(axisDir);
+                float lx = -fy, ly = fx;
+                float ePos = pickEdgeD(axisDir, e0, e1, e2, e3);
+                float eNeg = pickEdgeD((axisDir + 2) & 3, e0, e1, e2, e3);
+
+                drawStraightWallRail(fx, fy, lx, ly, eNeg, d0, ePos, waveHead, powerScale, shimmerTime);
+                drawStraightWallRail(fx, fy, -lx, -ly, eNeg, d0, ePos, waveHead, powerScale, shimmerTime);
+            }else if(openCnt == 2){
+                // L-Corner: find the unique corner c where both dA=c and dB=(c+1)&3 are open
+                int dA = 0;
+                for(int c = 0; c < 4; c++){
+                    if((mask & (1 << c)) != 0 && (mask & (1 << ((c + 1) & 3))) != 0){
+                        dA = c;
+                        break;
+                    }
+                }
+                int dB = (dA + 1) & 3;
+                float ax = Geometry.d4x(dA), ay = Geometry.d4y(dA);
+                float bx = Geometry.d4x(dB), by = Geometry.d4y(dB);
+                float wA = pickEdgeD(dA, e0, e1, e2, e3);
+                float wB = pickEdgeD(dB, e0, e1, e2, e3);
+
+                // Inner 45-deg Bezier collar fillet
+                drawInnerFillet(ax, ay, bx, by, wA, wB, waveHead, powerScale, shimmerTime);
+
+                // Outer continuous 9-vertex L-bend wrapping around the 45-deg outer chamfer
+                float w = EP_WALL_OFF, c = EP_CHAMFER_INSET;
+                float m = 0.5f * (w + c);
+                epX[0] = x + ax *  4.0f - bx *  w; epY[0] = y + ay *  4.0f - by *  w; epD[0] = wA;
+                epX[1] = x + ax *  1.8f - bx *  w; epY[1] = y + ay *  1.8f - by *  w; epD[1] = Mathf.lerp(wA, d0, 0.32f);
+                epX[2] = x + ax * -0.1f - bx *  w; epY[2] = y + ay * -0.1f - by *  w; epD[2] = Mathf.lerp(wA, d0, 0.62f);
+                epX[3] = x + ax * -c    - bx *  w; epY[3] = y + ay * -c    - by *  w; epD[3] = Mathf.lerp(wA, d0, 0.86f);
+                epX[4] = x - ax *  m    - bx *  m; epY[4] = y - ay *  m    - by *  m; epD[4] = d0;
+                epX[5] = x - ax *  w    - bx *  c; epY[5] = y - ay *  w    - by *  c; epD[5] = Mathf.lerp(wB, d0, 0.86f);
+                epX[6] = x - ax *  w    - bx * 0.1f; epY[6] = y - ay * w   - by * 0.1f; epD[6] = Mathf.lerp(wB, d0, 0.62f);
+                epX[7] = x - ax *  w    + bx * 1.8f; epY[7] = y - ay * w   + by * 1.8f; epD[7] = Mathf.lerp(wB, d0, 0.32f);
+                epX[8] = x - ax *  w    + bx * 4.0f; epY[8] = y - ay * w   + by * 4.0f; epD[8] = wB;
+                drawElectrophoresisStrip(9, waveHead, powerScale, shimmerTime);
+            }else if(openCnt == 3){
+                // T-Junction: one full straight closed wall + two opposite inner 45-deg Bezier fillets
+                int closedDir = !op0 ? 0 : (!op1 ? 1 : (!op2 ? 2 : 3));
+                float nx = Geometry.d4x(closedDir), ny = Geometry.d4y(closedDir);
+                float tx = -ny, ty = nx;
+                int dPos = (closedDir + 1) & 3;
+                int dNeg = (closedDir + 3) & 3;
+                drawStraightWallRail(
+                    tx, ty, nx, ny,
+                    pickEdgeD(dNeg, e0, e1, e2, e3), d0, pickEdgeD(dPos, e0, e1, e2, e3),
+                    waveHead, powerScale, shimmerTime
+                );
+
+                int c1 = (closedDir + 1) & 3;
+                int c2 = (closedDir + 2) & 3;
+                int c1B = (c1 + 1) & 3;
+                int c2B = (c2 + 1) & 3;
+                drawInnerFillet(
+                    Geometry.d4x(c1), Geometry.d4y(c1), Geometry.d4x(c1B), Geometry.d4y(c1B),
+                    pickEdgeD(c1, e0, e1, e2, e3), pickEdgeD(c1B, e0, e1, e2, e3),
+                    waveHead, powerScale, shimmerTime
+                );
+                drawInnerFillet(
+                    Geometry.d4x(c2), Geometry.d4y(c2), Geometry.d4x(c2B), Geometry.d4y(c2B),
+                    pickEdgeD(c2, e0, e1, e2, e3), pickEdgeD(c2B, e0, e1, e2, e3),
+                    waveHead, powerScale, shimmerTime
+                );
+            }else{
+                // Cross: four symmetric inner 45-deg Bezier collar fillets
+                for(int c = 0; c < 4; c++){
+                    int dB = (c + 1) & 3;
+                    drawInnerFillet(
+                        Geometry.d4x(c), Geometry.d4y(c), Geometry.d4x(dB), Geometry.d4y(dB),
+                        pickEdgeD(c, e0, e1, e2, e3), pickEdgeD(dB, e0, e1, e2, e3),
+                        waveHead, powerScale, shimmerTime
+                    );
+                }
+            }
+
+            Draw.blend();
+            Draw.color();
+        }
+
+        private void drawStraightWallRail(
+            float fx, float fy, float nx, float ny,
+            float eNeg, float d0, float ePos,
+            float waveHead, float powerScale, float shimmerTime
+        ){
+            float wx = x + nx * EP_WALL_OFF;
+            float wy = y + ny * EP_WALL_OFF;
+            for(int k = 0; k <= 6; k++){
+                float s = -4f + (8f * k / 6f);
+                epX[k] = wx + fx * s;
+                epY[k] = wy + fy * s;
+                epD[k] = s <= 0f
+                    ? Mathf.lerp(eNeg, d0, 1f + s * 0.25f)
+                    : Mathf.lerp(d0, ePos, s * 0.25f);
+            }
+            drawElectrophoresisStrip(7, waveHead, powerScale, shimmerTime);
+        }
+
+        private void drawInnerFillet(
+            float ax, float ay, float bx, float by,
+            float wA, float wB,
+            float waveHead, float powerScale, float shimmerTime
+        ){
+            float p0x = x + ax * 4f + bx * EP_WALL_OFF;
+            float p0y = y + ay * 4f + by * EP_WALL_OFF;
+            float p1x = x + ax * EP_FILLET_CTRL + bx * EP_FILLET_CTRL;
+            float p1y = y + ay * EP_FILLET_CTRL + by * EP_FILLET_CTRL;
+            float p2x = x + ax * EP_WALL_OFF + bx * 4f;
+            float p2y = y + ay * EP_WALL_OFF + by * 4f;
+            for(int k = 0; k <= 4; k++){
+                float f = k * 0.25f;
+                float u = 1f - f;
+                epX[k] = u * u * p0x + 2f * u * f * p1x + f * f * p2x;
+                epY[k] = u * u * p0y + 2f * u * f * p1y + f * f * p2y;
+                epD[k] = Mathf.lerp(wA, wB, f);
+            }
+            drawElectrophoresisStrip(5, waveHead, powerScale, shimmerTime);
+        }
+
+        /**
+         * Renders a 3-layer additive Gouraud-shaded electrophoresis strip (outer electric-cyan halo,
+         * vivid cyan body, and crisp white-cyan leading ion filament) along {@code epX/epY/epD[0..count-1]}.
+         * The 3-band Gaussian profile produces distinct migrating electrophoresis bands with a quiet
+         * rest gap between periodic sweeps.
+         */
+        private void drawElectrophoresisStrip(int count, float waveHead, float powerScale, float shimmerTime){
+            if(count < 2) return;
+
+            float hLx0 = 0f, hLy0 = 0f, hRx0 = 0f, hRy0 = 0f, hC0 = 0f;
+            float mLx0 = 0f, mLy0 = 0f, mRx0 = 0f, mRy0 = 0f, mC0 = 0f;
+            float cLx0 = 0f, cLy0 = 0f, cRx0 = 0f, cRy0 = 0f, cC0 = 0f;
+            float prevNx = 0f, prevNy = 1f;
+            boolean prevActive = false;
+
+            for(int k = 0; k < count; k++){
+                float px = epX[k];
+                float py = epY[k];
+                float wd = epD[k];
+
+                float tx, ty;
+                if(k == 0){
+                    tx = epX[1] - epX[0];
+                    ty = epY[1] - epY[0];
+                }else if(k == count - 1){
+                    tx = epX[count - 1] - epX[count - 2];
+                    ty = epY[count - 1] - epY[count - 2];
+                }else{
+                    tx = epX[k + 1] - epX[k - 1];
+                    ty = epY[k + 1] - epY[k - 1];
+                }
+                float len = Mathf.len(tx, ty);
+                float nx, ny;
+                if(len > 0.001f){
+                    nx = -ty / len;
+                    ny = tx / len;
+                }else{
+                    nx = prevNx;
+                    ny = prevNy;
+                }
+                if(k > 0 && (nx * prevNx + ny * prevNy) < 0f){
+                    nx = -nx;
+                    ny = -ny;
+                }
+                prevNx = nx;
+                prevNy = ny;
+
+                float lag = wrapWaveMod(waveHead - wd, EP_WAVELENGTH);
+                boolean active = lag < EP_ACTIVE_SPAN;
+                float hC1, mC1, cC1;
+                if(active){
+                    // 3 distinct migrating electrophoresis bands:
+                    // Band 1: crisp white-cyan fast leading front (lag = 0.35)
+                    // Band 2: vivid electric-cyan main migration band (lag = 1.05)
+                    // Band 3: trailing electric-indigo echo band (lag = 1.82)
+                    float u1 = (lag - 0.35f) / 0.16f;
+                    float u2 = (lag - 1.05f) / 0.24f;
+                    float u3 = (lag - 1.82f) / 0.28f;
+                    float b1 = u1 * u1 < 9f ? (float)Math.exp(-(u1 * u1)) : 0f;
+                    float b2 = u2 * u2 < 9f ? (float)Math.exp(-(u2 * u2)) * 0.80f : 0f;
+                    float b3 = u3 * u3 < 9f ? (float)Math.exp(-(u3 * u3)) * 0.46f : 0f;
+                    float tot = b1 + b2 + b3;
+                    if(tot > 0.004f){
+                        float inv = 1f / tot;
+                        float w1 = b1 * inv;
+                        float w2 = b2 * inv;
+                        float w3 = b3 * inv;
+
+                        float shimmer = 0.91f + 0.09f * Mathf.sin(shimmerTime + wd * 5.4f);
+                        float haloA = Mathf.clamp(Math.min(1f, b1 * 0.95f + b2 * 0.85f + b3 * 0.68f) * 0.40f * powerScale);
+                        float midA  = Mathf.clamp(Math.min(1f, b1 * 1.00f + b2 * 0.82f + b3 * 0.50f) * 0.52f * powerScale);
+                        float coreA = Mathf.clamp(Math.min(1f, b1 * 1.00f + b2 * 0.72f + b3 * 0.30f) * 0.76f * powerScale * shimmer);
+
+                        float hr = Mathf.clamp(0.20f * w1 + 0.12f * w2 + 0.28f * w3);
+                        float hg = Mathf.clamp(0.86f * w1 + 0.72f * w2 + 0.42f * w3);
+                        hC1 = Color.toFloatBits(hr, hg, 1.0f, haloA);
+
+                        float mr = Mathf.clamp(0.48f * w1 + 0.28f * w2 + 0.42f * w3);
+                        float mg = Mathf.clamp(0.94f * w1 + 0.88f * w2 + 0.58f * w3);
+                        mC1 = Color.toFloatBits(mr, mg, 1.0f, midA);
+
+                        float cr = Mathf.clamp(0.94f * w1 + 0.56f * w2 + 0.58f * w3);
+                        float cg = Mathf.clamp(1.00f * w1 + 0.95f * w2 + 0.72f * w3);
+                        cC1 = Color.toFloatBits(cr, cg, 1.0f, coreA);
+                    }else{
+                        active = false;
+                        hC1 = Color.toFloatBits(0.16f, 0.78f, 1.0f, 0f);
+                        mC1 = Color.toFloatBits(0.38f, 0.90f, 1.0f, 0f);
+                        cC1 = Color.toFloatBits(0.85f, 0.98f, 1.0f, 0f);
+                    }
+                }else{
+                    hC1 = Color.toFloatBits(0.16f, 0.78f, 1.0f, 0f);
+                    mC1 = Color.toFloatBits(0.38f, 0.90f, 1.0f, 0f);
+                    cC1 = Color.toFloatBits(0.85f, 0.98f, 1.0f, 0f);
+                }
+
+                float hW = 0.70f;
+                float mW = 0.38f;
+                float cW = 0.16f;
+                float hLx1 = px + nx * hW, hLy1 = py + ny * hW;
+                float hRx1 = px - nx * hW, hRy1 = py - ny * hW;
+                float mLx1 = px + nx * mW, mLy1 = py + ny * mW;
+                float mRx1 = px - nx * mW, mRy1 = py - ny * mW;
+                float cLx1 = px + nx * cW, cLy1 = py + ny * cW;
+                float cRx1 = px - nx * cW, cRy1 = py - ny * cW;
+
+                if(k > 0 && (prevActive || active)){
+                    Fill.quad(hLx0, hLy0, hC0, hRx0, hRy0, hC0, hRx1, hRy1, hC1, hLx1, hLy1, hC1);
+                    Fill.quad(mLx0, mLy0, mC0, mRx0, mRy0, mC0, mRx1, mRy1, mC1, mLx1, mLy1, mC1);
+                    Fill.quad(cLx0, cLy0, cC0, cRx0, cRy0, cC0, cRx1, cRy1, cC1, cLx1, cLy1, cC1);
+                }
+
+                hLx0 = hLx1; hLy0 = hLy1; hRx0 = hRx1; hRy0 = hRy1; hC0 = hC1;
+                mLx0 = mLx1; mLy0 = mLy1; mRx0 = mRx1; mRy0 = mRy1; mC0 = mC1;
+                cLx0 = cLx1; cLy0 = cLy1; cRx0 = cRx1; cRy0 = cRy1; cC0 = cC1;
+                prevActive = active;
             }
         }
 
@@ -1739,7 +2233,17 @@ public class UndirectedMixedItemPipe extends Block{
             if(revision >= 1){
                 blockedMask = read.ub() & 0xF;
             }
+            powerSmooth = Mathf.clamp(efficiency);
             needsPacketRebuild = true;
         }
+    }
+
+    private static float wrapWaveMod(float value, float period){
+        float m = value % period;
+        return m < 0f ? m + period : m;
+    }
+
+    private static float pickEdgeD(int dir, float e0, float e1, float e2, float e3){
+        return dir == 0 ? e0 : (dir == 1 ? e1 : (dir == 2 ? e2 : e3));
     }
 }

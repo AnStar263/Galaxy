@@ -115,7 +115,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-large-power-heater", V2_1_16);
         put("block.galaxy-lightning-counter-wall", V2_0);
         put("block.galaxy-liquid-distribution-tower", V2_1_13);
-        put("block.galaxy-lithography-machine", V2_1_17_DEC23);
+        put("block.galaxy-lithography-machine", V2_1_17_DEC24);
         put("block.galaxy-lunar-atmospheric-concentrator", V2_1_17);
         put("block.galaxy-lunar-basalt", V2_1_4);
         put("block.galaxy-lunar-basalt-wall", V2_1_0);
@@ -161,11 +161,11 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-wall", V2_1_16);
         put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
         put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
-        put("block.galaxy-resonant-pulse-turret", V2_1_17_DEC24);
+        put("block.galaxy-harmonic", V2_1_17_DEC24);
         put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);
-        put("block.galaxy-spacecraft-chem-thruster", V2_1_17);
+        put("block.galaxy-spacecraft-chem-thruster", V2_1_17_DEC24);
         put("block.galaxy-spacecraft-command-t1", V2_1_17);
         put("block.galaxy-spacecraft-command-t2", V2_1_17);
         put("block.galaxy-spacecraft-command-t3", V2_1_17_DEC24);
@@ -228,8 +228,9 @@ public final class GalaxyContentMeta{
         put("sector.galaxy-lunar-rift", V2_1_16);
         put("sector.galaxy-far-side-citadel", V2_1_16);
 
-        // Recipe Unlock Nodes (10, ContentType.status)
-        put("status.galaxy-recipe-branch-root", V2_1_14);
+        // Recipe Unlock Nodes (13, ContentType.status)
+        put("status.galaxy-recipe-branch-root", V2_1_17_DEC24);
+        put("status.galaxy-taiyin-recipe-branch-root", V2_1_17_DEC24);
         put("status.galaxy-recipe-coal-steel", V2_1_14);
         put("status.galaxy-recipe-bronze-smelting", V2_1_14);
         put("status.galaxy-recipe-tin-plate", V2_1_14);
@@ -238,6 +239,8 @@ public final class GalaxyContentMeta{
         put("status.galaxy-recipe-bio-gel", V2_1_14);
         put("status.galaxy-recipe-plastic-synthesis", V2_1_14);
         put("status.galaxy-recipe-polyethylene-insulation", V2_1_17);
+        put("status.galaxy-recipe-litho-10nm", V2_1_17_DEC24);
+        put("status.galaxy-recipe-litho-1nm", V2_1_17_DEC24);
         put("status.galaxy-recipe-resonant-crystal", V2_1_17_DEC24);
     }
 

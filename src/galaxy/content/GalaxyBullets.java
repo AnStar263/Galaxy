@@ -48,8 +48,8 @@ public class GalaxyBullets{
         cinderThermiteFuel,
         cinderSlagPatch,
         cinderSlag,
-        resonantPulseCrystal,
-        resonantPulseModule;
+        harmonicCrystal,
+        harmonicModule;
 
     // Wall bullets
     public static BulletType
@@ -1194,85 +1194,83 @@ public class GalaxyBullets{
         );
 
         // ============================================================
-        // 谐振脉冲塔 (resonant-pulse-turret) — 穿透失谐脉冲 + 分叉谐振电弧
+        // 震弧 (harmonic) — 4x4 双联高频灵能脉冲 + 可选供电链式导电（电刀）
         // ============================================================
-        BulletType resonantArcLight = new BulletType(0.0001f, 0f){{
-            lifetime = 8f;
-            hitEffect = Fx.none;
-            despawnEffect = Fx.none;
-            hittable = false;
-            collidesAir = true;
-            collidesGround = true;
-            status = GalaxyStatusEffects.fieldDissonance;
-            statusDuration = 150f;
-        }};
-
-        BulletType resonantArcHeavy = new BulletType(0.0001f, 0f){{
-            lifetime = 8f;
-            hitEffect = Fx.none;
-            despawnEffect = Fx.none;
-            hittable = false;
-            collidesAir = true;
-            collidesGround = true;
-            status = GalaxyStatusEffects.fieldDissonance;
-            statusDuration = 180f;
-        }};
-
-        resonantPulseCrystal = new BasicBulletType(8.5f, 44f){{
-            width = 9f;
-            height = 16f;
+        harmonicCrystal = new ConductivePulseBulletType(9.5f, 104f){{
+            width = 13f;
+            height = 22f;
             shrinkY = 0.15f;
-            lifetime = 25f;
+            hitSize = 6f;
+            lifetime = 33f;
             pierce = true;
-            pierceCap = 3;
+            pierceCap = 2;
             pierceBuilding = true;
-            ammoMultiplier = 3f;
+            knockback = 0.6f;
+            ammoMultiplier = 4f;
             backColor = Color.valueOf("bf92f9");
-            frontColor = Color.valueOf("f5ebff");
-            trailColor = Color.valueOf("8a73c6");
-            trailWidth = 2.0f;
-            trailLength = 7;
+            frontColor = Color.valueOf("e5f7ff");
+            trailColor = Color.valueOf("7ed4ff");
+            trailWidth = 2.6f;
+            trailLength = 9;
             hitColor = Color.valueOf("bf92f9");
             status = GalaxyStatusEffects.fieldDissonance;
             statusDuration = 240f;
-            lightning = 2;
-            lightningLength = 7;
-            lightningLengthRand = 3;
-            lightningDamage = 18f;
-            lightningColor = Color.valueOf("dfbfff");
-            lightningType = resonantArcLight;
-            shootEffect = GalaxyFx.resonantPulseShoot;
-            hitEffect = despawnEffect = GalaxyFx.resonantPulseHit;
+            chargeShots = 4;
+            chainJumps = 4;
+            chainRange = 72f;
+            chainDamage = 75f;
+            chainDamageFalloff = 0.85f;
+            soloOverloadMultiplier = 0.5f;
+            chainHopDelay = 1.8f;
+            chainStroke = 2.1f;
+            chainColor = Color.valueOf("7ed4ff");
+            chainSecondaryColor = Color.valueOf("bf92f9");
+            chainStatus = GalaxyStatusEffects.fieldDissonance;
+            chainStatusDuration = 180f;
+            chainSound = Sounds.shootArc;
+            chainSoundVolume = 0.72f;
+            shootEffect = GalaxyFx.harmonicShoot;
+            hitEffect = despawnEffect = GalaxyFx.harmonicHit;
         }};
 
-        resonantPulseModule = new BasicBulletType(9.5f, 76f){{
-            width = 11f;
-            height = 20f;
+        harmonicModule = new ConductivePulseBulletType(10.5f, 122f){{
+            width = 15f;
+            height = 25f;
             shrinkY = 0.12f;
-            lifetime = 23f;
+            hitSize = 6.5f;
+            lifetime = 30f;
             pierce = true;
-            pierceCap = 5;
+            pierceCap = 3;
             pierceBuilding = true;
-            ammoMultiplier = 5f;
-            reloadMultiplier = 1.15f;
-            splashDamage = 26f;
+            knockback = 0.75f;
+            ammoMultiplier = 6f;
+            reloadMultiplier = 1.05f;
+            splashDamage = 24f;
             splashDamageRadius = 24f;
             backColor = Color.valueOf("7ed4ff");
             frontColor = Color.white;
             trailColor = Color.valueOf("bf92f9");
-            trailWidth = 2.5f;
-            trailLength = 9;
-            hitColor = Color.valueOf("b1eaff");
+            trailWidth = 3.0f;
+            trailLength = 11;
+            hitColor = Color.valueOf("7ed4ff");
             status = GalaxyStatusEffects.fieldDissonance;
             statusDuration = 300f;
-            lightning = 3;
-            lightningLength = 9;
-            lightningLengthRand = 4;
-            lightningDamage = 26f;
-            lightningColor = Color.valueOf("b1eaff");
-            lightningType = resonantArcHeavy;
-            shootEffect = GalaxyFx.resonantPulseShoot;
-            hitEffect = despawnEffect = GalaxyFx.resonantPulseHit;
+            chargeShots = 3;
+            chainJumps = 6;
+            chainRange = 88f;
+            chainDamage = 95f;
+            chainDamageFalloff = 0.88f;
+            soloOverloadMultiplier = 0.5f;
+            chainHopDelay = 1.6f;
+            chainStroke = 2.5f;
+            chainColor = Color.valueOf("8be4ff");
+            chainSecondaryColor = Color.valueOf("c996ff");
+            chainStatus = GalaxyStatusEffects.fieldDissonance;
+            chainStatusDuration = 240f;
+            chainSound = Sounds.shootArc;
+            chainSoundVolume = 0.78f;
+            shootEffect = GalaxyFx.harmonicShoot;
+            hitEffect = despawnEffect = GalaxyFx.harmonicHit;
         }};
 
         // ============================================================

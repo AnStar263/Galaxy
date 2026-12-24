@@ -8,6 +8,7 @@ import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
+import galaxy.content.*;
 import galaxy.type.*;
 import mindustry.*;
 import mindustry.gen.*;
@@ -628,7 +629,14 @@ public class MultiRecipeCrafter extends GenericCrafter{
                                 .color(Pal.gray).fontScale(0.78f).padLeft(10f);
                         }, Styles.flatt, () -> {
                             if(Vars.ui != null && r.unlock != null){
-                                Vars.ui.showInfoFade(Core.bundle.format("galaxy.recipe.locked-tip", r.unlock.localizedName));
+                                boolean isMoon = r.unlock.techNode != null
+                                    && GalaxyPlanets.moon != null
+                                    && GalaxyPlanets.moon.techTree != null
+                                    && r.unlock.techNode.rootNode == GalaxyPlanets.moon.techTree;
+                                Vars.ui.showInfoFade(Core.bundle.format(
+                                    isMoon ? "galaxy.recipe.locked-tip-moon" : "galaxy.recipe.locked-tip",
+                                    r.unlock.localizedName
+                                ));
                             }
                         }).height(44f).row();
                     }

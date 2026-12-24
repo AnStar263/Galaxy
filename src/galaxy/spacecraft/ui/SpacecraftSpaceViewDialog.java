@@ -512,10 +512,12 @@ public class SpacecraftSpaceViewDialog{
 
             if(ship.status == SpacecraftInstance.Status.ORBITING) return;
 
+            int ndx = SpacecraftThrusterBlock.nozzleDirX(picked.rotation);
+            int ndy = SpacecraftThrusterBlock.nozzleDirY(picked.rotation);
             float cxTile = picked.dx + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f;
             float cyTile = picked.dy + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f;
-            float lx = (cxTile - centerX) * tileStep;
-            float ly = (cyTile - centerY - pickedBlk.size * 0.55f) * tileStep;
+            float lx = (cxTile - centerX + ndx * pickedBlk.size * 0.55f) * tileStep;
+            float ly = (cyTile - centerY + ndy * pickedBlk.size * 0.55f) * tileStep;
             tmpVec.set(lx, ly).rotate(angle);
 
             int idx = particleCursor;
@@ -523,8 +525,8 @@ public class SpacecraftSpaceViewDialog{
             pX[idx] = tmpVec.x + Mathf.range(3f * zoom);
             pY[idx] = tmpVec.y + Mathf.range(3f * zoom);
 
-            // Exhaust shoots opposite to ship nose (-Y rotated by angle)
-            tmpVec.set(0f, -1f).rotate(angle + Mathf.range(10f));
+            // Exhaust shoots outward along thruster's actual nozzle direction rotated by ship angle
+            tmpVec.set(ndx, ndy).rotate(angle + Mathf.range(10f));
             float speed = 155f * zoom;
             pVx[idx] = tmpVec.x * speed;
             pVy[idx] = tmpVec.y * speed;
@@ -694,23 +696,25 @@ public class SpacecraftSpaceViewDialog{
                     if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
                     if(!firingMain && !firingBrake) continue;
 
+                    int ndx = SpacecraftThrusterBlock.nozzleDirX(td.rotation);
+                    int ndy = SpacecraftThrusterBlock.nozzleDirY(td.rotation);
                     float cxTile = td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f;
                     float cyTile = td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f;
-                    float lx = (cxTile - centerX) * tileStep;
-                    float ly = (cyTile - centerY - blk.size * 0.52f) * tileStep;
+                    float lx = (cxTile - centerX + ndx * blk.size * 0.52f) * tileStep;
+                    float ly = (cyTile - centerY + ndy * blk.size * 0.52f) * tileStep;
                     tmpVec.set(lx, ly).rotate(angle);
                     float nx = shipCx + tmpVec.x;
                     float ny = shipCy + tmpVec.y;
 
                     float mul = firingBrake ? 0.45f : 1.0f;
-                    float plumeLen = tileStep * (1.8f + Mathf.sin(sceneTime * 28f + td.dx) * 0.35f) * mul;
+                    float plumeLen = tileStep * (1.8f + Mathf.sin(sceneTime * 28f + td.dx + td.dy * 0.7f) * 0.35f) * mul;
 
-                    tmpVec.set(0f, -plumeLen).rotate(angle);
+                    tmpVec.set(ndx * plumeLen, ndy * plumeLen).rotate(angle);
                     float tipX = nx + tmpVec.x;
                     float tipY = ny + tmpVec.y;
 
                     float hw = tileStep * 0.34f;
-                    tmpVec.set(hw, 0f).rotate(angle);
+                    tmpVec.set(-ndy * hw, ndx * hw).rotate(angle);
 
                     Color outer = tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC
                         ? Color.valueOf("7fd8ff")
@@ -758,7 +762,8 @@ public class SpacecraftSpaceViewDialog{
                 }
 
                 float sizePx = blk.size * tileStep;
-                Draw.rect(reg, wx, wy, sizePx, sizePx, angle);
+                float blockRot = blk.rotate ? Mathf.mod(td.rotation, 4) * 90f : 0f;
+                Draw.rect(reg, wx, wy, sizePx, sizePx, angle + blockRot);
             }
 
             // 3. Expanding crimson SOS beacon pulse rings when stranded in deep space

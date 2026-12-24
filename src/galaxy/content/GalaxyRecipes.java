@@ -7,22 +7,26 @@ import mindustry.content.*;
 import static mindustry.type.ItemStack.*;
 
 /**
- * Campaign-only recipe unlocks for MultiRecipeCrafter facilities, organized under a dedicated
- * Recipe Research branch in GalaxyTechTree.
+ * Campaign-only recipe unlocks for MultiRecipeCrafter facilities and LithographyMachine process
+ * nodes, organized under a dedicated Recipe Research branch in GalaxyTechTree.
  *
- * Default unlocked starter recipes (no RecipeUnlock bound, 1 per multi-recipe factory):
+ * Default unlocked starter recipes (no RecipeUnlock bound, 1 per multi-recipe facility):
  *   - Steel Smelter:       2 Iron -> 1 Steel
  *   - Stamping Press:      2 Steel -> 1 Steel Plate
  *   - High-Speed Press:    2 Steel Plate + 1 Surge Alloy -> 2 Dense Steel Plate
  *   - Biochemical Plant:   3 Spore Pod -> 2 Thread
  *   - Polymer Compressor:  2 Iron + Ethylene -> 2 Plastanium
+ *   - Lithography Machine: 100nm (2 Wafer + 1 Tin + 12/s Water -> 1 Circuit Board)
+ *   - Ultimate Injector:   Psionic Module
  *
- * All other multi-recipe options start locked in campaign mode and unlock via this tech branch.
+ * All other multi-recipe / process-node options start locked in campaign mode and unlock via
+ * Serpulo's or Taiyin's dedicated Recipe Research tech branch.
  * In custom / sandbox / non-campaign games, every recipe is unlocked by default.
  */
 public class GalaxyRecipes{
     public static RecipeUnlock
         recipeBranchRoot,
+        taiyinRecipeBranchRoot,
         smelterCoalSteel,
         smelterBronze,
         pressTinPlate,
@@ -31,11 +35,26 @@ public class GalaxyRecipes{
         bioGel,
         polymerPlastic,
         polymerInsulation,
+        litho10nm,
+        litho1nm,
         injectorResonantCrystal;
 
     public static void load(){
-        // Root hub node of the Recipe Research tech tree branch (always visible/unlocked)
+        // Root hub node of Serpulo's Recipe Research tech tree branch (always visible/unlocked)
         recipeBranchRoot = new RecipeUnlock("recipe-branch-root", null){
+            {
+                alwaysUnlocked = true;
+                customSpriteName = "galaxy-recipe-branch";
+            }
+
+            @Override
+            public boolean showUnlock(){
+                return false;
+            }
+        };
+
+        // Root hub node of Taiyin's standalone Recipe Research tech tree branch (always visible/unlocked)
+        taiyinRecipeBranchRoot = new RecipeUnlock("taiyin-recipe-branch-root", null){
             {
                 alwaysUnlocked = true;
                 customSpriteName = "galaxy-recipe-branch";
@@ -108,7 +127,22 @@ public class GalaxyRecipes{
         );
         bind(GalaxyBlocks.polymerCompressor, 2, polymerInsulation);
 
-        // 5. Ultimate Injector (recipe 0 = Psionic Module stays unlocked by default;
+        // 5. Lithography Machine (tier 0 = 100nm Circuit Board stays unlocked by default)
+        litho10nm = new RecipeUnlock(
+            "recipe-litho-10nm",
+            GalaxyItems.microchip,
+            with(GalaxyItems.wafer, 250, GalaxyItems.circuitBoard, 200, GalaxyItems.denseSteelPlate, 150)
+        );
+        bind(GalaxyBlocks.lithographyMachine, 1, litho10nm);
+
+        litho1nm = new RecipeUnlock(
+            "recipe-litho-1nm",
+            GalaxyItems.highEndProcessor,
+            with(GalaxyItems.wafer, 400, GalaxyItems.microchip, 250, GalaxyItems.compositeFabric, 200)
+        );
+        bind(GalaxyBlocks.lithographyMachine, 2, litho1nm);
+
+        // 6. Ultimate Injector (recipe 0 = Psionic Module stays unlocked by default;
         //    recipe 1 = Resonant Crystal synthesis unlocks on Taiyin after Psionic Abyss)
         injectorResonantCrystal = new RecipeUnlock(
             "recipe-resonant-crystal",
@@ -121,6 +155,8 @@ public class GalaxyRecipes{
     private static void bind(mindustry.world.Block block, int recipeIndex, RecipeUnlock unlock){
         if(block instanceof MultiRecipeCrafter mrc){
             mrc.bindRecipeUnlock(recipeIndex, unlock);
+        }else if(block instanceof LithographyMachine lm){
+            lm.bindTierUnlock(recipeIndex, unlock);
         }
     }
 }

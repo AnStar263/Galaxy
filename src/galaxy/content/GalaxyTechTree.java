@@ -21,7 +21,7 @@ import static mindustry.type.ItemStack.*;
  *       metallurgy, petrochemical/polymer/bio-chemical/electrolysis/thermal-heating industry,
  *       semiconductors &amp; lithography, drills, power &amp; storage, heavy steel logistics/cores/projectors,
  *       T1/T2 DIY spacecraft, non-psionic walls, all 20 Galaxy turrets, non-psionic units/factories,
- *       and all 8 multi-recipe unlocks.</li>
+ *       and all 10 multi-recipe / lithography process unlocks.</li>
  *   <li><b>Taiyin / Moon ({@code GalaxyPlanets.moon.techTree})</b>: strictly focused on Psionic
  *       technologies (fluid, modules, extractor, injector, reactor, adaptive &amp; shield walls,
  *       T3 warp command core, psionic thruster, psionic ground mechs, and psionic-infused T4/T5
@@ -80,15 +80,16 @@ public class GalaxyTechTree{
     }
 
     /**
-     * Builds Taiyin (Moon)'s cleanly categorized 6-trunk technology tree (mirroring Serpulo's layout):
-     *   Upper Half (Hardware — 3 trunks):
-     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Psionic Wall Upgrader)
-     *     2. Industry & Power Branch (Ilmenite Reducer -> Regolith Smelter / Psionic Extractor -> Injector -> Reactor)
+     * Builds Taiyin (Moon)'s cleanly categorized 7-trunk technology tree (mirroring Serpulo's layout):
+     *   Upper Half (Hardware &amp; Recipes — 4 trunks):
+     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Psionic Wall Upgrader / Harmonic)
+     *     2. Industry &amp; Power Branch (Ilmenite Reducer -> Regolith Smelter / Psionic Extractor -> Injector -> Reactor / Harvester)
      *     3. Interstellar Spacecraft Branch (Psionic Thruster -> T3 Warp Command Core)
-     *   Lower Half (Forces, Campaign & Resources — 3 trunks):
-     *     4. Units Branch (Psionic Dagger -> Fortress -> Reign / Striker -> Eradicator)
-     *     5. Campaign Sectors Branch (8-Sector Multi-Branch DAG: 1 -> 3 -> 1 -> 2 -> 1)
-     *     6. Materials Branch (Ilmenite -> Moon Sand / Psionic Fluid -> Psionic Module)
+     *     4. Recipe Research Branch (Standalone Taiyin multi-recipe unlocks -> Resonant Crystal Synthesis)
+     *   Lower Half (Forces, Campaign &amp; Resources — 3 trunks):
+     *     5. Units Branch (Psionic Dagger -> Fortress -> Reign / Striker -> Eradicator)
+     *     6. Campaign Sectors Branch (8-Sector Multi-Branch DAG: 1 -> 3 -> 1 -> 2 -> 1)
+     *     7. Materials Branch (Ilmenite -> Moon Sand / Psionic Fluid -> Psionic Module &amp; Resonant Crystal)
      */
     private static TechNode buildTaiyinTechTree(){
         return nodeRoot("moon", GalaxyBlocks.changelogDatabase, true, () -> {
@@ -107,7 +108,8 @@ public class GalaxyTechTree{
                     ), () -> {});
                 });
 
-                node(GalaxyTurrets.resonantPulseTurret, Seq.with(
+                node(GalaxyTurrets.harmonic, Seq.with(
+                    new Objectives.SectorComplete(GalaxySectors.psionicAbyss),
                     new Objectives.Produce(GalaxyItems.resonantCrystal)
                 ), () -> {});
             });
@@ -135,10 +137,6 @@ public class GalaxyTechTree{
                             new Objectives.Produce(Items.thorium),
                             new Objectives.Produce(GalaxyItems.psionicModule)
                         ), () -> {});
-
-                        node(GalaxyRecipes.injectorResonantCrystal, Seq.with(
-                            new Objectives.SectorComplete(GalaxySectors.psionicAbyss)
-                        ), () -> {});
                     });
                 });
 
@@ -161,7 +159,17 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // [Lower-Left] 4. Units Branch (兵种线)
+            // [Upper-Right] 4. Standalone Recipe Research Branch (太阴星配方线)
+            // ================================================================
+            node(GalaxyRecipes.taiyinRecipeBranchRoot, ItemStack.empty, () -> {
+                node(GalaxyRecipes.injectorResonantCrystal, Seq.with(
+                    new Objectives.Research(GalaxyBlocks.ultimateInjector),
+                    new Objectives.SectorComplete(GalaxySectors.psionicAbyss)
+                ), () -> {});
+            });
+
+            // ================================================================
+            // [Lower-Left] 5. Units Branch (兵种线)
             // ================================================================
             node(GalaxyUnits.psionicDagger, Seq.with(
                 new Objectives.Research(Blocks.groundFactory),
@@ -202,7 +210,7 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // [Lower-Center] 5. Campaign Sectors Branch (战役区块线 — 1 -> 3 -> 1 -> 2 -> 1)
+            // [Lower-Center] 6. Campaign Sectors Branch (战役区块线 — 1 -> 3 -> 1 -> 2 -> 1)
             // ================================================================
             node(GalaxySectors.tranquilLanding, Seq.with(
                 new SpacecraftLandedObjective(GalaxyPlanets.moon)
@@ -260,7 +268,7 @@ public class GalaxyTechTree{
             });
 
             // ================================================================
-            // [Lower-Right] 6. Materials Branch (材料线)
+            // [Lower-Right] 7. Materials Branch (材料线)
             // ================================================================
             nodeProduce(GalaxyItems.ilmenite, () -> {
                 nodeProduce(GalaxyItems.moonSand, () -> {});
@@ -436,7 +444,7 @@ public class GalaxyTechTree{
 
         // ----------------------------------------------------------------
         // 5. Smelting, Industry, Electronics, Bio, Petrochemical & Recipes
-        //    (17 crafters + 8 multi-recipe research unlocks)
+        //    (17 crafters + 10 multi-recipe / lithography process unlocks)
         // ----------------------------------------------------------------
         TechNode smelterAnchor = findInTree(Planets.serpulo.techTree, Blocks.siliconSmelter);
         if(smelterAnchor == null){
@@ -944,6 +952,26 @@ public class GalaxyTechTree{
                 polyPlasticNode,
                 GalaxyRecipes.polymerInsulation,
                 Seq.with(new Objectives.Research(GalaxyBlocks.polymerCompressor))
+            );
+
+            // Lithography Machine process node chain (100nm default -> 10nm -> 1nm)
+            TechNode litho10nmNode = mountSerpuloNode(
+                recipeRoot,
+                GalaxyRecipes.litho10nm,
+                Seq.with(
+                    new Objectives.Research(GalaxyBlocks.lithographyMachine),
+                    new Objectives.Produce(GalaxyItems.circuitBoard),
+                    new Objectives.Produce(GalaxyItems.denseSteelPlate)
+                )
+            );
+            mountSerpuloNode(
+                litho10nmNode,
+                GalaxyRecipes.litho1nm,
+                Seq.with(
+                    new Objectives.Research(GalaxyBlocks.lithographyMachine),
+                    new Objectives.Produce(GalaxyItems.microchip),
+                    new Objectives.Produce(GalaxyItems.compositeFabric)
+                )
             );
         }
     }

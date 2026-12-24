@@ -421,6 +421,7 @@ public class GalaxyBlocks{
             maxPacketsPerTile = 10;
             itemsPerSecond = 60f;
             travelTilesPerSecond = 12f;
+            consumePower(3f / 60f);
         }};
 
         liquidDistributionTower = new LiquidDistributionTower("liquid-distribution-tower"){{
@@ -663,7 +664,7 @@ public class GalaxyBlocks{
             liquidCapacity = 60f;
             updateEffect = Fx.none;
             craftEffect = Fx.none;
-            // Tier 0: 100nm -> Circuit Board (Tin droplet EUV plasma source)
+            // Tier 0: 100nm -> Circuit Board (unlocked by default; Tin droplet EUV plasma source)
             addTier(
                 "100nm",
                 with(GalaxyItems.wafer, 2, GalaxyItems.tin, 1),
@@ -671,10 +672,9 @@ public class GalaxyBlocks{
                 4f,
                 new ItemStack(GalaxyItems.circuitBoard, 1),
                 90f,
-                ItemStack.empty,
                 Color.valueOf("7ef5a2")
             );
-            // Tier 1: 10nm -> Microchip
+            // Tier 1: 10nm -> Microchip (campaign-locked via GalaxyRecipes.litho10nm)
             addTier(
                 "10nm",
                 with(GalaxyItems.wafer, 3, GalaxyItems.tin, 2),
@@ -682,10 +682,9 @@ public class GalaxyBlocks{
                 7f,
                 new ItemStack(GalaxyItems.microchip, 1),
                 120f,
-                with(GalaxyItems.wafer, 50, GalaxyItems.circuitBoard, 40, GalaxyItems.denseSteelPlate, 30),
                 Color.valueOf("6ed8ff")
             );
-            // Tier 2: 1nm -> High-End Processor
+            // Tier 2: 1nm -> High-End Processor (campaign-locked via GalaxyRecipes.litho1nm)
             addTier(
                 "1nm",
                 with(GalaxyItems.wafer, 4, GalaxyItems.tin, 3),
@@ -693,7 +692,6 @@ public class GalaxyBlocks{
                 12f,
                 new ItemStack(GalaxyItems.highEndProcessor, 1),
                 150f,
-                with(GalaxyItems.wafer, 80, GalaxyItems.microchip, 50, GalaxyItems.compositeFabric, 40),
                 Color.valueOf("d28cff")
             );
             // Optional build material: Polyethylene Insulation Plate enables all-day operation (>30°C)

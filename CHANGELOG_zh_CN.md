@@ -21,10 +21,11 @@
   - **重钢核心与灵能/低重力机甲（5 条）**：`heavy-steel-core`（校订为赛普罗末期锻造的远征核心）、`psionic-dagger`、`psionic-fortress`、`psionic-reign`、`magneto-howl`。
 
 ### 3. 核心数据库「上次更新时间」词条
-- **新增 `GalaxyContentMeta` 与 `stat.galaxy-last-updated`**：在 `ItemRecipeInfoDialog` 中为全部 **188** 个星系 Mod 核心数据库条目（26 种物品、4 种流体、115 种建筑/炮塔/环境/航天/开发方块、12 种兵种、4 种状态效果、2 颗星球、15 张战役区块、10 个配方研究节点）的常规属性区注入「上次更新时间」，按真实 Git 提交与更新日志溯源显示每个条目的最近更新日期与版本号（如 `2026-12-21 (V2.1.17)`）；严格限定仅对星系 Mod 内容生效，不影响原版及第三方 Mod。
+- **新增 `GalaxyContentMeta` 与 `stat.galaxy-last-updated`**：在 `ItemRecipeInfoDialog` 中为全部 **191** 个星系 Mod 核心数据库条目（26 种物品、4 种流体、115 种建筑/炮塔/环境/航天/开发方块、12 种兵种、4 种状态效果、2 颗星球、15 张战役区块、13 个配方研究节点）的常规属性区注入「上次更新时间」，按真实 Git 提交与更新日志溯源显示每个条目的最近更新日期与版本号（如 `2026-12-21 (V2.1.17)`）；严格限定仅对星系 Mod 内容生效，不影响原版及第三方 Mod。
 
-### 4. 光刻机气压/重力环境效率与可选建材系统
+### 4. 光刻机气压/重力环境效率、可选建材与科技树配方线制程解锁
 - **环境效率函数（`LithographyMachine.computeEnvEfficiencyMultiplier`）**：接入 `PlanetaryAtmosphereSystem` 与 `PlanetaryGravitySystem`（并将两者的 `hasActiveEffect()` 置为 `true`），使用连续单调函数 `clamp(4.2 / ((1 + 2.5 * P) * (1 + 1.2 * max(0, g - 1/6))), 0.15, 4.2)`；赛普罗（`1 atm`、`1g`）精确对应 `0.60x`（`-40%`），太阴星（`3e-15 atm`、`1/6g`）精确对应上限 `4.20x`（`+320%`）。同步在建造预览文字、建筑悬浮栏、进度条与核心数据库中实时展示。
+- **光刻机制程升级融入赛普罗科技树「配方线」（`GalaxyRecipes.litho10nm` / `litho1nm`）**：移除单座光刻机就地消耗核心材料升级机制；基础 `100nm`（电路板）制程默认开放，`10nm`（`recipe-litho-10nm`：`250` 晶圆 + `200` 电路板 + `150` 致密钢板）与 `1nm`（`recipe-litho-1nm`：`400` 晶圆 + `250` 微芯片 + `200` 复合织物）改为在赛普罗科技树配方线中研究后全局解锁（自定义与沙盒默认全解锁）。同步扩展 `RecipeUnlock` 展示光刻机制程详情卡片、接入核心数据库物品反查锁标、支持蓝图与中键吸取同时复制已解锁制程及可选多层隔热板配置（锁定制程自动安全回退 `100nm`），并将存档序列化升至 `v3`（完整兼容 `v0–v2` 旧档）。
 - **通用可选建材框架（`OptionalBuildMaterials`）与建造面板折叠列表（`GalaxyPlacementFragment`）**：在右下角建造面板的必备建材下方新增可折叠「可选材料」列表，支持建造前勾选并经蓝图/吸管传递配置，也支持在已建成的光刻机配置面板中原位加装；仅在 `placeEnded()` 扣费并在真正拆除时按倍率单次返还（取消拆除或敌军摧毁不刷取材料）。
 - **光刻机可选建材「多层隔热板（`polyethylene-insulation-plate` ×20）」**：装配后无视高温、全天正常运转；未装配时当环境温度 `> 30°C`（含太阴星白天高温与 `Env.scorching` 星球）自动停机（不耗电/水/料，状态显示 `noInput`）。存档版本升级至 `revision 2`（旧档默认无隔热板）。
 - **科学命名修正（兼容旧档）**：将原「聚乙烯隔热板」与「聚乙烯陶瓷隔热盾」更名为更符合真实航天材料科学的「多层隔热板（镀铝聚酰亚胺 MLI，`-260°C ~ +400°C`）」与「多层陶瓷隔热盾」，保留原内部代码 ID（`polyethylene-insulation-plate`、`spacecraft-heat-shield`）与贴图以完全兼容旧存档。
@@ -42,17 +43,18 @@
 - **完整迁移至 `Planets.serpulo.techTree`（`GalaxyTechTree.integrateSerpuloNonPsionicTech`）**：将原位于太阴星的所有非灵能星系科技（共 **109** 个节点，含此前漏挂的 `power-heater` 与 `large-power-heater`）按功能自然挂载到赛普罗原版对应分支，并全部加入赛普罗核心数据库分页与 `Items.serpuloItems`（跨星可建造兼容延后至 `GalaxyMod.init()` 生效，确保赛普罗与太阴星的核心数据库分页干净隔离、且仍在双星均可建造）：
   - **资源（25）**：22 种非灵能物品与 3 种非灵能流体（铁→钢/晶圆/光刻/电池挂载于铜；锡/青铜挂载于钛；铝挂载于钍；燃油/乙烯/塑料/隔热板/生物凝胶挂载于石油；线/钢索/纸/复合织物挂载于孢子荚）。
   - **采矿、能源与热力（10）**：`steel-drill`、`heavy-steel-drill`、`hand-generator`、`fuel-generator`、`ultimate-solar-panel`、`heavy-steel-battery`，以及 `copper-heat-pipe` → `power-heater` → `large-power-heater`。
-  - **工业与独立配方线（26）**：冶炼/冲压/电池/合金重组、晶圆切片与光刻机、生化工厂与钢索、复合织物、催化炼油/聚合物压缩/电解机/煤液化坩埚/大气收集器/高能燃料调合釜；全部 8 条 `RecipeUnlock` 配方节点保留在赛普罗根节点下的独立「配方线（`recipe-branch-root`）」分支中。
+  - **工业与独立配方线（28）**：冶炼/冲压/电池/合金重组、晶圆切片与光刻机、生化工厂与钢索、复合织物、催化炼油/聚合物压缩/电解机/煤液化坩埚/大气收集器/高能燃料调合釜；全部 10 条 `RecipeUnlock` 配方节点（含新增 `recipe-litho-10nm` 与 `recipe-litho-1nm`）保留在赛普罗根节点下的独立「配方线（`recipe-branch-root`）」分支中。
   - **物流、核心、投影仪与一至二阶航天（15）**：重钢传输/桥、无线配液塔、重钢仓库、`heavy-steel-core`（其专属核心机甲 `heavy-steel-mech` 仿照原版阿尔法/贝塔/伽马不再列于科技树，解锁重钢核心时自动解锁并在重钢核心重生时自动变为重钢机甲）、高阶修复/力墙投影仪，以及 T1–T2 航天模块（含 `spacecraft-command-t2`）。
   - **防御与炮塔（23）**：`steel-wall` → `large-heavy-steel-wall` → `lightning-counter-wall`，以及全部 **20** 座星系炮塔（分别挂载于电弧、兰瑟、涟漪、火焰喷射器分支下；移除 `charge-beam-small` 的初始常驻解锁）。
   - **非灵能兵种与兵厂（9）**：`magneto-howl`（地面厂下）、`drone-factory` → `taianer-pad`/`taianer-mech`、`prasko-pad`/`prasko-airship`、`laser-drone` → `artillery-airship` → `spreader`。
-- **太阴星科技树仿照赛普罗重构为 6 条清晰功能分类主干（`GalaxyTechTree.buildTaiyinTechTree`）**：上方三支（**防御线** `自适应装甲墙→灵能盾墙→升级器`、**工厂与能源线** `钛铁还原炉→月壤提硅炉/灵能汲取机→终极注入器→灵能反应堆`、**深空航天线** `灵能推进引擎→三阶星际指令舱`）与下方三支（**兵种线** `灵能尖刀→灵能堡垒→灵能王座 / 突袭者→清除者`、**战役区块线** 8 关多分支网、**材料线** `钛铁矿→月球沙 / 灵能量→灵能模块`），彻底分离建筑、材料、防御、兵种、航天与战役区块。
+- **太阴星科技树仿照赛普罗重构为 7 条清晰功能分类主干（`GalaxyTechTree.buildTaiyinTechTree`）**：上方四支（**防御线** `自适应装甲墙→灵能盾墙→升级器 / 震弧`、**工厂与能源线** `钛铁还原炉→月壤提硅炉/灵能汲取机→终极注入器→灵能反应堆 / 灵晶采掘机`、**深空航天线** `灵能推进引擎→三阶星际指令舱`、**太阴星独立配方线** `taiyin-recipe-branch-root → recipe-resonant-crystal`，未解锁月球配方提示同步定向至太阴星配方线 `galaxy.recipe.locked-tip-moon`）与下方三支（**兵种线** `灵能尖刀→灵能堡垒→灵能王座 / 突袭者→清除者`、**战役区块线** 8 关多分支网、**材料线** `钛铁矿→月球沙 / 灵能量→灵能模块与谐振灵晶`），彻底分离建筑、配方、材料、防御、兵种、航天与战役区块。
 
 ### 7. 新增建筑「无向混流管道（`mixed-item-pipe`）」与流苏式物品搬运特效
-- **1×1 无向混合物品管道（`UndirectedMixedItemPipe`）**：暂不加入战役科技树（仅在自定义/沙盒/编辑器模式可用；建造成本：`4` 钢化玻璃、`2` 钢板、`2` 青铜板、`1` 晶圆；`180 HP`、`60/s` 吞吐、`12` 格/秒流速、单格缓存 `10` 项，双星可建并纳入 `GalaxyContentMeta`）。
+- **1×1 电力驱动无向混合物品管道（`UndirectedMixedItemPipe`）**：暂不加入战役科技树（仅在自定义/沙盒/编辑器模式可用；建造成本：`4` 钢化玻璃、`2` 钢板、`2` 青铜板、`1` 晶圆；`180 HP`、单格耗电 `3/s`、`60/s` 吞吐、`12` 格/秒流速、单格缓存 `10` 项，双星可建并纳入 `GalaxyContentMeta`）。
   - **无向自动构型与单侧通断**：无需旋转方向，自动切换孤立/封口/直管/弯管/三通/四通 6 种无向形态；点击节点弹出仅含相邻可连方向的方向开关（持久化于存档与蓝图）。
+  - **电力驱动与相邻自动导电（`conductsTo`）**：吞吐与流苏速度随供电效率平滑调节，断电时自动拒收新物品并原地冻结管内流苏；支持相邻管道自动导电，仅需任意一节管道连电即可驱动整片相邻管网（不重复消耗电力节点连线数，且不会将相邻普通工厂/炮塔意外短路桥接）。
   - **三档按需最短路路由与防堵机制**：相连管道共享缓存式反向 BFS 路由表，按 **消耗设施（工厂/炮塔/发电/兵厂/投影仪） > 存储与物流（核心/仓库/传送带/桥/路由器） > 销毁设施（焚烧炉/物品销毁器）** 三档优先级自动分配混合材料；仅在存在可达下游时接纳外部输入，杜绝单一满载材料堵死整条混流管道，同时屏蔽入管传送带与同源装卸器回流，并与 `ItemModule` 严格同步保证读档不丢物。
-- **埃里克尔风格分层贴图、零流速无缝连贯与静止来回碰撞物理**：按官方 `mindustry-spriting` 规范重绘 13 张埃里克尔重甲管道风 `32×32` 分层像素贴图（满格 `32×32` 齐平无隔断重甲边框、`16px` 宽暗色玻璃流道与对称斜切钢蓝护板）；渲染升级为共顶点 `Fill.quad` 顶点色插值丝带与属主绑定 `FlowRibbon`（支持满载堵塞实际流速为 `0` 时的逐格无缝冻结排队）；当管道断路或下游全满导致物品滞留静止时，流苏化作短簇丝束在整段管网内来回穿梭，遇封口端壁与彼此迎面/追尾时触发弹性反弹碰撞与微光冲击。
+- **埃里克尔风格分层贴图、外壁电泳光波特效与静止来回碰撞物理**：按官方 `mindustry-spriting` 规范重绘 13 张埃里克尔重甲管道风 `32×32` 分层像素贴图（满格 `32×32` 齐平无隔断重甲边框、`16px` 宽暗色玻璃流道与对称斜切钢蓝护板）；渲染升级为共顶点 `Fill.quad` 顶点色插值丝带与属主绑定 `FlowRibbon`（支持满载堵塞实际流速为 `0` 时的逐格无缝冻结排队）；通电时在 `Layer.blockAdditive` 沿 6 种形态外壁与蓝色感应环每约 `2.6s` 自供电接入点向外流过一组青白三带电泳光波（绝不遮挡管内流苏）；当管道断路或下游全满导致物品滞留静止时，流苏化作短簇丝束在整段管网内来回穿梭，遇封口端壁与彼此迎面/追尾时触发弹性反弹碰撞与微光冲击。
 
 ### 8. 平衡性调整与赛普罗科技树解锁节奏重构
 - **削弱钢钻头（`steel-drill`）**：开采速度调整为原来的 `3/4`（`drillTime` `200 → 266.67`、`hardnessDrillMultiplier` `50 → 66.67`，全硬度矿物均精确为原速 `0.75×`：面板基础速度 `1.20/s → 0.90/s`，铜/铁/铅 `0.96 → 0.72/s`，煤 `0.80 → 0.60/s`，钛/锡 `0.69 → 0.51/s`）。
@@ -76,17 +78,17 @@
 - **新增 3×3 热力建筑「月壤熔融提硅炉（`regolith-smelter`）」与钛铁还原炉氢气加速（`GalaxyBlocks`）**：
   - 继承 `HeatCrafter` 并按 `mindustry-spriting` 规范绘制 96×96 D4 原版重钢电弧熔炉分层贴图及侧向导热光带（`-heat-input`）与受热电极辉光（`-heat`）图层；采用真实熔融月壤电解（MRE）定位，消耗 `6` 月球沙 + `450/s` 高耗电 + `12` 热量（`overheatScale = 0.5`，最高过热增效 `200%`，可由导热铜管与电力加热器/大型电力加热器供热；科技树前置增加 `power-heater`），每 `2.0s` 无煤产出 `2` 硅（不输出矿渣，防止在太阴星通过分离机获取铜铅），作为无煤月面基础硅兜底而不替代高效运煤炼硅。
   - `ilmenite-reducer` 新增可选氢气（`6/s`）增效（`2.2x` 还原速度），打通「极地寒月冰 → 电解机 → 氢气 → 钛铁还原炉」月面 ISRU 闭环。
-- **火箭发射平台保持纯粹发射工位定位（`SpacecraftLaunchPadBlock`）**：移除发射台自身物品/液体储仓与平台自动装卸，物资与燃料完全由玩家在 DIY 飞船内部建造仓库与储液罐装入后随整船运输，并保持存档 `revision 0/1/2` 向前兼容。
+- **火箭发射平台纯粹化与推进器四向旋转建造（`SpacecraftLaunchPadBlock` / `SpacecraftThrusterBlock`）**：移除发射台自身物品/液体储仓与平台自动装卸，物资与燃料完全由玩家在 DIY 飞船内部建造仓库与储液罐装入后随整船运输（保持存档 `revision 0/1/2` 兼容）；同时为「化学主推进器（`spacecraft-chem-thruster`）」与「灵能真空推进器（`spacecraft-psionic-thruster`）」开放四向旋转建造（`rotate = true`、`quickRotate = true`，黄色箭头直指喷口方向），放置时实时预览喷口前方 3 格净空虚线，装配净空检测与 2D 太空实景/视窗的尾焰、火花和贴图旋转全部跟随实际喷口方向。
 
-### 10. 太阴星灵能体系第一批拓展（谐振灵晶、灵晶采掘机与谐振脉冲塔）
+### 10. 太阴星灵能体系第一批拓展（谐振灵晶、灵晶采掘机与 4×4「震弧」重型炮塔）
 - **新增灵能核心材料「谐振灵晶（`resonant-crystal`）」与双轨平衡获取体系**：
   - `hardness = 5`、`charge = 1.2`、`cost = 2.0`，按 `mindustry-spriting` 规范绘制 32×32 三尖簇紫晶贴图；赋予天然 `psionic-crystal-tree` 掉落 `resonant-crystal`（`playerUnmineable = true`），并纳入 `psionic-wall-upgrader`（×20）、`spacecraft-psionic-thruster`（×18）与 `spacecraft-command-t3`（×30）的终局建造耗材（中期 `adaptive-armor-wall`/`psionic-shield-wall`/`psionic-reactor` 保持不变）。
-  - **天然零耗材采掘 — 2×2「灵晶采掘机（`psionic-crystal-harvester`）」**：继承 `BeamDrill` 扩展为 `PsionicCrystalHarvester`，严格仅瞄准 `psionic-crystal-tree`（不采常规矿墙），射程 `5` 格双束激光、`120/s` 耗电、单束 `0.40/s`（双束 `0.80/s`），支持可选 `3.6/s` 冷冻液 `1.5×` 增效（`1.20/s`），绘制全套底座/可旋转发射头/辉光并重绘紫青双色分层激光贴图（`psionic-crystal-harvester-beam*.png`）；在 `MoonPlanetGenerator` 中为随机太阴星区块的 `psionic-pool` 沿岸稀疏点缀天然灵晶树簇，并接入 `ItemRecipeDatabase` 来源索引。同步升级多层次灵能光束特效：穿透树冠下层的双束光柱叠加沿束推进的菱形能量脉冲与紫青色夜光照明，树冠上层叠加谐振命中辉光与双相位扩张谐振环，并配合精致菱晶微粒、细亮晶丝与平滑相位累积（冷冻液增效切换无跳变）。同步实装专属动态工作音效（`GalaxySounds` 新增两段单声道合成 Ogg Vorbis 音频：`assets/sounds/loop-crystal-harvester.ogg` 等离子激光工业核心嗡鸣叠加清脆晶振高频光泽无缝循环，以及 `assets/sounds/crystal-harvest-chime.ogg` 克制采晶微鸣）：禁用原版 `BeamDrill` 继承的 `ambientThread` 固定音高弱音效 `loopMineBeam`（`0.05`）并改由 `Vars.control.sound.loop` 动态驱动，音量随预热、供电效率与有效光束数平滑缩放（单束约 `70%`、双束 `100%`，基准响度约 `0.14` 自然融入原版工业声场），冷冻液增效平滑抬升主循环音高（约 `+14%`）并提亮采晶微鸣，采晶微鸣内置双束同帧去重、近镜衰减门控与约 `0.25s` 全局防刷屏冷却，集群采掘听感清晰不刺耳。
-  - **人工工业合成 — 5×5「终极注入器（`ultimate-injector`）」升级为 `MultiRecipeCrafter`**：完整保留 54 帧序列动画与旧档 `revision 0` 向前兼容；默认配方 0 维持原 `psionic-module` 产线，新增配方 1（由太阴星科技树节点 `recipe-resonant-crystal` 在攻克 `psionic-abyss` 后解锁，自定义/沙盒默认可用）：`6` 月球沙 + `2` 微芯片 + `18/s` 灵能量 → `4` 谐振灵晶 / `2.0s`（`2.0/s`，`1800/s` 耗电），解决无灵晶树的月背战区（`thorium-caldera`、`ringwall-bastion`）供给需求。
-- **新增状态效果「场域失谐（`field-dissonance`）」与 2×2「谐振脉冲塔（`resonant-pulse-turret`）」**：
+  - **天然零耗材采掘 — 2×2「灵晶采掘机（`psionic-crystal-harvester`）」**：继承 `BeamDrill` 扩展为 `PsionicCrystalHarvester`，严格仅瞄准 `psionic-crystal-tree`（不采常规矿墙），射程 `5` 格双束激光、`120/s` 耗电、单束 `0.40/s`（双束 `0.80/s`），支持可选 `3.6/s` 冷冻液 `1.5×` 增效（`1.20/s`），绘制全套底座/可旋转发射头/辉光并重绘紫青双色分层激光贴图（`psionic-crystal-harvester-beam*.png`）；在 `MoonPlanetGenerator` 中为随机太阴星区块的 `psionic-pool` 沿岸稀疏点缀天然灵晶树簇，并接入 `ItemRecipeDatabase` 来源索引。同步升级多层次灵能光束特效：穿透树冠下层的双束光柱叠加沿束推进的菱形能量脉冲与紫青色夜光照明，树冠上层叠加谐振命中辉光与双相位扩张谐振环，并配合精致菱晶微粒、细亮晶丝与平滑相位累积（冷冻液增效切换无跳变）。同步实装低沉聚焦动态激光循环音（`assets/sounds/loop-crystal-harvester.ogg`，48 kHz 单声道 3.2s 无缝循环，剥离 600 Hz 以上晶脆泛音、专注 50–350 Hz 厚实低频与柔和呼吸脉动，并移除原产晶清脆提示音）：改由 `Vars.control.sound.loop` 动态驱动，音量随预热、供电效率与有效光束数平滑缩放（单束约 `70%`、双束 `100%`，基准响度 `0.14`），冷冻液增效温和抬升音高（`0.992× → 1.055×`）与音量（`1.06×`），成片部署耐听不刺耳。
+  - **人工工业合成 — 5×5「终极注入器（`ultimate-injector`）」升级为 `MultiRecipeCrafter`**：完整保留 54 帧序列动画与旧档 `revision 0` 向前兼容；默认配方 0 维持原 `psionic-module` 产线，新增配方 1（挂载于太阴星独立配方线 `taiyin-recipe-branch-root` 下，需研究 `ultimate-injector` 并攻克 `psionic-abyss` 后解锁，自定义/沙盒默认可用）：`6` 月球沙 + `2` 微芯片 + `18/s` 灵能量 → `4` 谐振灵晶 / `2.0s`（`2.0/s`，`1800/s` 耗电），解决无灵晶树的月背战区（`thorium-caldera`、`ringwall-bastion`）供给需求。
+- **新增状态效果「场域失谐（`field-dissonance`）」与 4×4 重型双联炮塔「震弧（`harmonic`）」（`HarmonicTurret` / `ConductivePulseBulletType`）**：
   - `field-dissonance`：轻量纯粹减益（移速 `0.75×`、伤害 `0.85×`，配裂晶谐振粒子特效与 32×32 状态图标）。
-  - `resonant-pulse-turret`（`2×2`、`920 HP`、射程 `25` 格、`reload = 20`、`240/s` 耗电、对空对地，绘制原版风右向左受光炮塔与散热层）：装配 `resonant-crystal`（穿透 `3` + 2 条分叉失谐电弧，4s 失谐）或 `psionic-module`（穿透 `5` + 范围溅射 + 3 条分叉失谐电弧，5s 失谐）；支持可选 `6/s` 灵能量（`1.50×` 射速）或冷冻液（`1.45×` 射速）双冷却，天然与 `adaptive-armor-wall` 共用同一条灵能量管线。
-- **接入太阴星六大功能干线科技树与档案补全**：防御线挂载 `resonant-pulse-turret`（产出谐振灵晶解锁）；工厂与能源线挂载 `psionic-crystal-harvester`（`shattered-watchtower` 后解锁）与 `recipe-resonant-crystal`（`psionic-abyss` 后解锁）；材料线挂载 `resonant-crystal`；同步补充 4 条中英双语 `.details` 核心数据库档案与 `GalaxyContentMeta` 更新时间戳。
+  - `harmonic`（`4×4`、`3,520 HP`、射程 `37.5` 格、`reload = 6.5` 双联交替导轨、对空对地，绘制全套 128×128 炮体/双后座炮管/充能发光/散热层贴图，取代早期 2×2 `resonant-pulse-turret` 原型）：定位于超越原版幽灵的月背防线核心，**不接电亦可满射速持续发射穿透失谐脉冲**；接入**可选 `600/s` 电力**（覆盖率 ≥ `50%`）后启用电刀式链式导电充能——每第 `4` 发 `resonant-crystal`（`104` 伤，穿 `2`）触发 `4` 跳（`9` 格/跳、`75` 首跳伤、`85%` 衰减）链式电弧，每第 `3` 发 `psionic-module`（`122` 伤，穿 `3` + `24` 范围溅射）触发 `6` 跳（`11` 格/跳、`95` 首跳伤、`88%` 衰减）链式电弧（优先跳敌方单位、同步扩散失谐减益并播放原版电弧音效，单挑无邻敌时触发 `50%` 单体过载爆发）；支持可选 `21/s` 灵能量（`+52.5%`）或冷冻液（`+47.3%`）双冷却，天然与 `adaptive-armor-wall` 共用灵能量管线。
+- **接入太阴星七大功能干线科技树与档案补全**：防御线挂载 `harmonic`（需攻克 `psionic-abyss` 并产出谐振灵晶）；工厂与能源线挂载 `psionic-crystal-harvester`（`shattered-watchtower` 后解锁）；太阴星独立配方线（`taiyin-recipe-branch-root`）挂载 `recipe-resonant-crystal`；材料线挂载 `resonant-crystal`；同步补充 4 条中英双语 `.details` 核心数据库档案与 `GalaxyContentMeta` 更新时间戳。
 - **移除环境方块「灵能喷口（`psionic-vent`）」并重构灵泉深渊中部陆地**：删除方块定义、贴图与中英词条，将 `psionic-abyss.msav` 中原有的 `6,947` 格黑色星空 `space` 地板改造为可通行陆地、按周边地板融平 4 处旧喷口残留格，并在中部岛屿补充多层月面地貌（`psionic-stone` / `mare-basalt` / `lunar-regolith` / `moon-sand-floor`）、天然岩柱、**+52** 株成对可采掘灵晶树、**+149** 块碎石、中期战术矿脉（钛铁/铝/零星陨铁）及 3 处失修的先驱地下管网泵站遗迹（递增 `MAP_PREVIEW_REV = "2.1.17-moon5"`）。
 
 ---

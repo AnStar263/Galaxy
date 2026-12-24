@@ -16,7 +16,7 @@ import mindustry.world.meta.*;
 
 /**
  * Hidden tech-tree research entry representing a single unlockable recipe of a MultiRecipeCrafter
- * (or the root hub node of the Recipe Research tech branch).
+ * or process tier of a LithographyMachine (or the root hub node of the Recipe Research tech branch).
  *
  * Uses ContentType.status via StatusEffect so it participates natively in TechTree, ResearchDialog,
  * Core.settings persistence, save headers, and multiplayer Rules.researched synchronization, while
@@ -25,6 +25,8 @@ import mindustry.world.meta.*;
 public class RecipeUnlock extends StatusEffect{
     public @Nullable MultiRecipeCrafter crafter;
     public int recipeIndex = -1;
+    public @Nullable LithographyMachine lithoMachine;
+    public int lithoTierIndex = -1;
     public @Nullable UnlockableContent iconSource;
     public @Nullable String customSpriteName;
     public ItemStack[] researchCost = ItemStack.empty;
@@ -42,6 +44,15 @@ public class RecipeUnlock extends StatusEffect{
     public void bind(MultiRecipeCrafter crafter, int recipeIndex){
         this.crafter = crafter;
         this.recipeIndex = recipeIndex;
+        this.lithoMachine = null;
+        this.lithoTierIndex = -1;
+    }
+
+    public void bind(LithographyMachine lithoMachine, int tierIndex){
+        this.lithoMachine = lithoMachine;
+        this.lithoTierIndex = tierIndex;
+        this.crafter = null;
+        this.recipeIndex = -1;
     }
 
     /**
@@ -116,6 +127,32 @@ public class RecipeUnlock extends StatusEffect{
                     box.image().color(Pal.gray).width(2f).height(26f).padRight(10f);
 
                     MultiRecipeCrafter.buildRecipeRowVisual(box, r, 28f);
+                }).left().padLeft(4f);
+            });
+        }else if(lithoMachine != null && lithoTierIndex >= 0 && lithoTierIndex < lithoMachine.tiers.size){
+            LithographyMachine.ProcessTier t = lithoMachine.tiers.get(lithoTierIndex);
+
+            stats.add(Stat.productionTime, t.craftTime / 60f, StatUnit.seconds);
+            stats.add(Stat.powerUse, t.powerPerTick * 60f, StatUnit.powerSecond);
+            stats.add(Stat.output, table -> {
+                table.row();
+                table.table(Styles.grayPanel, box -> {
+                    box.left().margin(6f, 10f, 6f, 10f);
+
+                    // Target Lithography Machine button (clickable to inspect facility)
+                    Button facBtn = new Button(Styles.cleari);
+                    facBtn.add(new Image(lithoMachine.uiIcon)).size(32f).scaling(Scaling.fit);
+                    facBtn.clicked(() -> {
+                        if(Vars.ui != null && Vars.ui.content != null){
+                            Vars.ui.content.show(lithoMachine);
+                        }
+                    });
+                    box.add(facBtn).size(36f).padRight(6f);
+                    box.add(lithoMachine.localizedName).color(Pal.accent).padRight(10f);
+                    box.image().color(Pal.gray).width(2f).height(26f).padRight(10f);
+
+                    LithographyMachine.buildTierBadge(box, t);
+                    LithographyMachine.buildTierRecipeFlow(box, t, 28f);
                 }).left().padLeft(4f);
             });
         }

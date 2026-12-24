@@ -53,7 +53,7 @@ public class PsionicCrystalHarvester extends BeamDrill{
     public Color impactCoreColor = Color.valueOf("faf2ff");
     public Color boostImpactCoreColor = Color.valueOf("f0faff");
 
-    /** Base continuous resonance hum volume at full warmup and full active beams. */
+    /** Base continuous deep laser hum volume at full warmup and full active beams. */
     public float workLoopVolume = 0.14f;
     /** Volume multiplier when only a single beam is active (linearly scales up to 1f at full beams). */
     public float singleBeamVolumeScale = 0.70f;
@@ -63,25 +63,10 @@ public class PsionicCrystalHarvester extends BeamDrill{
      * resets cleanly after cryofluid boost ends.
      */
     public float baseLoopPitch = 0.992f;
-    /** Raised loop pitch when cryofluid-boosted. */
-    public float boostLoopPitch = 1.135f;
+    /** Subtle pitch lift when cryofluid-boosted while keeping the laser deep and smooth. */
+    public float boostLoopPitch = 1.055f;
     /** Subtle volume lift when cryofluid-boosted. */
-    public float boostLoopVolumeScale = 1.10f;
-
-    /** Subtle extraction micro-chime volume when a crystal is harvested. */
-    public float harvestChimeVolume = 0.13f;
-    /** Base pitch of the extraction micro-chime. */
-    public float harvestChimeBasePitch = 1.0f;
-    /** Brighter chime pitch under cryofluid boost. */
-    public float harvestChimeBoostPitch = 1.18f;
-    /** Symmetric random pitch variance applied to each extraction micro-chime. */
-    public float harvestChimePitchRange = 0.04f;
-    /** Minimum Sound.calcFalloff required before playing the chime or consuming global cooldown. */
-    public float harvestChimeMinFalloff = 0.25f;
-    /** Global cooldown in ticks (~0.25s) shared across all harvesters to prevent cluster spam. */
-    public float harvestChimeCooldown = 15f;
-
-    private static float lastHarvestChimeTime = -9999f;
+    public float boostLoopVolumeScale = 1.06f;
 
     public PsionicCrystalHarvester(String name){
         super(name);
@@ -202,23 +187,10 @@ public class PsionicCrystalHarvester extends BeamDrill{
         /** Smooth phase accumulators so boost speed shifts never jump visually. */
         public float pulsePhase;
         public float ringPhase;
-        /** Per-tick flag set by produced() to deduplicate simultaneous dual-beam harvests. */
-        private boolean harvestedThisTick;
-
-        @Override
-        public void produced(Item item, int amount){
-            super.produced(item, amount);
-            if(amount > 0){
-                harvestedThisTick = true;
-            }
-        }
 
         @Override
         public void updateTile(){
-            harvestedThisTick = false;
             super.updateTile();
-            boolean harvested = harvestedThisTick;
-            harvestedThisTick = false;
 
             if(warmup > 0.001f){
                 float speedMul = Mathf.lerp(1f, 1.5f, boostWarmup);
@@ -227,11 +199,11 @@ public class PsionicCrystalHarvester extends BeamDrill{
             }
 
             if(!Vars.headless && Vars.state != null && !Vars.state.isPaused() && !isPayload()){
-                updateAudio(harvested);
+                updateAudio();
             }
         }
 
-        protected void updateAudio(boolean harvested){
+        protected void updateAudio(){
             float clampedBoost = Mathf.clamp(boostWarmup);
 
             Sound loop = GalaxySounds.loopCrystalHarvester;
@@ -250,20 +222,6 @@ public class PsionicCrystalHarvester extends BeamDrill{
 
                 if(loopVol > 0.0005f){
                     Vars.control.sound.loop(loop, this, loopVol, loopPitch);
-                }
-            }
-
-            if(harvested && harvestChimeVolume > 0.0005f){
-                Sound chime = GalaxySounds.crystalHarvestChime;
-                if(chime != null
-                    && chime != Sounds.none
-                    && Core.camera != null
-                    && (Time.time < lastHarvestChimeTime || Time.time - lastHarvestChimeTime >= harvestChimeCooldown)
-                    && chime.calcFalloff(x, y) >= harvestChimeMinFalloff){
-                    float pitch = Mathf.lerp(harvestChimeBasePitch, harvestChimeBoostPitch, clampedBoost)
-                        + Mathf.range(harvestChimePitchRange);
-                    chime.at(x, y, pitch, harvestChimeVolume);
-                    lastHarvestChimeTime = Time.time;
                 }
             }
         }

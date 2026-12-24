@@ -927,13 +927,22 @@ public class SpacecraftSpaceSceneSystem{
 
         int idx = sparkCursor;
         sparkCursor = (sparkCursor + 1) % SPARK_POOL;
-        float wx = (shipOriginX + picked.dx + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f) * Vars.tilesize;
-        float wy = (shipOriginY + picked.dy + pickedBlk.sizeOffset - 0.55f) * Vars.tilesize;
+        int ndx = SpacecraftThrusterBlock.nozzleDirX(picked.rotation);
+        int ndy = SpacecraftThrusterBlock.nozzleDirY(picked.rotation);
+        int tx = -ndy;
+        int ty = ndx;
 
-        sparkX[idx] = wx + Mathf.range(4.2f);
-        sparkY[idx] = wy;
-        sparkVx[idx] = Mathf.range(22f);
-        sparkVy[idx] = -Mathf.random(95f, 155f);
+        float cx = (shipOriginX + picked.dx + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f) * Vars.tilesize;
+        float cy = (shipOriginY + picked.dy + pickedBlk.sizeOffset + (pickedBlk.size - 1) * 0.5f) * Vars.tilesize;
+        float nozzleDist = pickedBlk.size * Vars.tilesize * 0.5f + 0.4f;
+        float spread = Mathf.range(4.2f);
+        float fwd = Mathf.random(95f, 155f);
+        float lat = Mathf.range(22f);
+
+        sparkX[idx] = cx + ndx * nozzleDist + tx * spread;
+        sparkY[idx] = cy + ndy * nozzleDist + ty * spread;
+        sparkVx[idx] = ndx * fwd + tx * lat;
+        sparkVy[idx] = ndy * fwd + ty * lat;
         sparkMaxLife[idx] = 0.48f;
         sparkLife[idx] = sparkMaxLife[idx];
 
@@ -962,7 +971,7 @@ public class SpacecraftSpaceSceneSystem{
                 Block blk = Vars.content.block(td.blockName);
                 if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
                 float wx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
-                float wy = (shipOriginY + td.dy + blk.sizeOffset) * Vars.tilesize;
+                float wy = (shipOriginY + td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
                 sumX += wx;
                 sumY += wy;
                 cnt++;
@@ -1112,21 +1121,27 @@ public class SpacecraftSpaceSceneSystem{
                     if(!(blk instanceof SpacecraftThrusterBlock tb)) continue;
                     if(!mainBurn && !brakeBurn) continue;
 
-                    float wx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
-                    float wy = (shipOriginY + td.dy + blk.sizeOffset - 0.5f) * Vars.tilesize + 0.5f;
+                    int ndx = SpacecraftThrusterBlock.nozzleDirX(td.rotation);
+                    int ndy = SpacecraftThrusterBlock.nozzleDirY(td.rotation);
+                    float plumeDeg = SpacecraftThrusterBlock.nozzleAngleDeg(td.rotation);
+                    float cx = (shipOriginX + td.dx + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
+                    float cy = (shipOriginY + td.dy + blk.sizeOffset + (blk.size - 1) * 0.5f) * Vars.tilesize;
+                    float nozzleOffset = blk.size * Vars.tilesize * 0.5f - 0.5f;
+                    float wx = cx + ndx * nozzleOffset;
+                    float wy = cy + ndy * nozzleOffset;
 
                     if(tb.thrusterType == SpacecraftThrusterBlock.ThrusterType.PSIONIC){
                         float len = (mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 62f : 54f) : 24f) * lenScale;
                         float wid = (mainBurn ? 3.8f : 2.5f) * widScale;
                         float back = (mainBurn ? 3.0f : 2.0f) * lenScale;
                         float front = (mainBurn ? 36f : 16f) * lenScale;
-                        drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, PSIONIC_PLUME_COLORS, td.dx * 11f, throttle);
+                        drawMeltdownPlume(wx, wy, plumeDeg, len, wid, back, front, 13, PSIONIC_PLUME_COLORS, td.dx * 11f + td.dy * 5f, throttle);
                     }else{
                         float len = (mainBurn ? (activeShip.status == SpacecraftInstance.Status.UNDER_ATTACK ? 54f : 46f) : 20f) * lenScale;
                         float wid = (mainBurn ? 4.2f : 2.8f) * widScale;
                         float back = (mainBurn ? 3.0f : 2.0f) * lenScale;
                         float front = (mainBurn ? 30f : 14f) * lenScale;
-                        drawMeltdownPlume(wx, wy, 270f, len, wid, back, front, 13, CHEM_PLUME_COLORS, td.dx * 7f, throttle);
+                        drawMeltdownPlume(wx, wy, plumeDeg, len, wid, back, front, 13, CHEM_PLUME_COLORS, td.dx * 7f + td.dy * 5f, throttle);
                     }
                 }
             }
@@ -1140,7 +1155,8 @@ public class SpacecraftSpaceSceneSystem{
             float frac = Mathf.clamp(sparkLife[i] / Math.max(0.01f, sparkMaxLife[i]));
             Draw.color(sparkCol[i], frac * 0.90f);
             Lines.stroke(0.8f + frac * 0.9f);
-            Lines.lineAngle(sparkX[i], sparkY[i], 270f, 2.5f + frac * 5.5f);
+            float sparkAng = Mathf.angle(sparkVx[i], sparkVy[i]);
+            Lines.lineAngle(sparkX[i], sparkY[i], sparkAng, 2.5f + frac * 5.5f);
         }
         Draw.blend();
 

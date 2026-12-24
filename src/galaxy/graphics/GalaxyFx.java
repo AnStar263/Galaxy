@@ -11,6 +11,8 @@ import static arc.graphics.g2d.Lines.*;
 import static arc.math.Angles.*;
 
 public class GalaxyFx{
+    private static final Rand fxRand = new Rand();
+
     public static final Color
         goldLight = Color.valueOf("fff98c"),
         goldWarm = Color.valueOf("ffd280"),
@@ -104,8 +106,24 @@ public class GalaxyFx{
         psionicShootBig,
         psionicBlast,
         fieldDissonanceEffect,
-        resonantPulseShoot,
-        resonantPulseHit;
+        harmonicShoot,
+        harmonicOverchargeShoot,
+        harmonicHit,
+        conductiveArcChain,
+        conductiveNodeHit,
+        conductiveSoloBurst;
+
+    public static class ConductiveArcData{
+        public final float toX, toY, stroke;
+        public final Color secondaryColor;
+
+        public ConductiveArcData(float toX, float toY, Color secondaryColor, float stroke){
+            this.toX = toX;
+            this.toY = toY;
+            this.secondaryColor = secondaryColor;
+            this.stroke = stroke;
+        }
+    }
 
     public static void load(){
         plasmaBurnEffect = squareScatter(55f, goldLight, Color.white);
@@ -477,24 +495,143 @@ public class GalaxyFx{
             color();
         });
 
-        resonantPulseShoot = new Effect(14f, e -> {
-            color(Color.valueOf("f5ebff"), Color.valueOf("bf92f9"), e.fin());
-            Drawf.tri(e.x, e.y, 3.2f * e.fout(), 12f * e.fout(), e.rotation);
-            stroke(1.2f * e.fout());
-            randLenVectors(e.id, 4, 2f + 13f * e.fin(), e.rotation, 24f, (x, y) ->
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 3.0f * e.fout()));
+        harmonicShoot = new Effect(14f, e -> {
+            color(Color.valueOf("e5f7ff"), Color.valueOf("7ed4ff"), e.fin());
+            Drawf.tri(e.x, e.y, 4.2f * e.fout(), 16f * e.fout(), e.rotation);
+            color(Color.valueOf("dfbfff"), Color.valueOf("bf92f9"), e.fin());
+            Drawf.tri(e.x, e.y, 2.4f * e.fout(), 11f * e.fout(), e.rotation);
+            stroke(1.4f * e.fout());
+            randLenVectors(e.id, 5, 3f + 16f * e.fin(), e.rotation, 26f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 3.8f * e.fout()));
             color();
         });
 
-        resonantPulseHit = new Effect(20f, e -> {
+        harmonicOverchargeShoot = new Effect(18f, e -> {
+            Draw.blend(Blending.additive);
+            color(Color.white, e.color, e.fin());
+            Drawf.tri(e.x, e.y, 6.2f * e.fout(), 24f * e.fout(), e.rotation);
+            stroke(1.8f * e.fout());
+            Lines.poly(e.x, e.y, 4, 3f + 11f * e.fin(), e.rotation);
+            randLenVectors(e.id, 7, 4f + 22f * e.fin(), e.rotation, 38f, (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 5.2f * e.fout()));
+            Draw.blend();
+            color();
+        });
+
+        harmonicHit = new Effect(20f, e -> {
             e.scaled(10f, s -> {
-                color(Color.valueOf("f5ebff"), Color.valueOf("bf92f9"), s.fin());
-                stroke(1.8f * s.fout());
-                Lines.poly(e.x, e.y, 4, 2.5f + 11f * s.fin(), 45f);
+                color(Color.valueOf("e5f7ff"), e.color, s.fin());
+                stroke(2.0f * s.fout());
+                Lines.poly(e.x, e.y, 4, 3f + 13f * s.fin(), 45f);
             });
-            color(Color.valueOf("dfbfff"), Color.valueOf("7ed4ff"), e.fin());
-            randLenVectors(e.id, 5, 2f + 15f * e.finpow(), (x, y) ->
-                Fill.poly(e.x + x, e.y + y, 4, 2.1f * e.fout(), 45f));
+            color(Color.valueOf("7ed4ff"), Color.valueOf("bf92f9"), e.fin());
+            randLenVectors(e.id, 6, 3f + 18f * e.finpow(), (x, y) ->
+                Fill.poly(e.x + x, e.y + y, 4, 2.3f * e.fout(), 45f));
+            color();
+        });
+
+        // MOBA Statikk-Shiv style jagged multi-layer conductive chain lightning
+        conductiveArcChain = new Effect(18f, 320f, e -> {
+            if(!(e.data instanceof ConductiveArcData d)) return;
+            float dx = d.toX - e.x, dy = d.toY - e.y;
+            float dst = Mathf.dst(dx, dy);
+            if(dst < 1f) return;
+
+            float nx = dx / dst, ny = dy / dst;
+            float px = -ny, py = nx;
+            int links = Math.max(3, Mathf.ceil(dst / 7.5f));
+            float spacing = dst / links;
+            float jitter = Math.min(5.5f, dst * 0.14f);
+            float fout = e.fout();
+
+            Draw.z(Layer.bullet + 1.5f);
+            Draw.blend(Blending.additive);
+
+            // Pass 1: Wide outer sky-blue / primary electric aura
+            stroke((d.stroke * 2.3f) * fout);
+            color(e.color, 0.55f * fout);
+            Lines.beginLine();
+            Lines.linePoint(e.x, e.y);
+            fxRand.setSeed(e.id * 31L + 7L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter);
+                Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
+            }
+            Lines.linePoint(d.toX, d.toY);
+            Lines.endLine();
+
+            // Pass 2: Secondary violet harmonic fork filament (subtle phase-shifted arc)
+            stroke((d.stroke * 1.15f) * fout);
+            color(d.secondaryColor, 0.78f * fout);
+            Lines.beginLine();
+            Lines.linePoint(e.x, e.y);
+            fxRand.setSeed(e.id * 53L + 19L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter * 1.25f);
+                Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
+            }
+            Lines.linePoint(d.toX, d.toY);
+            Lines.endLine();
+
+            // Pass 3: Blinding white inner bolt core following Pass 1 path
+            stroke(Math.max(0.9f, d.stroke * 0.75f * fout));
+            color(Color.white, 0.95f * fout);
+            Lines.beginLine();
+            Lines.linePoint(e.x, e.y);
+            fxRand.setSeed(e.id * 31L + 7L);
+            for(int i = 1; i < links; i++){
+                float len = i * spacing;
+                float off = fxRand.range(jitter);
+                Lines.linePoint(e.x + nx * len + px * off, e.y + ny * len + py * off);
+            }
+            Lines.linePoint(d.toX, d.toY);
+            Lines.endLine();
+
+            Draw.blend();
+            color();
+        });
+
+        conductiveNodeHit = new Effect(18f, e -> {
+            Draw.z(Layer.bullet + 1.6f);
+            Draw.blend(Blending.additive);
+            color(Color.white, e.color, e.fin());
+            Fill.circle(e.x, e.y, 4.2f * e.fout());
+            stroke(1.6f * e.fout());
+            Lines.poly(e.x, e.y, 4, 3.5f + 11f * e.fin(), 45f);
+            randLenVectors(e.id, 6, 3f + 16f * e.finpow(), (x, y) ->
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 4.2f * e.fout()));
+            Draw.blend();
+            color();
+        });
+
+        conductiveSoloBurst = new Effect(20f, e -> {
+            Draw.z(Layer.bullet + 1.6f);
+            Draw.blend(Blending.additive);
+            color(e.color, Color.valueOf("bf92f9"), e.fin());
+            stroke(2.2f * e.fout());
+            Lines.circle(e.x, e.y, 5f + 16f * e.fin());
+            stroke(1.4f * e.fout());
+            color(Color.white, e.color, e.fin());
+            for(int i = 0; i < 4; i++){
+                float baseAng = e.id * 37f + i * 90f;
+                float r1 = 4f + 6f * e.fin();
+                float r2 = 10f + 14f * e.fin();
+                float mx = e.x + Angles.trnsx(baseAng + 18f, (r1 + r2) * 0.5f);
+                float my = e.y + Angles.trnsy(baseAng + 18f, (r1 + r2) * 0.5f);
+                Lines.line(
+                    e.x + Angles.trnsx(baseAng, r1),
+                    e.y + Angles.trnsy(baseAng, r1),
+                    mx, my
+                );
+                Lines.line(
+                    mx, my,
+                    e.x + Angles.trnsx(baseAng - 12f, r2),
+                    e.y + Angles.trnsy(baseAng - 12f, r2)
+                );
+            }
+            Draw.blend();
             color();
         });
     }
