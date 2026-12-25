@@ -124,8 +124,7 @@ public class GalaxyBlocks{
         adaptiveArmorWall,
         largeHeavySteelWall,
         lightningCounterWall,
-        psionicShieldWall,
-        standingWaveNode;
+        psionicShieldWall;
 
     // Effect, Storage, Cores & Special
     public static Block
@@ -1652,35 +1651,6 @@ public class GalaxyBlocks{
             ));
             health = 4000;
             size = 3;
-        }};
-
-        standingWaveNode = new StandingWaveNode("standing-wave-node"){{
-            requirements(Category.defense, with(
-                GalaxyItems.denseSteelPlate, 24,
-                GalaxyItems.resonantCrystal, 20,
-                GalaxyItems.microchip, 12,
-                Items.metaglass, 24
-            ));
-            health = 1650;
-            size = 2;
-            minSpanTiles = 3;
-            maxSpanTiles = 11;
-            optimalMinSpan = 6;
-            optimalMaxSpan = 8;
-            optimalEfficiency = 1.25f;
-            shieldHealth = 1400f;
-            shieldRegen = 2.0f;
-            cooldownTime = 420f;
-            psionicShieldBoost = 0.40f;
-            psionicRegenBoost = 0.50f;
-            psionicFluidUse = 0.05f;
-            contactDamagePerSec = 52f;
-            contactRepelImpulse = 1.65f;
-            contactShieldDrainPerSec = 36f;
-            dissonanceDuration = 270f;
-            consumePower(2.0f);
-            ambientSound = Sounds.loopShield;
-            ambientSoundVolume = 0.04f;
         }};
 
         // ============================================================

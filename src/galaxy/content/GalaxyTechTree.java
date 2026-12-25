@@ -82,7 +82,7 @@ public class GalaxyTechTree{
     /**
      * Builds Taiyin (Moon)'s cleanly categorized 7-trunk technology tree (mirroring Serpulo's layout):
      *   Upper Half (Hardware &amp; Recipes — 4 trunks):
-     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Upgrader / Standing-Wave Node / Harmonic -> Resonance Breaker)
+     *     1. Defense Branch (Adaptive Armor Wall -> Psionic Shield Wall -> Upgrader / Harmonic -> Fracture)
      *     2. Industry &amp; Power Branch (Ilmenite Reducer -> Regolith Smelter -> Ambient Thermal Generator / Psionic Extractor -> Injector -> Reactor / Harvester)
      *     3. Interstellar Spacecraft Branch (Psionic Thruster -> T3 Warp Command Core)
      *     4. Recipe Research Branch (Standalone Taiyin multi-recipe unlocks -> Resonant Crystal Synthesis)
@@ -107,10 +107,6 @@ public class GalaxyTechTree{
                         new Objectives.SectorComplete(GalaxySectors.thoriumCaldera)
                     ), () -> {});
                 });
-
-                node(GalaxyBlocks.standingWaveNode, Seq.with(
-                    new Objectives.Produce(GalaxyItems.resonantCrystal)
-                ), () -> {});
 
                 node(GalaxyTurrets.harmonic, Seq.with(
                     new Objectives.SectorComplete(GalaxySectors.psionicAbyss),

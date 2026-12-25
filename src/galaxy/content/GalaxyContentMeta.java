@@ -17,6 +17,7 @@ public final class GalaxyContentMeta{
 
     public static final String DEFAULT_LAST_UPDATED = "2026-12-21 (V2.1.17)";
 
+    private static final String V2_1_17_DEC25 = "2026-12-25 (V2.1.17)";
     private static final String V2_1_17_DEC24 = "2026-12-24 (V2.1.17)";
     private static final String V2_1_17_DEC23 = "2026-12-23 (V2.1.17)";
     private static final String V2_1_17_TODAY = "2026-12-22 (V2.1.17)";
@@ -67,10 +68,10 @@ public final class GalaxyContentMeta{
         // Liquids (4)
         put("liquid.galaxy-ethylene", V2_1_13);
         put("liquid.galaxy-fuel", V2_1_13);
-        put("liquid.galaxy-psionic-fluid", V2_1_17_DEC24);
+        put("liquid.galaxy-psionic-fluid", V2_1_17_DEC25);
         put("liquid.galaxy-thermite-fuel", V2_1_17);
 
-        // Blocks / Turrets / Environment / Spacecraft / Dev (118)
+        // Blocks / Turrets / Environment / Spacecraft / Dev (117)
         put("block.galaxy-adaptive-armor-wall", V2_1_17);
         put("block.galaxy-advanced-force-projector", V2_1_10);
         put("block.galaxy-advanced-mend-projector", V2_1_10);
@@ -85,7 +86,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-catalytic-refinery", V2_1_13);
         put("block.galaxy-changelog-database", V2_1_17);
         put("block.galaxy-charge-beam-small", V2_1_12);
-        put("block.galaxy-cinder", V2_1_14);
+        put("block.galaxy-cinder", V2_1_17_DEC25);
         put("block.galaxy-cluster-laser", V2_1_10);
         put("block.galaxy-coal-liquefaction-crucible", V2_1_14);
         put("block.galaxy-composite-fabric-weaver", V2_1_10);
@@ -162,9 +163,8 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-wall", V2_1_16);
         put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
         put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
-        put("block.galaxy-harmonic", V2_1_17_DEC24);
-        put("block.galaxy-resonance-breaker", V2_1_17_DEC24);
-        put("block.galaxy-standing-wave-node", V2_1_17_DEC24);
+        put("block.galaxy-harmonic", V2_1_17_DEC25);
+        put("block.galaxy-resonance-breaker", V2_1_17_DEC25);
         put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);
@@ -208,7 +208,7 @@ public final class GalaxyContentMeta{
         put("status.galaxy-plasma-burn", V2_0_1);
         put("status.galaxy-electro-shock", V2_0_1);
         put("status.galaxy-iron-impact", V2_1_12);
-        put("status.galaxy-field-dissonance", V2_1_17_DEC24);
+        put("status.galaxy-field-dissonance", V2_1_17_DEC25);
 
         // Planets (2)
         put("planet.galaxy-moon", V2_1_17_DEC23);

@@ -552,7 +552,7 @@ public class GalaxyTurrets{
             liquidCapacity = 80f;
             targetAir = true;
             targetGround = true;
-            shoot = new ShootAlternate(10f);
+            shoot = new ShootAlternate(9f);
             recoils = 2;
             drawer = new DrawTurret(){{
                 for(int i = 0; i < 2; i++){
@@ -583,7 +583,7 @@ public class GalaxyTurrets{
             limitRange(8f);
         }};
 
-        // 22. 裂谐穿盾炮 (resonance-breaker / 3x3 穿盾撕裂与强迫共振引爆炮塔)
+        // 22. 裂谐 (resonance-breaker / 3x3 浪涌式单发高抛谐振炮塔，搭配震弧引爆圆形共振冲击波)
         resonanceBreaker = new ResonanceBreakerTurret("resonance-breaker"){{
             requirements(Category.turret, with(
                 GalaxyItems.denseSteelPlate, 110,
@@ -599,41 +599,39 @@ public class GalaxyTurrets{
             recoil = 3.2f;
             recoilTime = 24f;
             rotateSpeed = 3.8f;
-            inaccuracy = 0f;
-            shootCone = 6f;
-            shake = 2.8f;
-            shootY = 12f;
+            inaccuracy = 0.5f;
+            shootCone = 12f;
+            shake = 2.4f;
+            shootY = 10.25f;
             maxAmmo = 24;
             liquidCapacity = 48f;
             targetAir = true;
             targetGround = true;
-            shoot.firstShotDelay = 38f;
-            moveWhileCharging = true;
-            accurateDelay = true;
             drawer = new DrawTurret(){{
                 parts.add(new RegionPart("-wing-l"){{
-                    progress = PartProgress.charge;
+                    progress = PartProgress.warmup;
                     under = true;
-                    moveX = -3.0f;
-                    moveY = 1.2f;
-                    moveRot = 6f;
+                    moveX = -1.4f;
+                    moveY = 0.35f;
+                    moveRot = 2.5f;
+                    moves.add(new PartMove(PartProgress.recoil, -0.85f, -0.6f, 1.5f));
                 }});
                 parts.add(new RegionPart("-wing-r"){{
-                    progress = PartProgress.charge;
+                    progress = PartProgress.warmup;
                     under = true;
-                    moveX = 3.0f;
-                    moveY = 1.2f;
-                    moveRot = -6f;
+                    moveX = 1.4f;
+                    moveY = 0.35f;
+                    moveRot = -2.5f;
+                    moves.add(new PartMove(PartProgress.recoil, 0.85f, -0.6f, -1.5f));
                 }});
             }};
             heatColor = Color.valueOf("c996ff");
             coreIdleColor = Color.valueOf("7ed4ff");
-            coreChargeColor = Color.valueOf("bf92f9");
-            chargeSound = Sounds.chargeLancer;
-            shootSound = Sounds.shootForeshadow;
-            shootSoundVolume = 0.65f;
+            coreFireColor = Color.valueOf("bf92f9");
+            shootSound = Sounds.shootArtillery;
+            shootSoundVolume = 0.72f;
             soundPitchMin = 1.08f;
-            soundPitchMax = 1.18f;
+            soundPitchMax = 1.20f;
             consumePower(7.5f);
             coolantMultiplier = 1.6f;
             coolant = consumeCoolant(0.25f);
@@ -641,6 +639,7 @@ public class GalaxyTurrets{
                 GalaxyItems.resonantCrystal, GalaxyBullets.resonanceBreakerCrystal,
                 GalaxyItems.psionicModule, GalaxyBullets.resonanceBreakerModule
             );
+            limitRange(8f);
         }};
 
         // Vanilla turret ammo additions: Iron rounds for Duo (15 dmg) & Salvo (25 dmg), 2x ammo, x0.9 target speed

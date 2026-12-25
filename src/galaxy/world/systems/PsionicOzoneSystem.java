@@ -5,7 +5,6 @@ import arc.math.*;
 import arc.math.geom.*;
 import arc.util.*;
 import galaxy.content.*;
-import galaxy.graphics.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.*;
@@ -152,19 +151,6 @@ public final class PsionicOzoneSystem{
         if(!ozoneAtmo && !directOzone) return;
 
         Tile tile = puddle.tile;
-        boolean hadFire = Fires.has(tile.x, tile.y);
-
-        // Distinctive cyan-magenta-amber hypergolic flame visual & throttled ignition sound
-        if(!Vars.headless){
-            if(!hadFire && puddle.amount >= 0.4f){
-                GalaxyFx.psionicOzoneIgnite.at(puddle.x, puddle.y);
-                playIgniteSound(puddle.x, puddle.y);
-            }
-            float flameChance = Mathf.clamp(0.18f + puddle.amount * 0.012f, 0.18f, 0.55f);
-            if(Mathf.chanceDelta(flameChance)){
-                GalaxyFx.psionicOzoneFlame.at(puddle.x + Mathf.range(3.5f), puddle.y + Mathf.range(3.5f));
-            }
-        }
 
         if(Vars.net.client()) return;
 
@@ -175,7 +161,7 @@ public final class PsionicOzoneSystem{
         if(!Vars.state.rules.fire) return;
 
         if(Vars.state.rules.hasEnv(Env.oxygen)){
-            // Maintain a live vanilla fire entity while fuel puddle persists
+            // Pure vanilla fire entity while fuel puddle persists
             Fires.create(tile);
 
             // Spread fire to adjacent tiles (can lick back onto uncapped conduits or nearby flammable blocks)
@@ -198,7 +184,10 @@ public final class PsionicOzoneSystem{
                 }
             }
         }else{
-            // Direct ozone oxidizer burn on worlds without atmospheric oxygen
+            // Direct ozone oxidizer burn on worlds without atmospheric oxygen (vanilla fire spark only)
+            if(!Vars.headless && Mathf.chanceDelta(0.25f)){
+                Fx.fire.at(puddle.x + Mathf.range(3f), puddle.y + Mathf.range(3f));
+            }
             if(Mathf.chanceDelta(0.03f)){
                 if(tile.build != null){
                     tile.build.damage(1.8f);
@@ -215,7 +204,7 @@ public final class PsionicOzoneSystem{
     /** Direct liquid-contact reaction when Psionic Fluid meets {@link Liquids#ozone}. */
     public static void reactWithOzone(Tile tile, float x, float y, float amount){
         if(!Vars.headless){
-            GalaxyFx.psionicOzoneIgnite.at(x, y);
+            Fx.fire.at(x, y);
             playIgniteSound(x, y);
         }
         if(Vars.net.client() || Vars.state == null || !Vars.state.rules.fire) return;
@@ -263,8 +252,6 @@ public final class PsionicOzoneSystem{
 
     private static void playBurstFeedback(float x, float y, float amount){
         if(Vars.headless) return;
-        float scale = Mathf.clamp(0.85f + Mathf.sqrt(amount) * 0.045f, 1.0f, 2.5f);
-        GalaxyFx.psionicOzoneBurst.at(x, y, scale);
         if(Time.time - lastBurstSoundTime < 6f) return;
         lastBurstSoundTime = Time.time;
         if(amount >= 15f){

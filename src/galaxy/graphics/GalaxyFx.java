@@ -112,17 +112,10 @@ public class GalaxyFx{
         conductiveArcChain,
         conductiveNodeHit,
         conductiveSoloBurst,
-        resonanceBreakerCharge,
         resonanceBreakerShoot,
-        resonanceBreakerBeam,
-        resonanceShieldFracture,
+        fractureShellHit,
         forcedResonanceBurst,
-        forcedResonanceLink,
-        standingWaveAbsorb,
-        standingWaveBreak,
-        psionicOzoneFlame,
-        psionicOzoneIgnite,
-        psionicOzoneBurst;
+        forcedResonanceTargetRing;
 
     public static class ConductiveArcData{
         public final float toX, toY, stroke;
@@ -731,50 +724,8 @@ public class GalaxyFx{
         });
 
         // ============================================================
-        // Resonance Breaker (3x3) & Standing-Wave Barrier Node (2x2)
+        // Fracture / 裂谐 (resonance-breaker, 3x3)
         // ============================================================
-        resonanceBreakerCharge = new Effect(38f, 96f, e -> {
-            float fin = e.fin();
-            float fout = e.fout();
-            float pull = Interp.pow3In.apply(fin);
-            Color outer = e.color != null ? e.color : Color.valueOf("bf92f9");
-            Color inner = Color.valueOf("e5f7ff");
-
-            Draw.z(Layer.effect + 0.8f);
-            Draw.blend(Blending.additive);
-
-            // Contracting dual octagonal resonance rings locking onto muzzle
-            color(outer, 0.72f * fin);
-            stroke(0.8f + 1.8f * fin);
-            Lines.poly(e.x, e.y, 8, 22f * fout + 2.5f, e.rotation + fin * 45f);
-
-            color(inner, 0.85f * pull);
-            stroke(0.6f + 1.2f * pull);
-            Lines.poly(e.x, e.y, 4, 14f * fout + 1.5f, e.rotation + 45f);
-
-            // Inward converging tuning-fork resonance filaments
-            for(int i = 0; i < 6; i++){
-                float ang = e.rotation + i * 60f + fin * 30f;
-                float rFar = 20f * fout + 3f;
-                float rNear = Math.max(1f, rFar - 5.5f * fin);
-                stroke(1.1f * fin);
-                color(outer, 0.65f * fin);
-                Lines.line(
-                    e.x + Angles.trnsx(ang, rFar), e.y + Angles.trnsy(ang, rFar),
-                    e.x + Angles.trnsx(ang, rNear), e.y + Angles.trnsy(ang, rNear)
-                );
-            }
-
-            color(outer, 0.55f * pull);
-            Fill.circle(e.x, e.y, 1.5f + 4.8f * pull);
-            color(Color.white, 0.92f * pull);
-            Fill.circle(e.x, e.y, 0.8f + 2.4f * pull);
-
-            Draw.blend();
-            Drawf.light(e.x, e.y, 28f * fin, outer, 0.65f * fin);
-            color();
-        });
-
         resonanceBreakerShoot = new Effect(18f, 96f, e -> {
             float fout = e.fout();
             float burst = Interp.pow3Out.apply(e.fin());
@@ -784,323 +735,146 @@ public class GalaxyFx{
             Draw.blend(Blending.additive);
 
             color(outer, 0.85f * fout);
-            Drawf.tri(e.x, e.y, 7.5f * fout, 24f * fout, e.rotation);
-            Drawf.tri(e.x, e.y, 4.5f * fout, 13f * fout, e.rotation + 90f);
-            Drawf.tri(e.x, e.y, 4.5f * fout, 13f * fout, e.rotation - 90f);
+            Drawf.tri(e.x, e.y, 7.2f * fout, 22f * fout, e.rotation);
+            Drawf.tri(e.x, e.y, 4.2f * fout, 12f * fout, e.rotation + 90f);
+            Drawf.tri(e.x, e.y, 4.2f * fout, 12f * fout, e.rotation - 90f);
 
             color(Color.white, 0.95f * fout);
-            Drawf.tri(e.x, e.y, 3.6f * fout, 16f * fout, e.rotation);
+            Drawf.tri(e.x, e.y, 3.4f * fout, 14f * fout, e.rotation);
             Fill.circle(e.x, e.y, 4.2f * fout);
 
             stroke(1.8f * fout);
             color(outer, 0.78f * fout);
-            Lines.poly(e.x, e.y, 8, 4f + 16f * burst, e.rotation + 22.5f);
+            Lines.circle(e.x, e.y, 3.5f + 14f * burst);
 
             Draw.blend();
-            Drawf.light(e.x, e.y, 38f * fout, outer, 0.75f * fout);
+            Drawf.light(e.x, e.y, 36f * fout, outer, 0.75f * fout);
             color();
         });
 
-        resonanceBreakerBeam = new Effect(24f, 420f, e -> {
-            if(!(e.data instanceof arc.math.geom.Vec2 end)) return;
-            float fout = e.fout();
-            float vis = Mathf.pow(fout, 0.65f);
-            Color outer = e.color != null ? e.color : Color.valueOf("bf92f9");
-            Color cyanTint = Color.valueOf("7ed4ff");
-
-            float dx = end.x - e.x;
-            float dy = end.y - e.y;
-            float len = Mathf.len(dx, dy);
-            if(len < 1f) return;
-            float ux = dx / len;
-            float uy = dy / len;
-            float nx = -uy;
-            float ny = ux;
-
-            Draw.z(Layer.effect + 1.2f);
-            Draw.blend(Blending.additive);
-
-            // Outer resonant aura beam
-            color(outer, 0.45f * vis);
-            stroke(10.5f * vis);
-            Lines.line(e.x, e.y, end.x, end.y, false);
-
-            // Crisp mid beam
-            color(outer, 0.88f * vis);
-            stroke(4.8f * vis);
-            Lines.line(e.x, e.y, end.x, end.y, false);
-
-            // Blinding white-cyan inner core
-            color(Color.white, 0.96f * vis);
-            stroke(2.1f * vis);
-            Lines.line(e.x, e.y, end.x, end.y, false);
-
-            // Dual counter-phase standing-wave helices wrapping the beam
-            int segs = Math.max(8, Math.min(44, Math.round(len / 9f)));
-            float waves = Math.max(2f, len / 34f);
-            float amp = (4.2f + 2.5f * e.fin()) * vis;
-            float phase = e.fin() * Mathf.PI2 * 1.6f;
-
-            for(int waveSign = -1; waveSign <= 1; waveSign += 2){
-                color(waveSign > 0 ? cyanTint : outer, 0.85f * vis);
-                stroke(1.45f * vis);
-                float px = e.x, py = e.y;
-                for(int i = 1; i <= segs; i++){
-                    float t = (float)i / segs;
-                    float env = Mathf.sin(t * Mathf.pi);
-                    float off = Mathf.sin(t * waves * Mathf.PI2 + phase) * amp * env * waveSign;
-                    float cx = e.x + dx * t + nx * off;
-                    float cy = e.y + dy * t + ny * off;
-                    Lines.line(px, py, cx, cy, false);
-                    px = cx;
-                    py = cy;
-                }
-            }
-
-            // Periodic nodal diamond glints along the beam
-            int nodes = Math.max(1, (int)(len / 44f));
-            color(Color.white, 0.80f * vis);
-            for(int i = 1; i <= nodes; i++){
-                float t = (float)i / (nodes + 1);
-                Fill.poly(e.x + dx * t, e.y + dy * t, 4, 3.0f * vis, e.rotation + 45f);
-            }
-
-            Draw.blend();
-            Drawf.light(e.x, e.y, end.x, end.y, 18f * vis, outer, 0.72f * vis);
-            color();
-        });
-
-        resonanceShieldFracture = new Effect(26f, 110f, e -> {
+        fractureShellHit = new Effect(24f, 120f, e -> {
             float fin = e.fin();
             float fout = e.fout();
             float burst = Interp.pow3Out.apply(fin);
-            Color c = e.color != null ? e.color : Color.valueOf("7ed4ff");
+            float rad = e.rotation > 8f ? e.rotation : 38f;
+            Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
 
-            Draw.z(Layer.effect + 1.3f);
-            // Normal-blend crisp outer hex shatter for bright lunar readability
-            color(Color.valueOf("5c5e9f"), c, fout);
+            Draw.z(Layer.effect + 1.15f);
+            // Crisp dark-violet outer circle readable on bright lunar regolith
+            color(Color.valueOf("5c5e9f"), primary, fout);
             stroke(2.4f * fout);
-            Lines.poly(e.x, e.y, 6, 5f + 22f * burst, e.rotation + fin * 18f);
+            Lines.circle(e.x, e.y, rad * burst);
 
             Draw.blend(Blending.additive);
-            color(c, 0.82f * fout);
-            stroke(1.6f * fout);
-            Lines.poly(e.x, e.y, 6, 4f + 18f * burst, e.rotation - fin * 12f);
+            color(primary, 0.30f * fout);
+            Fill.circle(e.x, e.y, rad * 0.62f * burst);
 
-            // Shattered shield crystal shards flying outward
-            randLenVectors(e.id, 9, 4f + 24f * burst, (x, y) -> {
-                float ang = Mathf.angle(x, y);
-                color(c, 0.90f * fout);
-                Drawf.tri(e.x + x, e.y + y, 2.8f * fout, 7.5f * fout, ang);
-                color(Color.white, 0.85f * fout);
-                Fill.circle(e.x + x * 0.75f, e.y + y * 0.75f, 1.1f * fout);
+            color(Color.white, 0.90f * fout);
+            Fill.circle(e.x, e.y, Math.max(2f, rad * 0.24f) * fout);
+
+            stroke(1.5f * fout);
+            color(primary, 0.85f * fout);
+            Lines.circle(e.x, e.y, rad * 0.78f * burst);
+
+            randLenVectors(e.id, 8, 3f + rad * 0.75f * burst, (x, y) -> {
+                color(primary, 0.85f * fout);
+                Fill.circle(e.x + x, e.y + y, 1.8f * fout);
             });
 
             Draw.blend();
-            Drawf.light(e.x, e.y, 32f * fout, c, 0.70f * fout);
+            Drawf.light(e.x, e.y, rad * 1.1f, primary, 0.68f * fout);
             color();
         });
 
-        forcedResonanceBurst = new Effect(30f, 220f, e -> {
+        forcedResonanceBurst = new Effect(36f, 260f, e -> {
             float fin = e.fin();
             float fout = e.fout();
-            float burst = Interp.pow4Out.apply(fin);
-            float rad = e.rotation > 8f ? e.rotation : 76f;
+            float wave1 = Interp.pow3Out.apply(fin);
+            float wave2 = Interp.pow2Out.apply(Mathf.clamp((fin - 0.10f) / 0.90f, 0f, 1f));
+            float wave3 = Interp.pow2Out.apply(Mathf.clamp((fin - 0.22f) / 0.78f, 0f, 1f));
+            float rad = e.rotation > 12f ? e.rotation : 76f;
             Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
+            Color cyan = Color.valueOf("7ed4ff");
             Color gold = Color.valueOf("ffe866");
 
             Draw.z(Layer.effect + 1.4f);
 
-            // Normal-blend deep violet shock ring so detonation pops cleanly on white lunar regolith
-            color(Color.valueOf("5c5e9f"), primary, fout);
-            stroke(3.6f * fout);
-            Lines.poly(e.x, e.y, 8, rad * burst, 22.5f);
+            // 1. High-contrast normal-blend outer circular shockwave (crisp on bright lunar surface)
+            color(Color.valueOf("4b3a8a"), primary, fout);
+            stroke(4.2f * fout);
+            Lines.circle(e.x, e.y, rad * wave1);
+
+            // Soft circular pressure wash behind the leading wave front
+            color(primary, 0.14f * fout * fout);
+            Fill.circle(e.x, e.y, rad * wave1);
 
             Draw.blend(Blending.additive);
-            // Secondary counter-rotated golden-cyan resonance ring
-            color(gold, 0.86f * fout);
-            stroke(2.2f * fout);
-            Lines.poly(e.x, e.y, 8, rad * 0.86f * burst, 0f);
 
-            // Center flash diamond
-            e.scaled(9f, s -> {
-                color(primary, 0.75f * s.fout());
-                Fill.poly(e.x, e.y, 8, 6f + 16f * s.fin(), 22.5f);
-                color(Color.white, 0.95f * s.fout());
-                Fill.circle(e.x, e.y, 8f * s.fout());
-            });
+            // 2. Leading bright circular crest + white core ring
+            color(primary, 0.90f * fout);
+            stroke(3.2f * fout);
+            Lines.circle(e.x, e.y, rad * wave1);
 
-            // Radial resonant shock streaks
-            stroke(1.8f * fout);
-            randLenVectors(e.id, 14, 6f + rad * 0.78f * burst, (x, y) -> {
-                float ang = Mathf.angle(x, y);
-                color(primary, 0.88f * fout);
-                lineAngle(e.x + x, e.y + y, ang, 4f + 8f * fout);
-                color(gold, 0.80f * fout);
-                Fill.circle(e.x + x * 0.85f, e.y + y * 0.85f, 1.4f * fout);
-            });
+            color(Color.white, 0.88f * fout);
+            stroke(1.3f * fout);
+            Lines.circle(e.x, e.y, Math.max(1f, rad * wave1 - 1.5f));
 
-            Draw.blend();
-            Drawf.light(e.x, e.y, rad * 1.15f, primary, 0.82f * fout);
-            color();
-        });
-
-        forcedResonanceLink = new Effect(20f, 220f, e -> {
-            if(!(e.data instanceof ConductiveArcData d)) return;
-            float fout = e.fout();
-            float vis = Mathf.pow(fout, 0.7f);
-            Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
-            Color secondary = d.secondaryColor != null ? d.secondaryColor : Color.valueOf("ffe866");
-
-            float dx = d.toX - e.x;
-            float dy = d.toY - e.y;
-            float len = Mathf.len(dx, dy);
-            if(len < 1f) return;
-            float nx = -dy / len;
-            float ny = dx / len;
-
-            Draw.z(Layer.effect + 1.35f);
-            Draw.blend(Blending.additive);
-
-            // Harmonic sine wave filament connecting detonated dissonant enemies
-            int segs = Math.max(6, Math.min(20, Math.round(len / 8f)));
-            float amp = 3.8f * vis;
-            float phase = e.id * 1.7f + e.fin() * Mathf.PI2;
-
-            color(primary, 0.88f * vis);
-            stroke(d.stroke * vis);
-            float px = e.x, py = e.y;
-            for(int i = 1; i <= segs; i++){
-                float t = (float)i / segs;
-                float env = Mathf.sin(t * Mathf.pi);
-                float off = Mathf.sin(t * 2f * Mathf.PI2 + phase) * amp * env;
-                float cx = e.x + dx * t + nx * off;
-                float cy = e.y + dy * t + ny * off;
-                Lines.line(px, py, cx, cy, false);
-                px = cx;
-                py = cy;
+            // 3. Secondary harmonic circular echo expanding smoothly behind the main wave
+            if(wave2 > 0.01f){
+                float f2 = Mathf.clamp(1f - (fin - 0.10f) / 0.90f, 0f, 1f);
+                color(cyan, 0.82f * f2);
+                stroke(2.4f * f2);
+                Lines.circle(e.x, e.y, rad * 0.88f * wave2);
             }
 
-            color(secondary, 0.92f * vis);
-            stroke(Math.max(1f, d.stroke * 0.45f * vis));
-            Lines.line(e.x, e.y, d.toX, d.toY, false);
+            // 4. Inner third golden resonance ripple
+            if(wave3 > 0.01f){
+                float f3 = Mathf.clamp(1f - (fin - 0.22f) / 0.78f, 0f, 1f);
+                color(gold, 0.72f * f3);
+                stroke(1.8f * f3);
+                Lines.circle(e.x, e.y, rad * 0.68f * wave3);
+            }
 
-            Fill.poly(d.toX, d.toY, 4, 5.5f * vis, 45f);
-            Draw.blend();
-            Drawf.light(e.x, e.y, d.toX, d.toY, 12f * vis, primary, 0.65f * vis);
-            color();
-        });
-
-        standingWaveAbsorb = new Effect(14f, 48f, e -> {
-            float fout = e.fout();
-            float fin = e.fin();
-            Color c = e.color != null ? e.color : Color.valueOf("bf92f9");
-
-            Draw.z(Layer.shields + 0.5f);
-            Draw.blend(Blending.additive);
-            color(c, 0.85f * fout);
-            stroke(1.8f * fout);
-            Lines.poly(e.x, e.y, 4, 2.5f + 9.5f * fin, e.rotation + 45f);
-            color(Color.white, 0.95f * fout);
-            Fill.poly(e.x, e.y, 4, 3.2f * fout, e.rotation + 45f);
-            Draw.blend();
-            color();
-        });
-
-        standingWaveBreak = new Effect(26f, 120f, e -> {
-            float fout = e.fout();
-            float burst = Interp.pow3Out.apply(e.fin());
-            Color c = e.color != null ? e.color : Color.valueOf("bf92f9");
-
-            Draw.z(Layer.effect + 1.0f);
-            color(Color.valueOf("5c5e9f"), c, fout);
-            stroke(2.8f * fout);
-            Lines.poly(e.x, e.y, 8, 6f + 24f * burst, 22.5f);
-
-            Draw.blend(Blending.additive);
-            randLenVectors(e.id, 10, 4f + 26f * burst, (x, y) -> {
-                color(c, 0.85f * fout);
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 3f + 6f * fout);
+            // 5. Initial circular core flash
+            e.scaled(11f, s -> {
+                color(primary, 0.75f * s.fout());
+                Fill.circle(e.x, e.y, 7f + 16f * s.fin());
+                color(Color.white, 0.95f * s.fout());
+                Fill.circle(e.x, e.y, 9f * s.fout());
             });
+
+            // 6. Subtle outward circular resonance sparks riding the shockwave
+            randLenVectors(e.id, 14, 4f + rad * 0.92f * wave1, (x, y) -> {
+                color(primary, 0.85f * fout);
+                Fill.circle(e.x + x, e.y + y, 2.2f * fout);
+                color(gold, 0.80f * fout);
+                Fill.circle(e.x + x * 0.92f, e.y + y * 0.92f, 1.1f * fout);
+            });
+
             Draw.blend();
-            Drawf.light(e.x, e.y, 36f * fout, c, 0.72f * fout);
+            Drawf.light(e.x, e.y, rad * 1.18f, primary, 0.85f * fout);
             color();
         });
 
-        // ============================================================
-        // Psionic Fluid + Ozone Hypergolic Combustion FX
-        // ============================================================
-        psionicOzoneFlame = new Effect(26f, e -> {
+        forcedResonanceTargetRing = new Effect(20f, 72f, e -> {
             float fin = e.fin();
             float fout = e.fout();
-            float rise = fin * 10f;
-            float sway = Mathf.sin(e.id * 17f + fin * 7f) * 2.2f;
-            float fx = e.x + sway;
-            float fy = e.y + rise;
-
-            Draw.z(Layer.effect + 0.4f);
-            // Warm orange-amber flame halo
-            color(Color.valueOf("ff8c28"), Color.valueOf("fc81dd"), fin);
-            alpha(0.82f * fout);
-            Fill.circle(fx, fy, (2.2f + 2.0f * fout));
-
-            Draw.blend(Blending.additive);
-            // Bright cyan-white psionic ignition core
-            color(Color.valueOf("b1eaff"), Color.valueOf("ffe27a"), fin);
-            Fill.circle(e.x + sway * 0.5f, e.y + rise * 0.55f, 2.4f * fout);
-            color(Color.white, 0.90f * fout);
-            Fill.circle(e.x + sway * 0.35f, e.y + rise * 0.35f, 1.2f * fout);
-            Draw.blend();
-            color();
-        });
-
-        psionicOzoneIgnite = new Effect(22f, e -> {
-            float fin = e.fin();
-            float fout = e.fout();
-            Draw.z(Layer.effect + 0.8f);
-            Draw.blend(Blending.additive);
-
-            color(Color.valueOf("ff8c28"), Color.valueOf("fc81dd"), fin);
-            stroke(2.0f * fout);
-            Lines.circle(e.x, e.y, 3f + 13f * fin);
-
-            color(Color.valueOf("b1eaff"), Color.valueOf("ffe27a"), fin);
-            Fill.circle(e.x, e.y, 4.5f * fout);
-            stroke(1.4f * fout);
-            randLenVectors(e.id, 6, 3f + 16f * e.finpow(), (x, y) ->
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 4.2f * fout));
-
-            Draw.blend();
-            Drawf.light(e.x, e.y, 26f * fout, Color.valueOf("ffb366"), 0.7f * fout);
-            color();
-        });
-
-        psionicOzoneBurst = new Effect(32f, 160f, e -> {
-            float fin = e.fin();
-            float fout = e.fout();
-            float scl = Mathf.clamp(e.rotation > 0.1f ? e.rotation : 1f, 0.85f, 2.6f);
             float burst = Interp.pow3Out.apply(fin);
+            float rad = e.rotation > 4f ? e.rotation : 14f;
+            Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
 
-            Draw.z(Layer.effect + 1.0f);
-            // Crisp amber-magenta outer shock ring
-            color(Color.valueOf("ff7b24"), Color.valueOf("fc81dd"), fin);
-            stroke((2.8f * scl) * fout);
-            Lines.circle(e.x, e.y, (5f + 22f * burst) * scl);
+            Draw.z(Layer.effect + 1.35f);
+            color(Color.valueOf("5c5e9f"), primary, fout);
+            stroke(2.0f * fout);
+            Lines.circle(e.x, e.y, 2f + rad * burst);
 
             Draw.blend(Blending.additive);
-            color(Color.valueOf("b1eaff"), Color.valueOf("ff9e40"), fin);
-            Fill.circle(e.x, e.y, 10f * scl * fout);
-            color(Color.white, 0.95f * fout);
-            Fill.circle(e.x, e.y, 5f * scl * fout);
-
-            stroke(1.8f * fout);
-            randLenVectors(e.id, 12, (4f + 28f * burst) * scl, (x, y) -> {
-                color(Color.valueOf("ffe27a"), Color.valueOf("fc81dd"), fin);
-                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), (3.5f + 6.5f * fout) * Math.min(scl, 1.6f));
-            });
-
+            color(Color.valueOf("ffe866"), 0.85f * fout);
+            stroke(1.2f * fout);
+            Lines.circle(e.x, e.y, 1.5f + rad * 0.75f * burst);
+            color(Color.white, 0.85f * fout);
+            Fill.circle(e.x, e.y, 3.0f * fout);
             Draw.blend();
-            Drawf.light(e.x, e.y, 44f * scl * fout, Color.valueOf("ffaa44"), 0.85f * fout);
             color();
         });
     }
