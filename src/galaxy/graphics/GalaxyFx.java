@@ -517,8 +517,7 @@ public class GalaxyFx{
             Drawf.tri(e.x, e.y, 8.2f * e.fout(), 30f * e.fout(), e.rotation);
             color(Color.white, e.color, e.fin());
             Drawf.tri(e.x, e.y, 4.4f * e.fout(), 20f * e.fout(), e.rotation);
-            stroke(2.2f * e.fout());
-            Lines.poly(e.x, e.y, 4, 4f + 14f * e.fin(), e.rotation);
+            stroke(2.0f * e.fout());
             randLenVectors(e.id, 8, 5f + 26f * e.fin(), e.rotation, 42f, (x, y) ->
                 lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), 6.5f * e.fout()));
             Draw.blend();

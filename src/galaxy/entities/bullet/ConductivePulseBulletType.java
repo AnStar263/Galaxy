@@ -45,6 +45,13 @@ public class ConductivePulseBulletType extends BasicBulletType{
     public Color chainColor = Color.valueOf("ffe866");
     public Color chainSecondaryColor = Color.valueOf("ffaa2b");
 
+    /** Vivid yellow shell, core, and trail colors used for conductive lightning-charged bolts. */
+    public Color overchargeBackColor = Color.valueOf("ffd23f");
+    public Color overchargeFrontColor = Color.valueOf("fff9c4");
+    public Color overchargeTrailColor = Color.valueOf("ffe866");
+
+    private static final Object OVERCHARGED_SPENT = new Object();
+
     public StatusEffect chainStatus = StatusEffects.none;
     public float chainStatusDuration = 180f;
 
@@ -65,44 +72,61 @@ public class ConductivePulseBulletType extends BasicBulletType{
         return b != null && b.data == Boolean.TRUE;
     }
 
+    public boolean isYellowBolt(Bullet b){
+        return b != null && (b.data == Boolean.TRUE || b.data == OVERCHARGED_SPENT);
+    }
+
     @Override
-    public void update(Bullet b){
-        super.update(b);
-        if(isOvercharged(b) && b.timer(2, 3f)){
-            GalaxyFx.conductiveNodeHit.at(b.x, b.y, b.rotation(), chainColor);
+    public void drawTrail(Bullet b){
+        if(trailLength > 0 && b.trail != null){
+            float z = Draw.z();
+            Draw.z(z - 0.0001f);
+            b.trail.draw(isYellowBolt(b) ? overchargeTrailColor : trailColor, trailWidth);
+            Draw.z(z);
         }
     }
 
     @Override
     public void draw(Bullet b){
-        super.draw(b);
-        if(!isOvercharged(b)) return;
+        if(!isYellowBolt(b)){
+            super.draw(b);
+            return;
+        }
 
-        float pulse = 1f + Mathf.absin(Time.time + b.id * 5f, 1.8f, 0.28f);
-        Draw.z(Layer.bullet + 0.6f);
+        Color prevBack = backColor;
+        Color prevFront = frontColor;
+        backColor = overchargeBackColor;
+        frontColor = overchargeFrontColor;
+        try{
+            super.draw(b);
+        }finally{
+            backColor = prevBack;
+            frontColor = prevFront;
+        }
 
-        // Crisp amber-yellow outer diamond readable on bright floors
-        Draw.color(chainSecondaryColor, 0.90f);
-        Lines.stroke(2.4f * pulse);
-        Lines.poly(b.x, b.y, 4, (width * 0.62f + 3.8f) * pulse, b.rotation() + 45f);
+        Drawf.light(b.x, b.y, width * 1.9f, overchargeTrailColor, 0.55f);
+    }
 
-        Draw.blend(Blending.additive);
-        Draw.color(chainColor, 0.78f);
-        Fill.circle(b.x, b.y, width * 0.48f * pulse);
-
-        Draw.color(Color.white, 0.95f);
-        Fill.circle(b.x, b.y, width * 0.24f);
-
-        Draw.blend();
-        Drawf.light(b.x, b.y, width * 2.2f, chainColor, 0.65f);
-        Draw.reset();
+    @Override
+    public void removed(Bullet b){
+        if(isYellowBolt(b)){
+            Color prevTrail = trailColor;
+            trailColor = overchargeTrailColor;
+            try{
+                super.removed(b);
+            }finally{
+                trailColor = prevTrail;
+            }
+            return;
+        }
+        super.removed(b);
     }
 
     @Override
     public void hitEntity(Bullet b, Hitboxc entity, float health){
         super.hitEntity(b, entity, health);
         if(isOvercharged(b)){
-            b.data = Boolean.FALSE;
+            b.data = OVERCHARGED_SPENT;
             Healthc primary = entity instanceof Healthc h ? h : null;
             triggerConductiveChain(b, entity.getX(), entity.getY(), primary);
         }
@@ -112,7 +136,7 @@ public class ConductivePulseBulletType extends BasicBulletType{
     public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct){
         super.hitTile(b, build, x, y, initialHealth, direct);
         if(direct && build.team != b.team && isOvercharged(b)){
-            b.data = Boolean.FALSE;
+            b.data = OVERCHARGED_SPENT;
             triggerConductiveChain(b, build.x, build.y, build);
         }
     }
