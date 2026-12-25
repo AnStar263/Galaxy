@@ -568,10 +568,10 @@ public class GalaxyTurrets{
             heatColor = Color.valueOf("c996ff");
             chargeLowColor = Color.valueOf("7ed4ff");
             chargeReadyColor = Color.valueOf("bf92f9");
-            shootSound = Sounds.shootLaser;
-            shootSoundVolume = 0.48f;
-            soundPitchMin = 1.22f;
-            soundPitchMax = 1.38f;
+            shootSound = Sounds.shootSpectre;
+            shootSoundVolume = 0.52f;
+            soundPitchMin = 0.80f;
+            soundPitchMax = 0.88f;
             conductivePowerUse = 10f;
             minPowerFraction = 0.5f;
             coolantMultiplier = 1.5f;

@@ -785,95 +785,102 @@ public class GalaxyFx{
             color();
         });
 
-        forcedResonanceBurst = new Effect(36f, 260f, e -> {
+        forcedResonanceBurst = new Effect(42f, 320f, e -> {
             float fin = e.fin();
             float fout = e.fout();
-            float wave1 = Interp.pow3Out.apply(fin);
-            float wave2 = Interp.pow2Out.apply(Mathf.clamp((fin - 0.10f) / 0.90f, 0f, 1f));
-            float wave3 = Interp.pow2Out.apply(Mathf.clamp((fin - 0.22f) / 0.78f, 0f, 1f));
+            float wave = Interp.pow3Out.apply(fin);
             float rad = e.rotation > 12f ? e.rotation : 76f;
+            float rOuter = Math.max(8f, rad * wave);
+
+            // Starts thick and thins down to a visible non-zero residual thickness (never shrinks to 0)
+            float bandStart = 18f + rad * 0.12f;
+            float bandEnd = 6.5f + rad * 0.03f;
+            float band = Math.min(Mathf.lerp(bandStart, bandEnd, Interp.pow2Out.apply(fin)), rOuter * 0.90f);
+            float rMid = rOuter - band * 0.5f;
+            int segs = Math.max(40, Lines.circleVertices(rOuter));
+
+            // Color progressively dims from blazing bright crest to muted violet, then fades out smoothly
+            float dim = Interp.pow2In.apply(fin);
+            float glowFade = Mathf.pow(fout, 1.35f);
+            float crestFade = Mathf.pow(fout, 1.9f);
+            float baseFade = Mathf.pow(fout, 1.15f);
+
             Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
+            Color muted = Color.valueOf("4a3285");
+            Color deepRim = Color.valueOf("29195e");
             Color cyan = Color.valueOf("7ed4ff");
-            Color gold = Color.valueOf("ffe866");
 
-            Draw.z(Layer.effect + 1.4f);
+            Draw.z(Layer.effect + 1.45f);
 
-            // 1. High-contrast normal-blend outer circular shockwave (crisp on bright lunar surface)
-            color(Color.valueOf("4b3a8a"), primary, fout);
-            stroke(4.2f * fout);
-            Lines.circle(e.x, e.y, rad * wave1);
-
-            // Soft circular pressure wash behind the leading wave front
-            color(primary, 0.14f * fout * fout);
-            Fill.circle(e.x, e.y, rad * wave1);
+            // 1. Single thick ring base (normal blend): shifts darker/dimmer as it expands, then dissolves
+            color(primary, deepRim, 0.45f + 0.50f * dim);
+            alpha(0.62f * baseFade);
+            stroke(band);
+            Lines.poly(e.x, e.y, segs, rMid);
 
             Draw.blend(Blending.additive);
 
-            // 2. Leading bright circular crest + white core ring
-            color(primary, 0.90f * fout);
-            stroke(3.2f * fout);
-            Lines.circle(e.x, e.y, rad * wave1);
+            // 2. Single unified luminous ring body (dims toward muted violet before fading out)
+            color(primary, muted, dim * 0.85f);
+            alpha(0.78f * glowFade);
+            stroke(band * 0.94f);
+            Lines.poly(e.x, e.y, segs, rMid);
 
-            color(Color.white, 0.88f * fout);
-            stroke(1.3f * fout);
-            Lines.circle(e.x, e.y, Math.max(1f, rad * wave1 - 1.5f));
+            // Brighter forward energy ridge inside the same single ring (cools & dims faster)
+            color(cyan, primary, dim);
+            alpha(0.76f * crestFade);
+            stroke(band * 0.48f);
+            Lines.poly(e.x, e.y, segs, rOuter - band * 0.25f);
 
-            // 3. Secondary harmonic circular echo expanding smoothly behind the main wave
-            if(wave2 > 0.01f){
-                float f2 = Mathf.clamp(1f - (fin - 0.10f) / 0.90f, 0f, 1f);
-                color(cyan, 0.82f * f2);
-                stroke(2.4f * f2);
-                Lines.circle(e.x, e.y, rad * 0.88f * wave2);
-            }
-
-            // 4. Inner third golden resonance ripple
-            if(wave3 > 0.01f){
-                float f3 = Mathf.clamp(1f - (fin - 0.22f) / 0.78f, 0f, 1f);
-                color(gold, 0.72f * f3);
-                stroke(1.8f * f3);
-                Lines.circle(e.x, e.y, rad * 0.68f * wave3);
-            }
-
-            // 5. Initial circular core flash
-            e.scaled(11f, s -> {
-                color(primary, 0.75f * s.fout());
-                Fill.circle(e.x, e.y, 7f + 16f * s.fin());
-                color(Color.white, 0.95f * s.fout());
-                Fill.circle(e.x, e.y, 9f * s.fout());
-            });
-
-            // 6. Subtle outward circular resonance sparks riding the shockwave
-            randLenVectors(e.id, 14, 4f + rad * 0.92f * wave1, (x, y) -> {
-                color(primary, 0.85f * fout);
-                Fill.circle(e.x + x, e.y + y, 2.2f * fout);
-                color(gold, 0.80f * fout);
-                Fill.circle(e.x + x * 0.92f, e.y + y * 0.92f, 1.1f * fout);
-            });
+            // White-hot leading edge inside the outer rim (dims down early so late ring feels cool & dim)
+            color(Color.white, primary, dim * 0.75f);
+            alpha(0.92f * crestFade);
+            stroke(Math.max(1.2f, band * 0.18f));
+            Lines.poly(e.x, e.y, segs, rOuter - band * 0.09f);
 
             Draw.blend();
-            Drawf.light(e.x, e.y, rad * 1.18f, primary, 0.85f * fout);
+            Drawf.light(e.x, e.y, rad * 1.4f, primary, 0.90f * glowFade);
             color();
         });
 
-        forcedResonanceTargetRing = new Effect(20f, 72f, e -> {
+        forcedResonanceTargetRing = new Effect(24f, 96f, e -> {
             float fin = e.fin();
             float fout = e.fout();
             float burst = Interp.pow3Out.apply(fin);
-            float rad = e.rotation > 4f ? e.rotation : 14f;
-            Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
+            float rad = e.rotation > 4f ? e.rotation : 16f;
+            float rOuter = Math.max(5f, 3f + rad * 1.15f * burst);
 
-            Draw.z(Layer.effect + 1.35f);
-            color(Color.valueOf("5c5e9f"), primary, fout);
-            stroke(2.0f * fout);
-            Lines.circle(e.x, e.y, 2f + rad * burst);
+            float bandStart = 5.6f + rad * 0.12f;
+            float bandEnd = 2.4f;
+            float band = Math.min(Mathf.lerp(bandStart, bandEnd, Interp.pow2Out.apply(fin)), rOuter * 0.85f);
+            float rMid = rOuter - band * 0.5f;
+            int segs = Math.max(28, Lines.circleVertices(rOuter));
+
+            float dim = Interp.pow2In.apply(fin);
+            float glowFade = Mathf.pow(fout, 1.35f);
+            float crestFade = Mathf.pow(fout, 1.85f);
+            Color primary = e.color != null ? e.color : Color.valueOf("bf92f9");
+            Color muted = Color.valueOf("4a3285");
+
+            Draw.z(Layer.effect + 1.4f);
+            color(primary, Color.valueOf("29195e"), 0.5f + 0.45f * dim);
+            alpha(0.58f * Mathf.pow(fout, 1.15f));
+            stroke(band);
+            Lines.poly(e.x, e.y, segs, rMid);
 
             Draw.blend(Blending.additive);
-            color(Color.valueOf("ffe866"), 0.85f * fout);
-            stroke(1.2f * fout);
-            Lines.circle(e.x, e.y, 1.5f + rad * 0.75f * burst);
-            color(Color.white, 0.85f * fout);
-            Fill.circle(e.x, e.y, 3.0f * fout);
+            color(Color.valueOf("ffe866"), muted, dim * 0.85f);
+            alpha(0.82f * glowFade);
+            stroke(band * 0.88f);
+            Lines.poly(e.x, e.y, segs, rMid);
+
+            color(Color.white, primary, dim * 0.7f);
+            alpha(0.88f * crestFade);
+            stroke(Math.max(1.0f, band * 0.24f));
+            Lines.poly(e.x, e.y, segs, rOuter - band * 0.12f);
+
             Draw.blend();
+            Drawf.light(e.x, e.y, rOuter * 1.3f, primary, 0.70f * glowFade);
             color();
         });
     }

@@ -1198,21 +1198,18 @@ public class GalaxyBullets{
         // ============================================================
         // 震弧 (harmonic) — 4x4 双联高频灵能脉冲 + 可选供电链式导电（电刀）
         // ============================================================
-        harmonicCrystal = new ConductivePulseBulletType(9.5f, 104f){{
-            width = 13f;
-            height = 22f;
+        harmonicCrystal = new ConductivePulseBulletType(9.5f, 145f){{
+            width = 17f;
+            height = 27f;
             shrinkY = 0.15f;
-            hitSize = 6f;
+            hitSize = 7f;
             lifetime = 33f;
-            pierce = true;
-            pierceCap = 2;
-            pierceBuilding = true;
-            knockback = 0.6f;
+            knockback = 0.8f;
             ammoMultiplier = 4f;
             backColor = Color.valueOf("bf92f9");
             frontColor = Color.valueOf("e5f7ff");
             trailColor = Color.valueOf("7ed4ff");
-            trailWidth = 2.4f;
+            trailWidth = 3.0f;
             trailLength = 4;
             hitColor = Color.valueOf("bf92f9");
             overchargeBackColor = Color.valueOf("ffd23f");
@@ -1223,7 +1220,7 @@ public class GalaxyBullets{
             chargeShots = 4;
             chainJumps = 4;
             chainRange = 72f;
-            chainDamage = 75f;
+            chainDamage = 88f;
             chainDamageFalloff = 0.85f;
             soloOverloadMultiplier = 0.5f;
             chainHopDelay = 1.4f;
@@ -1233,29 +1230,26 @@ public class GalaxyBullets{
             chainStatus = GalaxyStatusEffects.fieldDissonance;
             chainStatusDuration = 180f;
             chainSound = Sounds.shootArc;
-            chainSoundVolume = 0.72f;
+            chainSoundVolume = 0.48f;
             shootEffect = GalaxyFx.harmonicShoot;
             hitEffect = despawnEffect = GalaxyFx.harmonicHit;
         }};
 
-        harmonicModule = new ConductivePulseBulletType(10.5f, 122f){{
-            width = 15f;
-            height = 25f;
+        harmonicModule = new ConductivePulseBulletType(10.5f, 175f){{
+            width = 19f;
+            height = 30f;
             shrinkY = 0.12f;
-            hitSize = 6.5f;
+            hitSize = 7.5f;
             lifetime = 30f;
-            pierce = true;
-            pierceCap = 3;
-            pierceBuilding = true;
-            knockback = 0.75f;
+            knockback = 1.0f;
             ammoMultiplier = 6f;
             reloadMultiplier = 1.05f;
-            splashDamage = 24f;
+            splashDamage = 36f;
             splashDamageRadius = 24f;
             backColor = Color.valueOf("7ed4ff");
             frontColor = Color.white;
             trailColor = Color.valueOf("bf92f9");
-            trailWidth = 2.7f;
+            trailWidth = 3.4f;
             trailLength = 5;
             hitColor = Color.valueOf("7ed4ff");
             overchargeBackColor = Color.valueOf("ffe047");
@@ -1266,7 +1260,7 @@ public class GalaxyBullets{
             chargeShots = 3;
             chainJumps = 6;
             chainRange = 88f;
-            chainDamage = 95f;
+            chainDamage = 115f;
             chainDamageFalloff = 0.88f;
             soloOverloadMultiplier = 0.5f;
             chainHopDelay = 1.2f;
@@ -1276,7 +1270,7 @@ public class GalaxyBullets{
             chainStatus = GalaxyStatusEffects.fieldDissonance;
             chainStatusDuration = 240f;
             chainSound = Sounds.shootArc;
-            chainSoundVolume = 0.78f;
+            chainSoundVolume = 0.52f;
             shootEffect = GalaxyFx.harmonicShoot;
             hitEffect = despawnEffect = GalaxyFx.harmonicHit;
         }};

@@ -34,11 +34,16 @@ public class ResonanceBreakerBulletType extends ArtilleryBulletType{
     public float splashDissonanceDuration = 120f;
     /** Refreshed Field Dissonance duration on resonantly detonated targets. */
     public float refreshDissonanceDuration = 210f;
+    /** Brief stagger duration (ticks) reducing shockwave-caught enemies to 10% speed (7.2f = 0.12s). */
+    public float resonanceSlowDuration = 7.2f;
 
     public Color waveColor = Color.valueOf("bf92f9");
 
     public Sound detonateSound = Sounds.shootArc;
-    public float detonateSoundVolume = 0.78f;
+    public float detonateSoundVolume = 0.72f;
+    public Sound shockwaveSound = Sounds.explosionArtilleryShockBig;
+    public float shockwaveSoundVolume = 0.88f;
+    public float resonanceShake = 5.6f;
 
     public ResonanceBreakerBulletType(float speed, float damage){
         super(speed, damage, "shell");
@@ -112,8 +117,12 @@ public class ResonanceBreakerBulletType extends ArtilleryBulletType{
         float mult = b.damageMultiplier();
 
         GalaxyFx.forcedResonanceBurst.at(cx, cy, resonanceRadius, waveColor);
+        Effect.shake(resonanceRadius >= 85f ? resonanceShake + 1.2f : resonanceShake, 20f, cx, cy);
+        if(shockwaveSound != null && shockwaveSound != Sounds.none){
+            shockwaveSound.at(cx, cy, Mathf.random(0.86f, 0.96f), shockwaveSoundVolume);
+        }
         if(detonateSound != null && detonateSound != Sounds.none){
-            detonateSound.at(cx, cy, Mathf.random(0.92f, 1.08f), detonateSoundVolume);
+            detonateSound.at(cx, cy, Mathf.random(0.84f, 0.96f), detonateSoundVolume);
         }
 
         if(resonanceRadius <= 0f) return;
@@ -133,6 +142,12 @@ public class ResonanceBreakerBulletType extends ArtilleryBulletType{
                 if(splashDissonanceDuration > 0f){
                     other.apply(GalaxyStatusEffects.fieldDissonance, splashDissonanceDuration);
                 }
+            }
+
+            if(!other.dead && other.isValid() && resonanceSlowDuration > 0f
+                && !other.isImmune(GalaxyStatusEffects.resonanceStagger)){
+                other.apply(GalaxyStatusEffects.resonanceStagger, resonanceSlowDuration);
+                other.vel.scl(0.1f);
             }
         });
     }

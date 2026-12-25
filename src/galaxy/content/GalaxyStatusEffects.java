@@ -9,7 +9,8 @@ public class GalaxyStatusEffects{
         plasmaBurn,
         electroShock,
         ironImpact,
-        fieldDissonance;
+        fieldDissonance,
+        resonanceStagger;
 
     public static void load(){
         plasmaBurn = new StatusEffect("plasma-burn"){{
@@ -39,6 +40,12 @@ public class GalaxyStatusEffects{
             damageMultiplier = 0.85f;
             effect = GalaxyFx.fieldDissonanceEffect;
             effectChance = 0.14f;
+        }};
+
+        resonanceStagger = new StatusEffect("resonance-stagger"){{
+            color = Color.valueOf("bf92f9");
+            speedMultiplier = 0.1f;
+            show = false;
         }};
     }
 }
