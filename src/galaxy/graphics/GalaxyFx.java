@@ -115,7 +115,9 @@ public class GalaxyFx{
         resonanceBreakerShoot,
         fractureShellHit,
         forcedResonanceBurst,
-        forcedResonanceTargetRing;
+        forcedResonanceTargetRing,
+        psionicShieldWave,
+        psionicShieldOverload;
 
     public static class ConductiveArcData{
         public final float toX, toY, stroke;
@@ -881,6 +883,93 @@ public class GalaxyFx{
 
             Draw.blend();
             Drawf.light(e.x, e.y, rOuter * 1.3f, primary, 0.70f * glowFade);
+            color();
+        });
+
+        psionicShieldWave = new Effect(30f, 360f, e -> {
+            float fin = e.fin();
+            float fout = e.fout();
+            float rad = e.rotation > 8f ? e.rotation : 120f;
+            float r = Mathf.lerp(12f, rad, Interp.pow3Out.apply(fin));
+            Color cyanCol = psionicBlue;
+            Color violetCol = Color.valueOf("bf92f9");
+
+            Draw.z(Layer.effect + 1.1f);
+            Draw.blend(Blending.additive);
+
+            // Soft violet-cyan expanding outer circular shockwave
+            color(violetCol, cyanCol, 0.35f + 0.45f * fout);
+            alpha(0.55f * Mathf.pow(fout, 1.3f));
+            stroke(Mathf.lerp(5.2f, 1.0f, fin));
+            circle(e.x, e.y, r);
+
+            // Crisp rotating hexagonal harmonic pulse crest
+            color(Color.white, cyanCol, fin * 0.8f);
+            alpha(0.82f * Mathf.pow(fout, 1.5f));
+            stroke(Mathf.lerp(3.2f, 0.8f, fin));
+            Lines.poly(e.x, e.y, 6, r * 0.94f, fin * 18f);
+
+            // Radial crystalline dissonance shards
+            color(cyanCol, violetCol, fin);
+            alpha(0.75f * fout);
+            stroke(1.4f * fout);
+            randLenVectors(e.id, 12, r * 0.25f + r * 0.72f * Interp.pow2Out.apply(fin), (x, y) -> {
+                float ang = Mathf.angle(x, y);
+                lineAngle(e.x + x, e.y + y, ang, 4f + 7f * fout);
+            });
+
+            Draw.blend();
+            Drawf.light(e.x, e.y, r * 1.15f, violetCol, 0.65f * fout);
+            color();
+        });
+
+        psionicShieldOverload = new Effect(42f, 440f, e -> {
+            float fin = e.fin();
+            float fout = e.fout();
+            float rad = e.rotation > 8f ? e.rotation : 144f;
+            float rOuter = Mathf.lerp(14f, rad, Interp.pow3Out.apply(fin));
+            float rInner = Mathf.lerp(8f, rad * 0.76f, Interp.pow2Out.apply(fin));
+            Color violetCol = Color.valueOf("c88eff");
+            Color cyanCol = psionicBlue;
+
+            Draw.z(Layer.effect + 1.3f);
+            Draw.blend(Blending.additive);
+
+            // Central overload flash
+            e.scaled(14f, s -> {
+                color(Color.white, violetCol, s.fin());
+                alpha(0.85f * s.fout());
+                Fill.poly(e.x, e.y, 6, 14f + 26f * s.fin(), 0f);
+            });
+
+            // Heavy outer hexagonal backlash wave
+            color(violetCol, Color.valueOf("6d3fd4"), fin * 0.75f);
+            alpha(0.72f * Mathf.pow(fout, 1.25f));
+            stroke(Mathf.lerp(7.5f, 1.4f, fin));
+            Lines.poly(e.x, e.y, 6, rOuter, 0f);
+
+            // White-cyan leading shock ring
+            color(Color.white, cyanCol, fin * 0.7f);
+            alpha(0.92f * Mathf.pow(fout, 1.6f));
+            stroke(Mathf.lerp(3.8f, 0.9f, fin));
+            circle(e.x, e.y, rOuter * 0.96f);
+
+            // Secondary harmonic echo hex
+            color(cyanCol, violetCol, fin);
+            alpha(0.55f * Mathf.pow(fout, 1.4f));
+            stroke(Mathf.lerp(3.2f, 0.7f, fin));
+            Lines.poly(e.x, e.y, 6, rInner, 30f + fin * 24f);
+
+            // Shattered shield crystal fragments radiating outward
+            color(Color.white, violetCol, fin * 0.85f);
+            alpha(0.85f * fout);
+            randLenVectors(e.id, 18, rad * 0.18f + rad * 0.80f * Interp.pow2Out.apply(fin), (x, y) -> {
+                float ang = Mathf.angle(x, y);
+                Fill.poly(e.x + x, e.y + y, 4, 1.2f + 2.8f * fout, ang);
+            });
+
+            Draw.blend();
+            Drawf.light(e.x, e.y, rOuter * 1.25f, violetCol, 0.90f * fout);
             color();
         });
     }

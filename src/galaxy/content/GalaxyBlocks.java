@@ -1649,8 +1649,20 @@ public class GalaxyBlocks{
                 GalaxyItems.psionicModule, 44,
                 GalaxyItems.compositeFabric, 55
             ));
-            health = 4000;
+            health = 5400;
             size = 3;
+            shieldRadius = 64f;
+            shieldHealth = 2400f;
+            shieldRegen = 2f;
+            brokenCooldown = 600f;
+            chargeThreshold = 900f;
+            waveRadius = 120f;
+            waveDamage = 180f;
+            waveDissonanceTicks = 300f;
+            overloadWaveRadius = 144f;
+            overloadBaseDamage = 220f;
+            overloadChargeDamage = 240f;
+            overloadDissonanceTicks = 420f;
         }};
 
         // ============================================================
@@ -1756,6 +1768,7 @@ public class GalaxyBlocks{
             ));
             health = 450;
             size = 2;
+            boostRange = 128f;
         }};
 
         // ============================================================

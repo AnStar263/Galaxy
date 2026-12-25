@@ -158,10 +158,10 @@ public final class GalaxyContentMeta{
         put("block.galaxy-psionic-extractor", V2_1_17_DEC24);
         put("block.galaxy-psionic-pool", V2_1_17);
         put("block.galaxy-psionic-reactor", V2_1_17);
-        put("block.galaxy-psionic-shield-wall", V2_1_17);
+        put("block.galaxy-psionic-shield-wall", V2_1_17_DEC25);
         put("block.galaxy-psionic-stone", V2_1_16);
         put("block.galaxy-psionic-wall", V2_1_16);
-        put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC24);
+        put("block.galaxy-psionic-wall-upgrader", V2_1_17_DEC25);
         put("block.galaxy-regolith-smelter", V2_1_17_DEC24);
         put("block.galaxy-harmonic", V2_1_17_DEC25);
         put("block.galaxy-resonance-breaker", V2_1_17_DEC25);

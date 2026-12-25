@@ -55,8 +55,7 @@ public class GalaxyBullets{
 
     // Wall bullets
     public static BulletType
-        counterMissile,
-        psionicShield;
+        counterMissile;
 
     // Unit / Mech bullets
     public static BulletType
@@ -859,10 +858,6 @@ public class GalaxyBullets{
             customTrailEffect = GalaxyFx.hexTrailIce;
             shootEffect = GalaxyFx.iceCircleShoot;
             hitEffect = GalaxyFx.squareScatter(55f, GalaxyFx.iceBlue, GalaxyFx.iceWhite);
-        }};
-
-        psionicShield = new PsionicShieldBulletType(){{
-            hitEffect = GalaxyFx.psionicAbsorb;
         }};
 
         // ============================================================
