@@ -28,7 +28,7 @@ public class GalaxyMod extends Mod{
     private static final String MAP_PREVIEW_REV = "2.1.17-moon5";
 
     public GalaxyMod(){
-        Log.info("Loaded GalaxyMod V2.1.17 for Mindustry v160.8.");
+        Log.info("Loaded GalaxyMod V2.2.0 for Mindustry v160.0+.");
     }
 
     @Override

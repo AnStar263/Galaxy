@@ -15,13 +15,13 @@ import mindustry.world.meta.*;
 public final class GalaxyContentMeta{
     public static final Stat lastUpdatedStat = new Stat("galaxy-last-updated", StatCat.general);
 
-    public static final String DEFAULT_LAST_UPDATED = "2026-12-21 (V2.1.17)";
+    public static final String DEFAULT_LAST_UPDATED = "2026-12-27 (V2.2.0)";
 
-    private static final String V2_1_17_DEC25 = "2026-12-25 (V2.1.17)";
-    private static final String V2_1_17_DEC24 = "2026-12-24 (V2.1.17)";
-    private static final String V2_1_17_DEC23 = "2026-12-23 (V2.1.17)";
-    private static final String V2_1_17_TODAY = "2026-12-22 (V2.1.17)";
-    private static final String V2_1_17 = "2026-12-21 (V2.1.17)";
+    private static final String V2_1_17_DEC25 = "2026-12-25 (V2.2.0)";
+    private static final String V2_1_17_DEC24 = "2026-12-24 (V2.2.0)";
+    private static final String V2_1_17_DEC23 = "2026-12-23 (V2.2.0)";
+    private static final String V2_1_17_TODAY = "2026-12-22 (V2.2.0)";
+    private static final String V2_1_17 = "2026-12-21 (V2.2.0)";
     private static final String V2_1_16 = "2026-12-21 (V2.1.16)";
     private static final String V2_1_15 = "2026-12-19 (V2.1.15)";
     private static final String V2_1_14 = "2026-12-17 (V2.1.14)";

@@ -22,7 +22,7 @@ import java.util.regex.*;
  * <p>Provides:
  * <ul>
  *   <li>One-time automatic backup on first client launch after the Serpulo-overhaul version
- *       (V2.1.17+) when existing Serpulo progress is detected.</li>
+ *       (V2.2.0+) when existing Serpulo progress is detected.</li>
  *   <li>Reusable manual backup, listing, and one-click restore APIs used by the "Galaxy Mod"
  *       settings panel (available to all players, independent of developer mode).</li>
  * </ul>
@@ -43,7 +43,7 @@ public final class SerpuloMigrationBackup{
     public static final String PREFIX_BEFORE_RESTORE = "before_restore";
 
     private static final String BACKUP_ROOT_NAME = "galaxy_backups";
-    private static final String MOD_VERSION = "V2.1.17";
+    private static final String MOD_VERSION = "V2.2.0";
     private static final int MAX_NOTE_LENGTH = 40;
     private static final Pattern TIMESTAMP_PATTERN = Pattern.compile("(\\d{8}_\\d{6})(?:_(\\d+))?$");
 
