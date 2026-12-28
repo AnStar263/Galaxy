@@ -28,7 +28,7 @@ import java.util.zip.*;
  *       skips automatic Galaxy ore injection on them (while keeping auto-injection on procedural numbered
  *       sectors and hidden community sectors).</li>
  *   <li>For hand-edited presets registered in {@link #OVERRIDDEN_PRESET_REVS} (currently
- *       {@code groundZero} and {@code frozenForest}), performs a one-time-per-revision non-destructive
+ *       {@code groundZero}, {@code frozenForest}, and {@code crateredBattleground}), performs a one-time-per-revision non-destructive
  *       hot-refresh on existing sector saves: syncs floors, overlays (replacing old random Galaxy ores
  *       with hand-painted veins), and static non-building walls/props from the updated {@code .msav}
  *       while strictly preserving all player/enemy buildings, cores, items, and capture progress.</li>
@@ -38,7 +38,7 @@ import java.util.zip.*;
  * </ul>
  */
 public final class SerpuloPresetSync{
-    private static final String PLANET_RES_SYNC_KEY = "galaxy-serpulo-main-res-sync-20261227-1";
+    private static final String PLANET_RES_SYNC_KEY = "galaxy-serpulo-main-res-sync-20261228-1";
 
     private static final ObjectSet<SectorPreset> SERPULO_MAIN_PRESETS = new ObjectSet<>();
     private static final ObjectMap<SectorPreset, String> OVERRIDDEN_PRESET_REVS = new ObjectMap<>();
@@ -93,6 +93,9 @@ public final class SerpuloPresetSync{
         }
         if(SectorPresets.frozenForest != null){
             OVERRIDDEN_PRESET_REVS.put(SectorPresets.frozenForest, "20261228-1");
+        }
+        if(SectorPresets.crateredBattleground != null){
+            OVERRIDDEN_PRESET_REVS.put(SectorPresets.crateredBattleground, "20261228-1");
         }
     }
 
