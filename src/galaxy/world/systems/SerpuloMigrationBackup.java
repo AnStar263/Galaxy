@@ -5,10 +5,12 @@ import arc.files.*;
 import arc.scene.ui.*;
 import arc.struct.*;
 import arc.util.*;
+import galaxy.*;
 import galaxy.content.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.EventType.*;
+import mindustry.mod.*;
 import mindustry.type.*;
 import mindustry.ui.dialogs.*;
 
@@ -21,8 +23,8 @@ import java.util.regex.*;
  *
  * <p>Provides:
  * <ul>
- *   <li>One-time automatic backup on first client launch after the Serpulo-overhaul version
- *       (V2.2.0+) when existing Serpulo progress is detected.</li>
+ *   <li>One-time automatic backup and campaign notice popup on first client launch or upgrade
+ *       from an earlier version (tracked via {@link #NOTICE_REV_KEY} and {@link #MIGRATION_FLAG}).</li>
  *   <li>Reusable manual backup, listing, and one-click restore APIs used by the "Galaxy Mod"
  *       settings panel (available to all players, independent of developer mode).</li>
  * </ul>
@@ -34,6 +36,8 @@ import java.util.regex.*;
  */
 public final class SerpuloMigrationBackup{
     public static final String MIGRATION_FLAG = "galaxy-serpulo-overhaul-backup-done";
+    public static final String NOTICE_REV_KEY = "galaxy-campaign-notice-rev";
+    public static final String NOTICE_REV = "2.2.1";
     public static final String SETTINGS_MAX_BACKUPS_KEY = "galaxy-backup-max-count";
     public static final int DEFAULT_MAX_BACKUPS = 10;
     public static final int[] MAX_BACKUP_OPTIONS = {5, 10, 20, 0};
@@ -57,19 +61,19 @@ public final class SerpuloMigrationBackup{
         hooked = true;
 
         Events.on(ClientLoadEvent.class, e -> {
-            if(Core.settings == null || Core.settings.getBool(MIGRATION_FLAG, false)){
-                return;
-            }
-            if(!hasExistingSerpuloProgress()){
-                // Brand-new profile with zero Serpulo progress: mark done silently without empty backups.
-                Core.settings.put(MIGRATION_FLAG, true);
-                Core.settings.forceSave();
+            if(Core.settings == null) return;
+            boolean backupDone = Core.settings.getBool(MIGRATION_FLAG, false);
+            boolean noticeShown = NOTICE_REV.equals(Core.settings.getString(NOTICE_REV_KEY, ""));
+            if(backupDone && noticeShown){
                 return;
             }
 
-            BackupResult result = createBackup(PREFIX_PRE_OVERHAUL);
-            // Mark flag after running so even a read-only disk never traps the player in a popup loop.
+            BackupResult result = hasAnyCurrentBackupableFiles()
+                ? createBackup(PREFIX_PRE_OVERHAUL)
+                : null;
+            // Mark flags after running so even a read-only disk never traps the player in a popup loop.
             Core.settings.put(MIGRATION_FLAG, true);
+            Core.settings.put(NOTICE_REV_KEY, NOTICE_REV);
             Core.settings.forceSave();
 
             Time.runTask(30f, () -> showNoticeDialog(result));
@@ -180,7 +184,7 @@ public final class SerpuloMigrationBackup{
             StringBuilder info = new StringBuilder();
             info.append("Galaxy Mod backup\n");
             info.append("Type: ").append(safePrefix).append('\n');
-            info.append("Version: ").append(MOD_VERSION).append('\n');
+            info.append("Version: ").append(currentModVersion()).append('\n');
             info.append("Timestamp: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(new Date())).append('\n');
             if(!cleanNote.isEmpty()){
                 info.append("Note: ").append(cleanNote).append('\n');
@@ -420,12 +424,13 @@ public final class SerpuloMigrationBackup{
 
             // 4. Clear stale in-memory keys and reload restored settings so shutdown saves cannot
             // resurrect post-backup keys or overwrite restored settings.bin.
-            // Keep MIGRATION_FLAG true so restoring a pre-overhaul backup doesn't trigger a redundant popup loop.
+            // Keep MIGRATION_FLAG and NOTICE_REV_KEY set so restoring a pre-overhaul backup doesn't trigger a redundant popup loop.
             if(restoredSettings && Core.settings != null){
                 try{
                     Core.settings.clear();
                     Core.settings.load();
                     Core.settings.put(MIGRATION_FLAG, true);
+                    Core.settings.put(NOTICE_REV_KEY, NOTICE_REV);
                     Core.settings.forceSave();
                 }catch(Throwable t){
                     Log.err("GalaxyMod failed to reload Core.settings after restore", t);
@@ -454,38 +459,17 @@ public final class SerpuloMigrationBackup{
         return "galaxy.settings.backup.type.other";
     }
 
-    private static boolean hasExistingSerpuloProgress(){
-        if(Planets.serpulo != null && Planets.serpulo.sectors != null){
-            for(Sector sec : Planets.serpulo.sectors){
-                if(sec == null) continue;
-                if(sec.hasBase() || sec.isCaptured() || (sec.info != null && sec.info.wasCaptured)){
-                    return true;
+    private static String currentModVersion(){
+        try{
+            if(Vars.mods != null){
+                Mods.LoadedMod mod = Vars.mods.locateMod(GalaxyMod.MOD_NAME);
+                if(mod != null && mod.meta != null && mod.meta.version != null && !mod.meta.version.isEmpty()){
+                    return "V" + mod.meta.version;
                 }
             }
+        }catch(Throwable ignored){
         }
-        if(Vars.content != null){
-            for(SectorPreset preset : Vars.content.sectors()){
-                if(preset == null || preset.planet != Planets.serpulo || preset.sector == null) continue;
-                if(preset.sector.hasBase() || preset.sector.isCaptured()
-                    || (preset.sector.info != null && preset.sector.info.wasCaptured)){
-                    return true;
-                }
-            }
-        }
-        Fi savesDir = getSavesDir();
-        if(savesDir != null && savesDir.exists()){
-            Fi[] files = savesDir.list();
-            if(files != null){
-                for(Fi f : files){
-                    if(f == null || f.isDirectory()) continue;
-                    String name = f.name().toLowerCase(Locale.ROOT);
-                    if(name.startsWith("sector-serpulo-") && name.contains(".msav")){
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
+        return MOD_VERSION;
     }
 
     private static boolean hasAnyCurrentBackupableFiles(){
@@ -690,7 +674,9 @@ public final class SerpuloMigrationBackup{
         dialog.cont.add(notice).width(Math.min(Core.graphics.getWidth() * 0.82f, 560f)).left().row();
 
         String backupText;
-        if(res.success && res.backupDir != null){
+        if(res == null){
+            backupText = Core.bundle.get("galaxy.migration.backup-none");
+        }else if(res.success && res.backupDir != null){
             backupText = Core.bundle.format(
                 "galaxy.migration.backup-ok",
                 res.fileCount,
@@ -708,7 +694,7 @@ public final class SerpuloMigrationBackup{
         backupLabel.setWrap(true);
         dialog.cont.add(backupLabel).width(Math.min(Core.graphics.getWidth() * 0.82f, 560f)).padTop(8f).left().row();
 
-        if(!Vars.mobile && res.success && res.backupDir != null){
+        if(!Vars.mobile && res != null && res.success && res.backupDir != null){
             dialog.buttons.button(Core.bundle.get("galaxy.migration.open-folder"), () -> {
                 try{
                     Core.app.openFolder(res.backupDir.file().getAbsolutePath());

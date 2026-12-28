@@ -11,12 +11,15 @@ import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.ctype.*;
+import mindustry.game.*;
 import mindustry.game.EventType.*;
+import mindustry.gen.*;
 import mindustry.io.*;
 import mindustry.maps.filters.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
+import mindustry.world.blocks.storage.*;
 
 import java.io.*;
 import java.util.zip.*;
@@ -30,8 +33,9 @@ import java.util.zip.*;
  *   <li>For hand-edited presets registered in {@link #OVERRIDDEN_PRESET_REVS} (currently
  *       {@code groundZero}, {@code frozenForest}, and {@code crateredBattleground}), performs a one-time-per-revision non-destructive
  *       hot-refresh on existing sector saves: syncs floors, overlays (replacing old random Galaxy ores
- *       with hand-painted veins), and static non-building walls/props from the updated {@code .msav}
- *       while strictly preserving all player/enemy buildings, cores, items, and capture progress.</li>
+ *       with hand-painted veins), static non-building walls/props, and hand-placed {@link Team#derelict}
+ *       ruin buildings on unoccupied tiles from the updated {@code .msav} while strictly preserving all
+ *       player/enemy buildings, cores, items, and capture progress.</li>
  *   <li>For all other Serpulo main campaign presets not yet hand-edited, clears previously
  *       auto-injected Galaxy ore overlays ({@code ore-iron}, {@code ore-tin}, {@code ore-aluminum})
  *       once on existing saves and updates planet-map {@code sector.info.resources}.</li>
@@ -95,7 +99,7 @@ public final class SerpuloPresetSync{
             OVERRIDDEN_PRESET_REVS.put(SectorPresets.frozenForest, "20261228-1");
         }
         if(SectorPresets.crateredBattleground != null){
-            OVERRIDDEN_PRESET_REVS.put(SectorPresets.crateredBattleground, "20261228-1");
+            OVERRIDDEN_PRESET_REVS.put(SectorPresets.crateredBattleground, "20261228-2");
         }
     }
 
@@ -270,7 +274,7 @@ public final class SerpuloPresetSync{
                     // Never call super.setBlock as that mutates the live world
                     this.block = type;
                     this.build = type != null && type.hasBuilding()
-                        ? type.newBuilding().init(this, this.team(), false, 0)
+                        ? type.newBuilding().init(this, Team.derelict, false, 0)
                         : null;
                     PresetTerrainSnapshot snap = holder[0];
                     if(snap != null && x >= 0 && y >= 0 && x < snap.width && y < snap.height){
@@ -324,6 +328,25 @@ public final class SerpuloPresetSync{
                         snap.overlays[idx] = Vars.content.block(overlayID);
                     }
                     return tile;
+                }
+
+                @Override
+                public void onReadBuilding(){
+                    PresetTerrainSnapshot snap = holder[0];
+                    if(snap == null || tile.build == null || tile.block() == null) return;
+                    if(tile.build.team == Team.derelict
+                        && tile.block().hasBuilding()
+                        && !(tile.block() instanceof CoreBlock)
+                        && !tile.block().privileged){
+                        Object cfg = null;
+                        try{
+                            cfg = tile.build.config();
+                        }catch(Throwable ignored){
+                        }
+                        snap.derelictBuildings.add(new DerelictBuildingSpec(
+                            tile.x, tile.y, tile.block(), tile.build.rotation, tile.build.health, cfg
+                        ));
+                    }
                 }
             };
 
@@ -448,7 +471,52 @@ public final class SerpuloPresetSync{
         if(spawnsTrimmed && Vars.spawner != null){
             Vars.spawner.reset();
         }
+        if(!snap.derelictBuildings.isEmpty()){
+            Seq<DerelictBuildingSpec> placedSpecs = new Seq<>();
+            Seq<Building> placedBuilds = new Seq<>();
+            for(DerelictBuildingSpec spec : snap.derelictBuildings){
+                if(spec.block == null || !spec.block.hasBuilding()) continue;
+                Tile center = tiles.get(spec.x, spec.y);
+                if(center == null) continue;
+                if(!isFootprintFreeForDerelict(tiles, spec.x, spec.y, spec.block)) continue;
+
+                center.setBlock(spec.block, Team.derelict, spec.rotation);
+                if(center.build != null){
+                    if(spec.health > 0f && spec.health < center.build.maxHealth()){
+                        center.build.health = Math.min(center.build.maxHealth(), spec.health);
+                    }
+                    placedSpecs.add(spec);
+                    placedBuilds.add(center.build);
+                    changed = true;
+                }
+            }
+            for(int i = 0; i < placedBuilds.size; i++){
+                Building b = placedBuilds.get(i);
+                DerelictBuildingSpec spec = placedSpecs.get(i);
+                if(spec.config != null){
+                    try{
+                        b.configureAny(spec.config);
+                    }catch(Throwable ignored){
+                    }
+                }
+                b.updateProximity();
+            }
+        }
         return changed;
+    }
+
+    private static boolean isFootprintFreeForDerelict(Tiles tiles, int cx, int cy, Block block){
+        int size = Math.max(1, block.size);
+        int offset = -(size - 1) / 2;
+        for(int dx = 0; dx < size; dx++){
+            for(int dy = 0; dy < size; dy++){
+                Tile ft = tiles.get(cx + dx + offset, cy + dy + offset);
+                if(ft == null || ft.build != null || ft.synthetic() || ft.block() != Blocks.air){
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean clearGalaxyOres(Tiles tiles){
@@ -531,6 +599,7 @@ public final class SerpuloPresetSync{
         final Block[] floors;
         final Block[] overlays;
         final Block[] staticWalls;
+        final Seq<DerelictBuildingSpec> derelictBuildings = new Seq<>();
         int enemySpawnLimit = -1;
 
         PresetTerrainSnapshot(int width, int height){
@@ -540,6 +609,24 @@ public final class SerpuloPresetSync{
             this.floors = new Block[len];
             this.overlays = new Block[len];
             this.staticWalls = new Block[len];
+        }
+    }
+
+    private static final class DerelictBuildingSpec{
+        final int x;
+        final int y;
+        final Block block;
+        final int rotation;
+        final float health;
+        final @Nullable Object config;
+
+        DerelictBuildingSpec(int x, int y, Block block, int rotation, float health, @Nullable Object config){
+            this.x = x;
+            this.y = y;
+            this.block = block;
+            this.rotation = rotation;
+            this.health = health;
+            this.config = config;
         }
     }
 }
