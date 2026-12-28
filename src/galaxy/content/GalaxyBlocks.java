@@ -456,8 +456,9 @@ public class GalaxyBlocks{
         // ============================================================
         handGenerator = new HandGenerator("hand-generator"){{
             requirements(Category.power, with(
-                Items.copper, 36,
-                Items.lead, 54
+                Items.copper, 30,
+                GalaxyItems.iron, 20,
+                Items.lead, 40
             ));
             health = 150;
             size = 2;
