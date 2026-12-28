@@ -13,6 +13,7 @@ import mindustry.content.*;
 import mindustry.ctype.*;
 import mindustry.game.EventType.*;
 import mindustry.io.*;
+import mindustry.maps.filters.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
@@ -91,7 +92,7 @@ public final class SerpuloPresetSync{
             OVERRIDDEN_PRESET_REVS.put(SectorPresets.groundZero, "20261227-1");
         }
         if(SectorPresets.frozenForest != null){
-            OVERRIDDEN_PRESET_REVS.put(SectorPresets.frozenForest, "20261227-1");
+            OVERRIDDEN_PRESET_REVS.put(SectorPresets.frozenForest, "20261228-1");
         }
     }
 
@@ -191,7 +192,7 @@ public final class SerpuloPresetSync{
 
             boolean changed = applyTerrainNonDestructive(Vars.world.tiles, snap);
             resyncSectorGalaxyResources(sec, Vars.world.tiles);
-            if(changed && afterWorldLoad){
+            if(changed){
                 refreshVisualCaches();
             }
             if(Core.settings != null){
@@ -252,7 +253,9 @@ public final class SerpuloPresetSync{
                 return null;
             }
 
-            ver.readRegion("meta", stream, counter, ver::readStringMap);
+            final StringMap[] metaHolder = new StringMap[1];
+            ver.readRegion("meta", stream, counter, in -> metaHolder[0] = ver.readStringMap(in));
+            int enemySpawnLimit = parseEnemySpawnLimit(metaHolder[0]);
             if(ver.version >= 12) ver.skipChunk(stream);
             ver.readRegion("content", stream, counter, SerpuloPresetSync::readContentHeaderQuiet);
             if(ver.version == 11) ver.skipChunk(stream);
@@ -324,6 +327,9 @@ public final class SerpuloPresetSync{
             SaveReadState readState = new SaveReadState(ctx);
             readState.preview = true;
             ver.readRegion("sync_map", stream, counter, in -> ver.readMap(in, readState));
+            if(holder[0] != null){
+                holder[0].enemySpawnLimit = enemySpawnLimit;
+            }
             return holder[0];
         }catch(Throwable t){
             Log.err("SerpuloPresetSync failed to read preset terrain from " + file.name(), t);
@@ -332,6 +338,26 @@ public final class SerpuloPresetSync{
             if(Vars.world != null) Vars.world.setGenerating(prevGenerating);
             if(Vars.content != null) Vars.content.setTemporaryMapper(null);
         }
+    }
+
+    private static int parseEnemySpawnLimit(@Nullable StringMap tags){
+        if(tags == null || Vars.maps == null) return -1;
+        String genfilters = tags.get("genfilters", "");
+        if(genfilters == null || genfilters.isEmpty()) return -1;
+        int limit = -1;
+        try{
+            Seq<GenerateFilter> filters = Vars.maps.readFilters(genfilters);
+            if(filters != null){
+                for(GenerateFilter filter : filters){
+                    if(filter instanceof EnemySpawnFilter esf && esf.amount > 0){
+                        limit = limit < 0 ? esf.amount : Math.min(limit, esf.amount);
+                    }
+                }
+            }
+        }catch(Throwable t){
+            Log.err("SerpuloPresetSync failed to parse genfilters", t);
+        }
+        return limit;
     }
 
     private static void readContentHeaderQuiet(DataInput stream) throws IOException{
@@ -360,6 +386,7 @@ public final class SerpuloPresetSync{
         int w = tiles.width;
         int h = tiles.height;
         boolean changed = false;
+        boolean spawnsTrimmed = false;
         boolean prevGen = Vars.world != null && Vars.world.isGenerating();
         if(Vars.world != null) Vars.world.setGenerating(true);
         try{
@@ -378,7 +405,7 @@ public final class SerpuloPresetSync{
                     }
 
                     Block targetOverlay = snap.overlays[idx];
-                    if(targetOverlay != null && t.overlay() != targetOverlay){
+                    if(targetOverlay != null && targetOverlay != Blocks.spawn && t.overlay() != Blocks.spawn && t.overlay() != targetOverlay){
                         t.setOverlay(targetOverlay);
                         changed = true;
                     }
@@ -395,8 +422,28 @@ public final class SerpuloPresetSync{
                     }
                 }
             }
+
+            if(snap.enemySpawnLimit > 0){
+                Seq<Tile> spawnTiles = new Seq<>();
+                for(Tile t : tiles){
+                    if(t.overlay() == Blocks.spawn){
+                        spawnTiles.add(t);
+                    }
+                }
+                if(spawnTiles.size > snap.enemySpawnLimit){
+                    spawnTiles.shuffle();
+                    for(int i = snap.enemySpawnLimit; i < spawnTiles.size; i++){
+                        spawnTiles.get(i).setOverlay(Blocks.air);
+                    }
+                    spawnsTrimmed = true;
+                    changed = true;
+                }
+            }
         }finally{
             if(Vars.world != null) Vars.world.setGenerating(prevGen);
+        }
+        if(spawnsTrimmed && Vars.spawner != null){
+            Vars.spawner.reset();
         }
         return changed;
     }
@@ -481,6 +528,7 @@ public final class SerpuloPresetSync{
         final Block[] floors;
         final Block[] overlays;
         final Block[] staticWalls;
+        int enemySpawnLimit = -1;
 
         PresetTerrainSnapshot(int width, int height){
             this.width = width;
