@@ -819,11 +819,15 @@ public final class GalaxyDevTools{
             count++;
         }
 
+        SpacecraftFleetSystem.clearPlanetVisitAndLanding(moon);
         if(moon.name.equals(SpacecraftFleetSystem.getPlayerLocationPlanetName())){
             SpacecraftFleetSystem.setPlayerPlanet(Planets.serpulo);
         }
         if(Core.settings != null){
             Core.settings.forceSave();
+        }
+        if(!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null){
+            Vars.ui.hudfrag.blockfrag.rebuild();
         }
         return count;
     }

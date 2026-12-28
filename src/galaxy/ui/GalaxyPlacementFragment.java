@@ -24,6 +24,7 @@ import mindustry.ai.*;
 import mindustry.ai.types.*;
 import mindustry.content.*;
 import mindustry.core.*;
+import mindustry.ctype.*;
 import mindustry.entities.*;
 import mindustry.entities.units.*;
 import mindustry.game.EventType.*;
@@ -220,15 +221,23 @@ public class GalaxyPlacementFragment extends PlacementFragment{
 
         // Pass 2: fallback for blocks not attached to any TechTree (skipping universal sandbox blocks with empty shownPlanets)
         for(Block b : content.blocks()){
-            // Keep all rocket/spacecraft blocks indexed on Moon so Taiyin filter displays the full rocket roster
-            if(isRocketBlock(b) && GalaxyPlanets.moon != null && isPlayablePlanet(GalaxyPlanets.moon)){
-                planetBlockMap.get(GalaxyPlanets.moon, ObjectSet::new).add(b);
-            }
             if(techTreeAssignedBlocks.contains(b)) continue;
             if(b.shownPlanets.isEmpty()) continue;
-            for(Planet p : b.shownPlanets){
-                if(!isPlayablePlanet(p)) continue;
-                planetBlockMap.get(p, ObjectSet::new).add(b);
+
+            boolean addedFromTabs = false;
+            if(b.databaseTabs != null && !b.databaseTabs.isEmpty()){
+                for(UnlockableContent tab : b.databaseTabs){
+                    if(tab instanceof Planet p && isPlayablePlanet(p)){
+                        planetBlockMap.get(p, ObjectSet::new).add(b);
+                        addedFromTabs = true;
+                    }
+                }
+            }
+            if(!addedFromTabs){
+                for(Planet p : b.shownPlanets){
+                    if(!isPlayablePlanet(p)) continue;
+                    planetBlockMap.get(p, ObjectSet::new).add(b);
+                }
             }
         }
     }
@@ -257,9 +266,11 @@ public class GalaxyPlacementFragment extends PlacementFragment{
     private void refreshActivePlanets(){
         ensurePlanetBlockIndex();
         activePlanets.clear();
+        boolean campaign = state != null && state.isCampaign();
 
         for(Planet p : content.planets()){
             if(!isPlayablePlanet(p)) continue;
+            if(campaign && !SpacecraftFleetSystem.hasVisitedPlanet(p)) continue;
             ObjectSet<Block> set = planetBlockMap.get(p);
             if(set == null || set.isEmpty()) continue;
 

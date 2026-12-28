@@ -1,12 +1,21 @@
 package galaxy.spacecraft.model;
 
+import arc.math.*;
+import arc.math.geom.*;
 import arc.struct.*;
 import arc.util.serialization.*;
+import galaxy.spacecraft.blocks.*;
+import mindustry.*;
+import mindustry.world.*;
 
 /**
  * Complete physical & structural snapshot of an assembled DIY spacecraft scanned from a dockyard.
  */
 public class SpacecraftBlueprint{
+    public static final int CURRENT_VERSION = 2;
+
+    public int blueprintVersion = CURRENT_VERSION;
+    public transient boolean migratedLegacyThrusters = false;
     public int originX, originY, width, height;
     public int commandTier = 0, maxSpan = 0, navRange = 0;
     public int commandDx = 0, commandDy = 0;
@@ -45,6 +54,7 @@ public class SpacecraftBlueprint{
 
     public SpacecraftBlueprint copy(){
         SpacecraftBlueprint c = new SpacecraftBlueprint();
+        c.blueprintVersion = blueprintVersion;
         c.originX = originX;
         c.originY = originY;
         c.width = width;
@@ -85,6 +95,7 @@ public class SpacecraftBlueprint{
     public void writeJson(Json json, String fieldName){
         if(fieldName != null) json.writeObjectStart(fieldName);
         else json.writeObjectStart();
+        json.writeValue("bv", blueprintVersion);
         json.writeValue("w", width);
         json.writeValue("h", height);
         json.writeValue("ct", commandTier);
@@ -119,6 +130,7 @@ public class SpacecraftBlueprint{
     public static SpacecraftBlueprint readJson(JsonValue val){
         SpacecraftBlueprint bp = new SpacecraftBlueprint();
         if(val == null) return bp;
+        bp.blueprintVersion = val.getInt("bv", 1);
         bp.width = val.getInt("w", 1);
         bp.height = val.getInt("h", 1);
         bp.commandTier = val.getInt("ct", 1);
@@ -148,6 +160,104 @@ public class SpacecraftBlueprint{
                 bp.tiles.add(SpacecraftTileData.readJson(c));
             }
         }
+        if(bp.blueprintVersion < CURRENT_VERSION){
+            migrateLegacyThrusterRotations(bp);
+            bp.blueprintVersion = CURRENT_VERSION;
+        }
         return bp;
+    }
+
+    private static boolean isLegacyThrusterTile(SpacecraftTileData td, Block blk){
+        if(blk instanceof SpacecraftThrusterBlock) return true;
+        if(td == null || td.blockName == null) return false;
+        return td.blockName.equals("galaxy-spacecraft-chem-thruster")
+            || td.blockName.equals("galaxy-spacecraft-psionic-thruster")
+            || td.blockName.equals("spacecraft-chem-thruster")
+            || td.blockName.equals("spacecraft-psionic-thruster");
+    }
+
+    /**
+     * Migrates pre-V2.2.0 blueprints where thrusters had {@code rotate = false} (saved as r=0 meaning -Y downward)
+     * to the 4-way rotation convention (r=3 for -Y downward), while preserving intentional V2.2.0 +X horizontal designs.
+     */
+    private static boolean migrateLegacyThrusterRotations(SpacecraftBlueprint bp){
+        if(bp == null || bp.tiles.isEmpty()) return false;
+
+        IntSet occupied = new IntSet();
+        IntSet nonThrusterOccupied = new IntSet();
+        Seq<SpacecraftTileData> thrusters = new Seq<>();
+
+        for(SpacecraftTileData td : bp.tiles){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            boolean isThr = isLegacyThrusterTile(td, blk);
+            int size = blk != null ? blk.size : (isThr ? 2 : 1);
+            int off = blk != null ? blk.sizeOffset : 0;
+            int x0 = td.dx + off;
+            int y0 = td.dy + off;
+            for(int tx = x0; tx < x0 + size; tx++){
+                for(int ty = y0; ty < y0 + size; ty++){
+                    int packed = Point2.pack(tx, ty);
+                    occupied.add(packed);
+                    if(!isThr){
+                        nonThrusterOccupied.add(packed);
+                    }
+                }
+            }
+            if(isThr){
+                thrusters.add(td);
+            }
+        }
+
+        if(thrusters.isEmpty()) return false;
+        for(SpacecraftTileData td : thrusters){
+            if(Mathf.mod(td.rotation, 4) != 0) return false;
+        }
+
+        boolean allDownClear = true;
+        boolean anyRightBlocked = false;
+        boolean anyHasBlockAbove = false;
+        boolean anyHasNonThrusterLeft = false;
+
+        for(SpacecraftTileData td : thrusters){
+            Block blk = Vars.content != null ? Vars.content.block(td.blockName) : null;
+            int size = blk != null ? blk.size : 2;
+            int off = blk != null ? blk.sizeOffset : 0;
+            int clearance = (blk instanceof SpacecraftThrusterBlock tb && tb.nozzleClearance > 0)
+                ? tb.nozzleClearance : 3;
+            int x0 = td.dx + off;
+            int x1 = x0 + size - 1;
+            int y0 = td.dy + off;
+            int y1 = y0 + size - 1;
+
+            for(int x = x0; x <= x1; x++){
+                for(int step = 1; step <= clearance; step++){
+                    if(occupied.contains(Point2.pack(x, y0 - step))){
+                        allDownClear = false;
+                    }
+                }
+                if(occupied.contains(Point2.pack(x, y1 + 1))){
+                    anyHasBlockAbove = true;
+                }
+            }
+            for(int y = y0; y <= y1; y++){
+                for(int step = 1; step <= clearance; step++){
+                    if(occupied.contains(Point2.pack(x1 + step, y))){
+                        anyRightBlocked = true;
+                    }
+                }
+                if(nonThrusterOccupied.contains(Point2.pack(x0 - 1, y))){
+                    anyHasNonThrusterLeft = true;
+                }
+            }
+        }
+
+        if(allDownClear && (anyRightBlocked || anyHasBlockAbove || !anyHasNonThrusterLeft)){
+            for(SpacecraftTileData td : thrusters){
+                td.rotation = 3;
+            }
+            bp.migratedLegacyThrusters = true;
+            return true;
+        }
+        return false;
     }
 }

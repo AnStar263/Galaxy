@@ -25,7 +25,7 @@ import mindustry.mod.*;
 
 public class GalaxyMod extends Mod{
     public static final String MOD_NAME = "galaxy";
-    private static final String MAP_PREVIEW_REV = "2.1.17-moon5";
+    private static final String MAP_PREVIEW_REV = "2.2.1-serpulo1";
 
     public GalaxyMod(){
         Log.info("Loaded GalaxyMod V2.2.0 for Mindustry v160.0+.");
@@ -83,6 +83,9 @@ public class GalaxyMod extends Mod{
             && GalaxyUnits.heavySteelMech != null && !GalaxyUnits.heavySteelMech.unlocked()){
             GalaxyUnits.heavySteelMech.quietUnlock();
         }
+
+        // Sync hand-edited Serpulo main campaign presets & clear auto-generated Galaxy ores on unedited main presets
+        SerpuloPresetSync.install();
 
         // Integrate Iron (Copper-tier), Tin (Titanium-tier), and Aluminum (Thorium-tier) ores into Serpulo
         SerpuloOreIntegration.install();

@@ -12,7 +12,9 @@ import galaxy.world.systems.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.ctype.*;
+import mindustry.game.*;
 import mindustry.game.EventType.*;
+import mindustry.game.MapObjectives.*;
 import mindustry.maps.generators.*;
 import mindustry.maps.planet.*;
 import mindustry.type.*;
@@ -56,11 +58,14 @@ public final class SerpuloOreIntegration{
             Planets.serpulo.generator = wrapped;
         }
 
-        // 2. Wrap all built-in Serpulo SectorPreset FileMapGenerators so fresh campaign launches
-        //    generate companion veins BEFORE World.setSectorRules scans sector.info.resources
+        // 2. Wrap non-main Serpulo SectorPreset FileMapGenerators (e.g. hidden community sectors)
+        //    so fresh campaign launches generate companion veins BEFORE World.setSectorRules scans
+        //    sector.info.resources. The 29 named Serpulo main campaign presets are hand-painted via
+        //    assets/maps/serpulo/*.msav and managed by SerpuloPresetSync.
         if(Vars.content != null){
             for(SectorPreset preset : Vars.content.sectors()){
                 if(preset == null || preset.planet != Planets.serpulo || preset.generator == null) continue;
+                if(SerpuloPresetSync.isSerpuloMainPreset(preset)) continue;
                 if(preset.generator instanceof SerpuloPresetOreWrapper) continue;
                 FileMapGenerator orig = preset.generator;
                 preset.generator = new SerpuloPresetOreWrapper(orig, preset);
@@ -97,10 +102,15 @@ public final class SerpuloOreIntegration{
             seed = Vars.state.map.name().hashCode() * 31L + 17L;
         }
 
-        boolean injected = injectCompanionOres(Vars.world.tiles, seed);
-        if(sec != null && sec.info != null){
-            refreshSectorResources(sec, Vars.world.tiles);
+        boolean isMainPreset = sec != null && SerpuloPresetSync.isSerpuloMainPreset(sec.preset);
+        boolean injected = false;
+        if(!isMainPreset){
+            injected = injectCompanionOres(Vars.world.tiles, seed);
+            if(sec != null && sec.info != null){
+                refreshSectorResources(sec, Vars.world.tiles);
+            }
         }
+        injectGroundZeroIronObjective(Vars.world.tiles);
         if(injected && afterWorldLoad){
             // If injection occurred after WorldLoadEvent (fallback path), refresh renderers too
             if(!Vars.headless && Vars.renderer != null){
@@ -422,6 +432,224 @@ public final class SerpuloOreIntegration{
                 Log.err("SerpuloOreIntegration failed to save updated sector info", t);
             }
         }
+    }
+
+    /**
+     * Inserts a Ground Zero tutorial step for Iron (25 Iron to Core) immediately after the
+     * vanilla Lead mining objective (@gz.lead), transferring the "mineOver" flag so the map
+     * area expands only after Iron is mined and rewiring downstream objectives to depend on Iron.
+     * Strictly idempotent and safe for both fresh launches and already-in-progress/completed saves.
+     */
+    private static void injectGroundZeroIronObjective(Tiles tiles){
+        if(tiles == null || GalaxyItems.iron == null || GalaxyBlocks.oreIron == null) return;
+        if(Vars.state == null || Vars.state.rules == null || Vars.state.rules.objectives == null) return;
+
+        Sector sec = Vars.state.rules.sector;
+        boolean isGz = (sec != null && sec.preset == SectorPresets.groundZero)
+            || (Vars.state.map != null && "Ground Zero".equals(Vars.state.map.name()));
+        if(!isGz) return;
+
+        MapObjectives objectives = Vars.state.rules.objectives;
+        CoreItemObjective leadObj = null;
+
+        for(MapObjective obj : objectives.all){
+            if(obj instanceof CoreItemObjective cio){
+                if(cio.item == GalaxyItems.iron){
+                    return; // Already injected
+                }
+                if(cio.item == Items.lead){
+                    boolean hasGzLeadMarker = false;
+                    if(cio.markers != null){
+                        for(ObjectiveMarker m : cio.markers){
+                            if(m instanceof TextMarker tm && "@gz.lead".equals(tm.text)){
+                                hasGzLeadMarker = true;
+                                break;
+                            }
+                        }
+                    }
+                    if(hasGzLeadMarker || hasFlag(cio.flagsAdded, "mineOver")){
+                        leadObj = cio;
+                    }
+                }
+            }
+        }
+
+        if(leadObj == null || leadObj.isCompleted()) return;
+        if(Vars.state.rules.objectiveFlags != null && Vars.state.rules.objectiveFlags.contains("mineOver")) return;
+
+        Vec2 markerPos = findIronMarkerPos(tiles, Vars.state.rules, leadObj);
+
+        CoreItemObjective ironObj = new CoreItemObjective(GalaxyItems.iron, 25);
+        transferFlag(leadObj, ironObj, "mineOver");
+        ironObj.markers = new ObjectiveMarker[]{
+            new TextMarker("@galaxy.gz.iron", markerPos.x, markerPos.y)
+        };
+        ironObj.parents.add(leadObj);
+        ironObj.editorX = leadObj.editorX;
+        ironObj.editorY = leadObj.editorY + 3;
+
+        for(MapObjective other : objectives.all){
+            if(other == leadObj || other == ironObj) continue;
+            for(int i = 0; i < other.parents.size; i++){
+                if(other.parents.get(i) == leadObj){
+                    other.parents.set(i, ironObj);
+                }
+            }
+        }
+
+        objectives.all.add(ironObj);
+        Log.info("SerpuloOreIntegration injected Ground Zero Iron tutorial objective at tile (@, @)",
+            Math.round(markerPos.x / Vars.tilesize), Math.round(markerPos.y / Vars.tilesize));
+    }
+
+    private static boolean hasFlag(String[] flags, String target){
+        if(flags == null || target == null) return false;
+        for(String f : flags){
+            if(target.equals(f)) return true;
+        }
+        return false;
+    }
+
+    private static void transferFlag(MapObjective from, MapObjective to, String flag){
+        if(from == null || to == null || flag == null) return;
+        if(hasFlag(from.flagsAdded, flag)){
+            Seq<String> kept = new Seq<>();
+            for(String f : from.flagsAdded){
+                if(!flag.equals(f)) kept.add(f);
+            }
+            from.flagsAdded = kept.toArray(String.class);
+        }
+        if(!hasFlag(to.flagsAdded, flag)){
+            Seq<String> next = new Seq<>();
+            if(to.flagsAdded != null) next.addAll(to.flagsAdded);
+            next.add(flag);
+            to.flagsAdded = next.toArray(String.class);
+        }
+    }
+
+    private static Vec2 findIronMarkerPos(Tiles tiles, Rules rules, CoreItemObjective leadObj){
+        int w = tiles.width;
+        int h = tiles.height;
+
+        int minX = 0, minY = 0, maxX = w - 1, maxY = h - 1;
+        if(rules.limitMapArea && rules.limitWidth > 0 && rules.limitHeight > 0){
+            minX = Mathf.clamp(rules.limitX, 0, w - 1);
+            minY = Mathf.clamp(rules.limitY, 0, h - 1);
+            maxX = Mathf.clamp(rules.limitX + rules.limitWidth - 1, minX, w - 1);
+            maxY = Mathf.clamp(rules.limitY + rules.limitHeight - 1, minY, h - 1);
+        }
+
+        Vec2 leadPos = null;
+        if(leadObj.markers != null){
+            for(ObjectiveMarker m : leadObj.markers){
+                if(m instanceof TextMarker tm){
+                    leadPos = tm.pos;
+                    break;
+                }
+            }
+        }
+
+        Team playerTeam = rules.defaultTeam != null ? rules.defaultTeam : Team.sharded;
+        float coreWorldX = -1f, coreWorldY = -1f;
+        for(int y = 0; y < h && coreWorldX < 0f; y++){
+            for(int x = 0; x < w; x++){
+                Tile t = tiles.getn(x, y);
+                if(t.block() instanceof CoreBlock && t.isCenter() && (t.team() == playerTeam || t.team() == Team.sharded)){
+                    coreWorldX = x * Vars.tilesize;
+                    coreWorldY = y * Vars.tilesize;
+                    break;
+                }
+            }
+        }
+
+        IntSet ironSet = new IntSet();
+        for(int y = minY; y <= maxY; y++){
+            for(int x = minX; x <= maxX; x++){
+                if(tiles.getn(x, y).overlay() == GalaxyBlocks.oreIron){
+                    ironSet.add(Point2.pack(x, y));
+                }
+            }
+        }
+        if(ironSet.size == 0 && (minX > 0 || minY > 0 || maxX < w - 1 || maxY < h - 1)){
+            for(int y = 0; y < h; y++){
+                for(int x = 0; x < w; x++){
+                    if(tiles.getn(x, y).overlay() == GalaxyBlocks.oreIron){
+                        ironSet.add(Point2.pack(x, y));
+                    }
+                }
+            }
+        }
+
+        if(ironSet.size == 0){
+            if(leadPos != null){
+                return new Vec2(leadPos.x + 80f, leadPos.y);
+            }
+            if(coreWorldX >= 0f){
+                return new Vec2(coreWorldX, coreWorldY - 4f * Vars.tilesize);
+            }
+            return new Vec2((w * 0.5f) * Vars.tilesize, (h * 0.5f) * Vars.tilesize);
+        }
+
+        float refX = coreWorldX >= 0f ? coreWorldX : (leadPos != null ? leadPos.x : (w * 0.5f) * Vars.tilesize);
+        float refY = coreWorldY >= 0f ? coreWorldY : (leadPos != null ? leadPos.y : (h * 0.5f) * Vars.tilesize);
+
+        IntSet visited = new IntSet();
+        IntQueue queue = new IntQueue();
+        int[] dx4 = {1, -1, 0, 0};
+        int[] dy4 = {0, 0, 1, -1};
+
+        Vec2 bestPreferred = null;
+        float bestPreferredDst2 = Float.MAX_VALUE;
+        Vec2 bestFallback = null;
+        float bestFallbackDst2 = Float.MAX_VALUE;
+
+        IntSet.IntSetIterator it = ironSet.iterator();
+        while(it.hasNext){
+            int start = it.next();
+            if(!visited.add(start)) continue;
+
+            queue.clear();
+            queue.addLast(start);
+            int count = 0;
+            float sumX = 0f;
+            int topY = Integer.MIN_VALUE;
+
+            while(!queue.isEmpty()){
+                int p = queue.removeFirst();
+                int x = Point2.x(p);
+                int y = Point2.y(p);
+                count++;
+                sumX += x;
+                if(y > topY) topY = y;
+
+                for(int d = 0; d < 4; d++){
+                    int nx = x + dx4[d];
+                    int ny = y + dy4[d];
+                    int np = Point2.pack(nx, ny);
+                    if(ironSet.contains(np) && visited.add(np)){
+                        queue.addLast(np);
+                    }
+                }
+            }
+
+            float wx = (sumX / count) * Vars.tilesize;
+            float wy = (topY + 1.5f) * Vars.tilesize;
+            float dst2 = Mathf.dst2(wx, wy, refX, refY);
+            boolean farFromLead = leadPos == null || Mathf.dst2(wx, wy, leadPos.x, leadPos.y) > 48f * 48f;
+
+            if(count >= 4 && farFromLead){
+                if(dst2 < bestPreferredDst2){
+                    bestPreferredDst2 = dst2;
+                    bestPreferred = new Vec2(wx, wy);
+                }
+            }
+            if(dst2 < bestFallbackDst2){
+                bestFallbackDst2 = dst2;
+                bestFallback = new Vec2(wx, wy);
+            }
+        }
+
+        return bestPreferred != null ? bestPreferred : bestFallback;
     }
 
     /**

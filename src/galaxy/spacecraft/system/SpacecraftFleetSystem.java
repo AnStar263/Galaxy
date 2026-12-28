@@ -35,6 +35,7 @@ public class SpacecraftFleetSystem{
 
     private static final Seq<SpacecraftInstance> fleet = new Seq<>();
     private static final ObjectSet<String> landedPlanets = new ObjectSet<>();
+    private static final ObjectSet<String> visitedPlanets = new ObjectSet<>();
     private static String pendingColonizeShipId = "";
     private static String playerPlanetName = "";
     private static String playerAboardShipId = "";
@@ -55,6 +56,9 @@ public class SpacecraftFleetSystem{
         Events.on(WorldLoadEvent.class, e -> {
             // Colonization disembark MUST run before the remote oversight check
             handleWorldLoadColonize();
+            if(isInCampaignSector()){
+                markPlanetVisited(Vars.state.getPlanet());
+            }
             handleWorldLoadPlayerPresence();
         });
         Events.on(UnitControlEvent.class, e -> {
@@ -264,6 +268,64 @@ public class SpacecraftFleetSystem{
             && (Vars.state.isCampaign() || SpacecraftSpaceSceneSystem.isInSpaceScene());
     }
 
+    /** True once the player has captured Serpulo's Planetary Launch Terminal (SectorPresets.planetaryTerminal). */
+    public static boolean isPlanetaryTerminalCaptured(){
+        if(SectorPresets.planetaryTerminal == null || SectorPresets.planetaryTerminal.sector == null) return false;
+        Sector s = SectorPresets.planetaryTerminal.sector;
+        return (s.save != null && s.isCaptured() && s.hasBase())
+            || (s.info != null && s.info.wasCaptured);
+    }
+
+    /**
+     * True when the top-left Interstellar Fleet HUD pill should be displayed:
+     * requires Campaign mode (or Deep-Space Scene) AND either Planetary Launch Terminal has been captured,
+     * the fleet already has active spacecraft, or the player is currently inside the Deep-Space Scene.
+     */
+    public static boolean isFleetHudVisible(){
+        if(!isCampaignActive()) return false;
+        return isPlanetaryTerminalCaptured()
+            || !fleet.isEmpty()
+            || SpacecraftSpaceSceneSystem.isInSpaceScene();
+    }
+
+    /** True if the player has visited this planet in Campaign (currently on it, recorded visit/landing, or any sector save/capture). */
+    public static boolean hasVisitedPlanet(@Nullable Planet planet){
+        if(planet == null) return false;
+        if(Vars.state != null && Vars.state.isGame() && Vars.state.isCampaign()
+            && !SpacecraftSpaceSceneSystem.isInSpaceScene()
+            && Vars.state.getPlanet() == planet){
+            return true;
+        }
+        if(visitedPlanets.contains(planet.name) || landedPlanets.contains(planet.name)){
+            return true;
+        }
+        if(planet.sectors != null){
+            for(Sector s : planet.sectors){
+                if(s == null) continue;
+                if(s.save != null || s.hasBase() || s.isCaptured() || (s.info != null && s.info.wasCaptured)){
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static void markPlanetVisited(@Nullable Planet planet){
+        if(planet == null || planet == Planets.sun || planet == GalaxyPlanets.legacyArchive) return;
+        if(visitedPlanets.add(planet.name)){
+            markDirty();
+            save();
+        }
+    }
+
+    public static void clearPlanetVisitAndLanding(@Nullable Planet planet){
+        if(planet == null) return;
+        boolean changed = visitedPlanets.remove(planet.name) | landedPlanets.remove(planet.name);
+        if(changed){
+            save();
+        }
+    }
+
     public static Seq<SpacecraftInstance> getFleet(){
         return fleet;
     }
@@ -295,7 +357,8 @@ public class SpacecraftFleetSystem{
 
     public static void markPlanetLanded(@Nullable Planet planet){
         if(planet == null) return;
-        if(landedPlanets.add(planet.name)){
+        boolean changed = landedPlanets.add(planet.name) | visitedPlanets.add(planet.name);
+        if(changed){
             markDirty();
             save();
         }
@@ -1267,6 +1330,11 @@ public class SpacecraftFleetSystem{
             json.writeValue(p);
         }
         json.writeArrayEnd();
+        json.writeArrayStart("visited");
+        for(String p : visitedPlanets){
+            json.writeValue(p);
+        }
+        json.writeArrayEnd();
         json.writeArrayStart("fleet");
         for(int i = 0; i < fleet.size; i++){
             fleet.get(i).writeJson(json);
@@ -1281,6 +1349,7 @@ public class SpacecraftFleetSystem{
     public static void load(){
         fleet.clear();
         landedPlanets.clear();
+        visitedPlanets.clear();
         pendingColonizeShipId = "";
         playerPlanetName = "";
         playerAboardShipId = "";
@@ -1302,14 +1371,29 @@ public class SpacecraftFleetSystem{
                     if(p != null && !p.isEmpty()) landedPlanets.add(p);
                 }
             }
+            JsonValue vArr = root.get("visited");
+            if(vArr != null){
+                for(JsonValue c = vArr.child; c != null; c = c.next){
+                    String p = c.asString();
+                    if(p != null && !p.isEmpty()) visitedPlanets.add(p);
+                }
+            }
+            boolean migrated = false;
             JsonValue fArr = root.get("fleet");
             if(fArr != null){
                 for(JsonValue c = fArr.child; c != null; c = c.next){
                     SpacecraftInstance inst = SpacecraftInstance.readJson(c);
+                    if(inst.design != null && inst.design.migratedLegacyThrusters){
+                        migrated = true;
+                        inst.design.migratedLegacyThrusters = false;
+                    }
                     if(!inst.id.isEmpty()) fleet.add(inst);
                 }
             }
             validatePlayerPresenceIntegrity();
+            if(migrated){
+                save();
+            }
         }catch(Throwable t){
             Log.err("Failed to parse spacecraft fleet settings; resetting safely", t);
         }
@@ -1319,6 +1403,7 @@ public class SpacecraftFleetSystem{
     public static void resetForTest(){
         fleet.clear();
         landedPlanets.clear();
+        visitedPlanets.clear();
         pendingColonizeShipId = "";
         playerPlanetName = "";
         playerAboardShipId = "";

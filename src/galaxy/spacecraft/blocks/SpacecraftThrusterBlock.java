@@ -3,7 +3,9 @@ package galaxy.spacecraft.blocks;
 import arc.math.*;
 import arc.math.geom.*;
 import arc.util.*;
+import arc.util.io.*;
 import mindustry.*;
+import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.world.*;
 
@@ -72,6 +74,84 @@ public class SpacecraftThrusterBlock extends SpacecraftModuleBlock{
             float x1 = (Tmp.p1.x + dx * (lastStep + 0.5f)) * Vars.tilesize;
             float y1 = (Tmp.p1.y + dy * (lastStep + 0.5f)) * Vars.tilesize;
             Drawf.dashLine(blocked ? Pal.remove : Pal.placing, x0, y0, x1, y1);
+        }
+    }
+
+    private boolean shouldMigrateLegacyWorldThruster(Building b){
+        if(Vars.world == null || b == null || b.tile == null) return true;
+        int tx = b.tileX();
+        int ty = b.tileY();
+
+        boolean hasTop = false;
+        for(int i = 0; i < size; i++){
+            nearbySide(tx, ty, 1, i, Tmp.p1);
+            Tile other = Vars.world.tile(Tmp.p1.x, Tmp.p1.y);
+            if(other != null && other.build != null && other.build != b){
+                hasTop = true;
+                break;
+            }
+        }
+
+        boolean hasBottom = false;
+        for(int i = 0; i < size; i++){
+            nearbySide(tx, ty, 3, i, Tmp.p1);
+            Tile other = Vars.world.tile(Tmp.p1.x, Tmp.p1.y);
+            if(other != null && other.build != null && other.build != b){
+                hasBottom = true;
+                break;
+            }
+        }
+
+        boolean hasNonThrusterLeft = false;
+        for(int i = 0; i < size; i++){
+            nearbySide(tx, ty, 2, i, Tmp.p1);
+            Tile other = Vars.world.tile(Tmp.p1.x, Tmp.p1.y);
+            if(other != null && other.build != null && other.build != b
+                && !(other.build.block instanceof SpacecraftThrusterBlock)){
+                hasNonThrusterLeft = true;
+                break;
+            }
+        }
+
+        boolean rightClear = true;
+        int clearSteps = Math.max(1, nozzleClearance);
+        for(int i = 0; i < size && rightClear; i++){
+            nearbySide(tx, ty, 0, i, Tmp.p1);
+            for(int step = 0; step < clearSteps; step++){
+                Tile other = Vars.world.tile(Tmp.p1.x + step, Tmp.p1.y);
+                if(other != null && other.build != null && other.build != b){
+                    rightClear = false;
+                    break;
+                }
+            }
+        }
+
+        return !(rightClear && (hasBottom || (hasNonThrusterLeft && !hasTop)));
+    }
+
+    public class ThrusterBuild extends Building{
+        private transient boolean legacyRevisionZero = false;
+
+        @Override
+        public byte version(){
+            return 1;
+        }
+
+        @Override
+        public void read(Reads read, byte revision){
+            super.read(read, revision);
+            legacyRevisionZero = (revision == 0);
+        }
+
+        @Override
+        public void afterReadAll(){
+            super.afterReadAll();
+            if(legacyRevisionZero){
+                legacyRevisionZero = false;
+                if(rotation == 0 && shouldMigrateLegacyWorldThruster(this)){
+                    rotation = 3;
+                }
+            }
         }
     }
 }

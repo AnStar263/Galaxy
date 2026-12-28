@@ -54,7 +54,7 @@ public class SpacecraftFleetDialog{
 
             if(wavesTable != null){
                 wavesTable.row();
-                wavesTable.collapser(pill, true, () -> SpacecraftFleetSystem.isCampaignActive() && Vars.ui.hudfrag.shown)
+                wavesTable.collapser(pill, true, () -> SpacecraftFleetSystem.isFleetHudVisible() && Vars.ui.hudfrag.shown)
                     .fillX().left().padTop(4f);
 
                 Table remotePill = new Table();
