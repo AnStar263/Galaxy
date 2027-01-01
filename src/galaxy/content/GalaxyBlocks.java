@@ -71,7 +71,8 @@ public class GalaxyBlocks{
         steelDrill,
         heavySteelDrill,
         psionicExtractor,
-        psionicCrystalHarvester;
+        psionicCrystalHarvester,
+        aerobicGreenhouse;
 
     // Distribution & Liquids
     public static Block
@@ -380,6 +381,35 @@ public class GalaxyBlocks{
             optionalBoostIntensity = 1.5f;
             consumePower(2f);
             consumeLiquid(Liquids.cryofluid, 0.06f).boost();
+        }};
+
+        // ============================================================
+        // Aerobic Greenhouse (2x2 sealed ozone + water spore cultivator)
+        // Operates without Env.spores (works on Taiyin/Moon too), consumes
+        // 24/s Water + 2/s Ozone (1 Electrolyzer feeds 2 Greenhouses) to
+        // produce 0.9/s Spore Pods, and accepts Bio-Gel (+240% / 10s).
+        // ============================================================
+        aerobicGreenhouse = new AerobicGreenhouse("aerobic-greenhouse"){{
+            requirements(Category.production, with(
+                Items.metaglass, 35,
+                Items.silicon, 30,
+                GalaxyItems.steelPlate, 25,
+                GalaxyItems.bronzePlate, 15
+            ));
+            size = 2;
+            health = 320;
+            craftTime = 200f; // 0.9/s base (3 per 3.33s, 1.5x vanilla Cultivator's 0.6/s)
+            outputItem = new ItemStack(Items.sporePod, 3);
+            craftEffect = Fx.none;
+            updateEffect = Fx.none;
+            ambientSound = Sounds.loopCultivator;
+            ambientSoundVolume = 0.08f;
+
+            consumePower(2.5f); // 150/s
+            consumeLiquids(LiquidStack.with(
+                Liquids.water, 24f / 60f,
+                Liquids.ozone, 2f / 60f
+            ));
         }};
 
         // ============================================================

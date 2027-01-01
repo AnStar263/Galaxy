@@ -13,7 +13,8 @@ import mindustry.world.meta.*;
 /**
  * Patches vanilla Cultivator (Blocks.cultivator) so feeding Bio-Gel acts as an optional booster
  * providing a +240% efficiency boost (10 seconds per Bio-Gel), while keeping vanilla saves
- * and schematics 100% compatible.
+ * and schematics 100% compatible. Also exposes {@link #createBioGelBooster()} for shared reuse
+ * by {@link galaxy.world.blocks.production.AerobicGreenhouse}.
  */
 public final class CultivatorBioGelPatch{
     public static final float BOOST_DURATION = 600f; // 10 seconds at 60 fps
@@ -22,9 +23,8 @@ public final class CultivatorBioGelPatch{
     private CultivatorBioGelPatch(){
     }
 
-    public static void patch(){
-        if(!(Blocks.cultivator instanceof AttributeCrafter cult)) return;
-
+    /** Creates the shared Bio-Gel optional booster consumer (+240% efficiency for 10s per Bio-Gel). */
+    public static ConsumeItems createBioGelBooster(){
         ConsumeItems bioBoost = new ConsumeItems(ItemStack.with(GalaxyItems.bioGel, 1)){
             @Override
             public void trigger(Building build){
@@ -37,7 +37,13 @@ public final class CultivatorBioGelPatch{
             }
         };
         bioBoost.boost();
-        cult.consume(bioBoost);
+        return bioBoost;
+    }
+
+    public static void patch(){
+        if(!(Blocks.cultivator instanceof AttributeCrafter cult)) return;
+
+        cult.consume(createBioGelBooster());
 
         cult.buildType = () -> cult.new AttributeCrafterBuild(){
             public float bioGelTimer = 0f;

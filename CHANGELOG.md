@@ -7,6 +7,37 @@ Versioning follows `V2.x` for major updates and `V2.x.y` for minor fixes/updates
 
 ---
 
+## [V2.2.1] - 2027-01-01 — Aerobic Greenhouse, Hand-Edited Serpulo Maps & Polish
+
+### 1. New Building & Balance Changes
+- **New 2×2 Aerobic Greenhouse (`aerobic-greenhouse`)**:
+  - Sealed pressurized oxygenated spore cultivation greenhouse (`320 HP`, costs `35` Metaglass, `30` Silicon, `25` Steel Plate, `15` Bronze Plate; draws `150/s` power, `24/s` Water, `2/s` Ozone). Operates without requiring `Env.spores` (works on Taiyin and other airless worlds while retaining spore-floor affinity on Serpulo).
+  - Outputs **`3` Spore Pods per `3.33s` (`200` ticks)** (`0.9/s` base, `1.5×` vanilla Cultivator); accepts **Bio-Gel** for a `+240%` efficiency boost (`10s`).
+  - Mounted under vanilla Cultivator on Serpulo's Tech Tree (requires Salt Flats + Electrolyzer), with two-layer sprites and procedural chamber visuals (pool, breathing spore buds, diagonal ozone plumes, bubbles).
+- **Hand-Crank Generator (`hand-generator`) Build Cost**: changed from `36 Copper / 54 Lead` to **`30 Copper / 20 Iron / 40 Lead`**.
+- **Renamed Smelter (`galaxy-steel-smelter`) to Metal Smelter**: updated recipe descriptions; internal ID and recipes unchanged (save-compatible).
+
+### 2. Serpulo Hand-Edited Campaign Maps & Tutorial
+- **Added 3 hand-edited Serpulo main campaign overrides (`assets/maps/serpulo/`)**: `groundZero.msav` (+24 hand-placed Iron), `frozenForest.msav` (+160 Iron and terrain edits), and `crateredBattleground.msav` (+131 Iron); bumped `MAP_PREVIEW_REV = "2.2.1-serpulo2"`.
+- **Non-Destructive Hot-Refresh & Legacy Ore Cleanup (`SerpuloPresetSync`)**:
+  - Disabled automatic Galaxy ore injection across all `29` named Serpulo main presets and cleaned up previously auto-generated Galaxy ores from the `27` unedited main presets (procedural and hidden community sectors retain companion ore generation).
+  - Existing saves entering hand-edited presets sync floors, ores, static terrain, and unoccupied `Team.derelict` ruin buildings (preserving rotation, health, and configs) without touching player builds, cores, or capture state.
+  - Skipped `Blocks.spawn` and enforced `EnemySpawnFilter.amount` so hot-refresh never restores discarded candidate spawns (affected Frozen Forest saves automatically trim back to `1` spawn).
+- **Ground Zero Iron Tutorial**: chained `CoreItemObjective(galaxy-iron, 25)` and world marker `@galaxy.gz.iron` right after the vanilla Lead step in `SerpuloOreIntegration`, moving `mineOver` and downstream Duo guidance after Iron delivery.
+
+### 3. Tech Tree, UI & Compatibility Fixes
+- **Serpulo Tech Tree Updates**:
+  - Mounted **Ozone, Hydrogen, and Nitrogen** under `Liquids.water` and added Serpulo/Taiyin `shownPlanets` visibility.
+  - Gated **Coal-Boosted Steel Smelting (`recipe-coal-steel`)** behind completing **Cratered Battleground**.
+  - Streamlined bilingual descriptions for Serpulo's Recipe Research branch root and Iron.
+- **Interstellar Fleet HUD & Build Menu Planet Filter Gating**:
+  - Hid the top-left Interstellar Fleet HUD in Campaign until Serpulo's Planetary Launch Terminal is captured (stays visible with active ships or inside Space View).
+  - Filtered the build menu planet bar in Campaign to visited planets only (`"visited"` save field, cleared on Taiyin reset) and strictly classified blocks by their planet's Tech Tree.
+- **Fixed Legacy Thrusters Turning Sideways (`+X`)**: added `"bv": 2` blueprint migration in `SpacecraftBlueprint` and `ThrusterBuild` (`version = 1`) to restore legacy `r=0` downward thrusters to `r=3` (`-Y`) while preserving new 4-way placements.
+- **Updated Campaign Notice & Backup Dialog (`SerpuloMigrationBackup`)**: refreshed bilingual notice text, added `NOTICE_REV`, and switched to dynamic mod version lookup.
+
+---
+
 ## [V2.2.0] - 2026-12-27 — Serpulo Integration, 8-Sector Taiyin Streamline & Psionic Resonance
 
 ### 1. Serpulo Integration, Ores & Tech Tree Overhaul

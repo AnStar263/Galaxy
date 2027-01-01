@@ -15,7 +15,9 @@ import mindustry.world.meta.*;
 public final class GalaxyContentMeta{
     public static final Stat lastUpdatedStat = new Stat("galaxy-last-updated", StatCat.general);
 
-    public static final String DEFAULT_LAST_UPDATED = "2026-12-27 (V2.2.0)";
+    public static final String DEFAULT_LAST_UPDATED = "2027-01-01 (V2.2.1)";
+
+    private static final String V2_2_1 = "2027-01-01 (V2.2.1)";
 
     private static final String V2_1_17_DEC25 = "2026-12-25 (V2.2.0)";
     private static final String V2_1_17_DEC24 = "2026-12-24 (V2.2.0)";
@@ -39,7 +41,7 @@ public final class GalaxyContentMeta{
     static{
         // Items (26)
         put("item.galaxy-aluminum", V2_1_17);
-        put("item.galaxy-bio-gel", V2_1_17);
+        put("item.galaxy-bio-gel", V2_2_1);
         put("item.galaxy-bronze", V2_0);
         put("item.galaxy-bronze-plate", V2_0);
         put("item.galaxy-circuit-board", V2_1_10);
@@ -47,7 +49,7 @@ public final class GalaxyContentMeta{
         put("item.galaxy-dense-steel-plate", V2_0);
         put("item.galaxy-high-end-processor", V2_1_17);
         put("item.galaxy-ilmenite", V2_1_17);
-        put("item.galaxy-iron", V2_1_17);
+        put("item.galaxy-iron", V2_2_1);
         put("item.galaxy-microchip", V2_1_10);
         put("item.galaxy-moon-sand", V2_1_17);
         put("item.galaxy-paper", V2_0);
@@ -72,6 +74,7 @@ public final class GalaxyContentMeta{
         put("liquid.galaxy-thermite-fuel", V2_1_17);
 
         // Blocks / Turrets / Environment / Spacecraft / Dev (117)
+        put("block.galaxy-aerobic-greenhouse", V2_2_1);
         put("block.galaxy-adaptive-armor-wall", V2_1_17);
         put("block.galaxy-advanced-force-projector", V2_1_10);
         put("block.galaxy-advanced-mend-projector", V2_1_10);
@@ -104,7 +107,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-drone-factory", V2_1_10);
         put("block.galaxy-energetic-fuel-blender", V2_1_14);
         put("block.galaxy-fuel-generator", V2_1_17_DEC24);
-        put("block.galaxy-hand-generator", V2_0);
+        put("block.galaxy-hand-generator", V2_2_1);
         put("block.galaxy-heavy-steel-battery", V2_1_10);
         put("block.galaxy-heavy-steel-bridge", V2_1_10);
         put("block.galaxy-heavy-steel-conveyor", V2_0);
@@ -168,7 +171,7 @@ public final class GalaxyContentMeta{
         put("block.galaxy-rocket-launch-pad", V2_1_17_DEC23);
         put("block.galaxy-seagull", V2_1_10);
         put("block.galaxy-small-battery-charger", V2_1_10);
-        put("block.galaxy-spacecraft-chem-thruster", V2_1_17_DEC24);
+        put("block.galaxy-spacecraft-chem-thruster", V2_2_1);
         put("block.galaxy-spacecraft-command-t1", V2_1_17);
         put("block.galaxy-spacecraft-command-t2", V2_1_17);
         put("block.galaxy-spacecraft-command-t3", V2_1_17_DEC24);
@@ -176,11 +179,11 @@ public final class GalaxyContentMeta{
         put("block.galaxy-spacecraft-heat-shield", V2_1_17);
         put("block.galaxy-spacecraft-hull", V2_1_15);
         put("block.galaxy-spacecraft-landing-beacon", V2_1_15);
-        put("block.galaxy-spacecraft-psionic-thruster", V2_1_17_DEC24);
+        put("block.galaxy-spacecraft-psionic-thruster", V2_2_1);
         put("block.galaxy-stamping-press", V2_1_8);
         put("block.galaxy-steel-cable-foundry", V2_0);
         put("block.galaxy-steel-drill", V2_1_17_DEC23);
-        put("block.galaxy-steel-smelter", V2_1_8);
+        put("block.galaxy-steel-smelter", V2_2_1);
         put("block.galaxy-steel-wall", V2_0);
         put("block.galaxy-taianer-pad", V2_1_10);
         put("block.galaxy-thunder", V2_1_12);
@@ -232,9 +235,9 @@ public final class GalaxyContentMeta{
         put("sector.galaxy-far-side-citadel", V2_1_16);
 
         // Recipe Unlock Nodes (13, ContentType.status)
-        put("status.galaxy-recipe-branch-root", V2_1_17_DEC24);
+        put("status.galaxy-recipe-branch-root", V2_2_1);
         put("status.galaxy-taiyin-recipe-branch-root", V2_1_17_DEC24);
-        put("status.galaxy-recipe-coal-steel", V2_1_14);
+        put("status.galaxy-recipe-coal-steel", V2_2_1);
         put("status.galaxy-recipe-bronze-smelting", V2_1_14);
         put("status.galaxy-recipe-tin-plate", V2_1_14);
         put("status.galaxy-recipe-bronze-plate", V2_1_14);

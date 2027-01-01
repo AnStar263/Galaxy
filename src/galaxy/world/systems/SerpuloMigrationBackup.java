@@ -47,7 +47,7 @@ public final class SerpuloMigrationBackup{
     public static final String PREFIX_BEFORE_RESTORE = "before_restore";
 
     private static final String BACKUP_ROOT_NAME = "galaxy_backups";
-    private static final String MOD_VERSION = "V2.2.0";
+    private static final String MOD_VERSION = "V2.2.1";
     private static final int MAX_NOTE_LENGTH = 40;
     private static final Pattern TIMESTAMP_PATTERN = Pattern.compile("(\\d{8}_\\d{6})(?:_(\\d+))?$");
 

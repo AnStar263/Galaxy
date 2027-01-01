@@ -370,6 +370,13 @@ public class GalaxyTechTree{
             mountSerpuloProduce(titaniumNode, GalaxyItems.aluminum);
         }
 
+        TechNode waterNode = findInTree(Planets.serpulo.techTree, Liquids.water);
+        if(waterNode != null){
+            mountSerpuloProduce(waterNode, Liquids.ozone);
+            mountSerpuloProduce(waterNode, Liquids.hydrogen);
+            mountSerpuloProduce(waterNode, Liquids.nitrogen);
+        }
+
         TechNode oilNode = findInTree(Planets.serpulo.techTree, Liquids.oil);
         if(oilNode != null){
             TechNode fuelNode = mountSerpuloProduce(oilNode, GalaxyLiquids.fuel);
@@ -540,6 +547,15 @@ public class GalaxyTechTree{
         // Biochemical Plant processes Spore Pods grown by Cultivator (keeps Spore Press symmetric)
         TechNode cultivatorNode = findInTree(Planets.serpulo.techTree, Blocks.cultivator);
         if(cultivatorNode != null){
+            // Aerobic Greenhouse (2x2 sealed ozone + water cultivator) unlocks right after Cultivator + Electrolyzer
+            mountSerpuloNode(
+                cultivatorNode,
+                GalaxyBlocks.aerobicGreenhouse,
+                Seq.with(
+                    new Objectives.SectorComplete(SectorPresets.saltFlats),
+                    new Objectives.Research(GalaxyBlocks.lunarElectrolyzer)
+                )
+            );
             // Biochemical Plant needs Aluminum + Tin -> unlocked at extractionOutpost (after Thorium+Al)
             TechNode bioPlantNode = mountSerpuloNode(
                 cultivatorNode,
@@ -1112,6 +1128,9 @@ public class GalaxyTechTree{
         Liquids.slag.shownPlanets.add(GalaxyPlanets.moon);
         Liquids.oil.shownPlanets.add(GalaxyPlanets.moon);
         Liquids.cryofluid.shownPlanets.add(GalaxyPlanets.moon);
+        Liquids.ozone.shownPlanets.addAll(Planets.serpulo, GalaxyPlanets.moon);
+        Liquids.hydrogen.shownPlanets.addAll(Planets.serpulo, GalaxyPlanets.moon);
+        Liquids.nitrogen.shownPlanets.addAll(Planets.serpulo, GalaxyPlanets.moon);
         allowVanillaOnMoon(Blocks.mender, Blocks.illuminator, Blocks.incinerator);
 
         // 3. Universal thermal/spacecraft blocks buildable across Serpulo, Taiyin, and Erekir
