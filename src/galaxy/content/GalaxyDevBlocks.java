@@ -18,6 +18,8 @@ import mindustry.world.meta.*;
  * 实例都不会创建，因此在正常游玩中完全不存在。</p>
  */
 public class GalaxyDevBlocks{
+    public static final BuildVisibility devOnly = new BuildVisibility(GalaxyDev::enabled);
+
     public static Block
         devItemSource,
         devLiquidSource,
@@ -34,7 +36,7 @@ public class GalaxyDevBlocks{
         // ---------------------------------------------------------------- 资源源
         devItemSource = new ItemSource("dev-item-source"){{
             category = Category.distribution;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -44,7 +46,7 @@ public class GalaxyDevBlocks{
 
         devLiquidSource = new LiquidSource("dev-liquid-source"){{
             category = Category.liquid;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -54,7 +56,7 @@ public class GalaxyDevBlocks{
 
         devPowerSource = new PowerSource("dev-power-source"){{
             category = Category.power;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -66,7 +68,7 @@ public class GalaxyDevBlocks{
         // ---------------------------------------------------------------- 销毁器
         devItemVoid = new ItemVoid("dev-item-void"){{
             category = Category.distribution;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -75,7 +77,7 @@ public class GalaxyDevBlocks{
 
         devLiquidVoid = new LiquidVoid("dev-liquid-void"){{
             category = Category.liquid;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -84,7 +86,7 @@ public class GalaxyDevBlocks{
 
         devPowerVoid = new PowerVoid("dev-power-void"){{
             category = Category.power;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -94,7 +96,7 @@ public class GalaxyDevBlocks{
         // ---------------------------------------------------------------- 测试墙
         devWall = new Wall("dev-wall"){{
             category = Category.defense;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 1;
@@ -118,7 +120,7 @@ public class GalaxyDevBlocks{
 
         devTurret = new DevTurret("dev-turret"){{
             category = Category.turret;
-            buildVisibility = BuildVisibility.shown;
+            buildVisibility = devOnly;
             alwaysUnlocked = true;
 
             size = 2;

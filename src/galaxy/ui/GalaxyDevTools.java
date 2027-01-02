@@ -212,7 +212,17 @@ public final class GalaxyDevTools{
 
         table.checkPref(GalaxyDev.SETTINGS_DEV_KEY, false, val -> {
             GalaxyDev.reset();
+            if(Core.settings != null){
+                Core.settings.forceSave();
+            }
+            if(!val && Vars.control != null && Vars.control.input != null
+                && Vars.control.input.block != null && !Vars.control.input.block.isVisible()){
+                Vars.control.input.block = null;
+            }
             applyCampaignSandboxIfInCampaign();
+            if(!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null){
+                Vars.ui.hudfrag.blockfrag.rebuild();
+            }
             table.rebuild();
         });
 

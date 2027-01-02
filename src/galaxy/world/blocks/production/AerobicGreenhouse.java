@@ -12,6 +12,7 @@ import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.units.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.world.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.draw.*;
@@ -25,10 +26,11 @@ import mindustry.world.meta.*;
  * {@link Attribute#spores} floor affinity on Serpulo. Accepts Bio-Gel as an optional booster
  * (+240% efficiency for 10 seconds per Bio-Gel, matching {@link CultivatorBioGelPatch}).</p>
  *
- * <p>Bakes crisp 64x64 nearest-neighbor pixel-art interior layers (recessed hydroponic basin,
- * 4 organic spore growth stages shaded in Mindustry's top-right -> bottom-left purple palette,
- * and subtle edge glass condensation) masked strictly to the octagonal chamber of
- * {@code aerobic-greenhouse.png}, then composites {@code aerobic-greenhouse-top.png} on top.</p>
+ * <p>Bakes 64x64 procedural pixel-art interior layers (recessed hydroponic basin, 4 organic
+ * spore growth stages shaded in Mindustry's top-right -> bottom-left purple palette, and
+ * subtle edge glass condensation) masked strictly to the octagonal chamber of
+ * {@code aerobic-greenhouse.png} into {@link MultiPacker.PageType#main} during
+ * {@link #createIcons(MultiPacker)}, then composites {@code aerobic-greenhouse-top.png} on top.</p>
  */
 public class AerobicGreenhouse extends AttributeCrafter{
 
@@ -50,6 +52,13 @@ public class AerobicGreenhouse extends AttributeCrafter{
         consume(CultivatorBioGelPatch.createBioGelBooster());
 
         drawer = new DrawAerobicGreenhouse();
+    }
+
+    @Override
+    public void createIcons(MultiPacker packer){
+        super.createIcons(packer);
+        if(packer == null) return;
+        DrawAerobicGreenhouse.packProceduralLayers(this, packer);
     }
 
     public static class DrawAerobicGreenhouse extends DrawBlock{
@@ -80,39 +89,36 @@ public class AerobicGreenhouse extends AttributeCrafter{
         public TextureRegion base, top;
         private TextureRegion basinRegion, mistRegion;
         private TextureRegion[] sporeStages;
-        private Texture[] ownedTextures;
+
+        private static void packLayer(MultiPacker packer, String regionName, Pixmap pix){
+            try{
+                if(!packer.has(MultiPacker.PageType.main, regionName)){
+                    Drawf.checkBleed(pix);
+                    packer.add(MultiPacker.PageType.main, regionName, pix);
+                }
+            }finally{
+                pix.dispose();
+            }
+        }
+
+        public static void packProceduralLayers(Block block, MultiPacker packer){
+            packLayer(packer, block.name + "-basin", buildBasinPixmap());
+            for(int s = 0; s < 4; s++){
+                packLayer(packer, block.name + "-spore-" + s, buildSporeStagePixmap(s));
+            }
+            packLayer(packer, block.name + "-mist", buildMistPixmap());
+        }
 
         @Override
         public void load(Block block){
             base = Core.atlas.find(block.name);
             top = Core.atlas.find(block.name + "-top");
-
-            if(Vars.headless) return;
-            disposeOwned();
-
-            ownedTextures = new Texture[6];
-            basinRegion = uploadNearest(buildBasinPixmap(), 0);
+            basinRegion = Core.atlas.find(block.name + "-basin");
             sporeStages = new TextureRegion[4];
             for(int s = 0; s < 4; s++){
-                sporeStages[s] = uploadNearest(buildSporeStagePixmap(s), 1 + s);
+                sporeStages[s] = Core.atlas.find(block.name + "-spore-" + s);
             }
-            mistRegion = uploadNearest(buildMistPixmap(), 5);
-        }
-
-        private void disposeOwned(){
-            if(ownedTextures == null) return;
-            for(Texture t : ownedTextures){
-                if(t != null) t.dispose();
-            }
-            ownedTextures = null;
-        }
-
-        private TextureRegion uploadNearest(Pixmap pix, int slot){
-            Texture tex = new Texture(pix);
-            tex.setFilter(Texture.TextureFilter.nearest);
-            pix.dispose();
-            ownedTextures[slot] = tex;
-            return new TextureRegion(tex);
+            mistRegion = Core.atlas.find(block.name + "-mist");
         }
 
         private static boolean inChamber(int x, int y){
@@ -286,12 +292,12 @@ public class AerobicGreenhouse extends AttributeCrafter{
 
             // 1. Recessed pixel-art hydroponic water basin
             float waterVis = Math.max(waterFill * 0.85f, w * 0.78f);
-            if(basinRegion != null && waterVis > 0.01f){
+            if(basinRegion != null && basinRegion.found() && waterVis > 0.01f){
                 Draw.color(1f, 1f, 1f, waterVis);
                 Draw.rect(basinRegion, bx, by);
             }
 
-            // 2. 4-stage nearest-neighbor pixel-art spore colony growing smoothly with craft progress
+            // 2. 4-stage pixel-art spore colony growing smoothly with craft progress
             if(sporeStages != null && w > 0.01f){
                 float stagePos = Mathf.clamp(p * 3f, 0f, 3f);
                 int idx0 = Math.min((int)stagePos, 3);
@@ -299,17 +305,23 @@ public class AerobicGreenhouse extends AttributeCrafter{
                 float frac = stagePos - idx0;
 
                 Tmp.c1.set(Color.white).lerp(BIO_TINT, bioFactor * 0.38f);
-                Draw.color(Tmp.c1, w * (1f - frac * 0.5f));
-                Draw.rect(sporeStages[idx0], bx, by);
+                TextureRegion r0 = sporeStages[idx0];
+                if(r0 != null && r0.found()){
+                    Draw.color(Tmp.c1, w * (1f - frac * 0.5f));
+                    Draw.rect(r0, bx, by);
+                }
 
                 if(idx1 != idx0 && frac > 0.01f){
-                    Draw.color(Tmp.c1, w * frac);
-                    Draw.rect(sporeStages[idx1], bx, by);
+                    TextureRegion r1 = sporeStages[idx1];
+                    if(r1 != null && r1.found()){
+                        Draw.color(Tmp.c1, w * frac);
+                        Draw.rect(r1, bx, by);
+                    }
                 }
             }
 
             // 3. Subtle pixel-dithered edge glass condensation (non-glowing, clear center)
-            if(mistRegion != null && w > 0.01f){
+            if(mistRegion != null && mistRegion.found() && w > 0.01f){
                 float mistBreath = 0.5f + 0.5f * Mathf.sin(Time.time * 0.035f + build.id);
                 Draw.color(1f, 1f, 1f, w * (0.10f + 0.10f * mistBreath));
                 Draw.rect(mistRegion, bx, by);
