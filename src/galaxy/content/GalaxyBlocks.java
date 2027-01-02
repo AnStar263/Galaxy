@@ -637,13 +637,12 @@ public class GalaxyBlocks{
             ambientSound = Sounds.loopSmelter;
             ambientSoundVolume = 0.07f;
             drawer = new DrawMulti(new DrawDefault(), new DrawFlame());
-            consumePower(4f);
-            // Recipe 1: 2 Iron -> 1 Steel
-            addRecipe(with(GalaxyItems.iron, 2), new ItemStack(GalaxyItems.steel, 1), 60f);
-            // Recipe 2: 1 Iron + 1 Coal -> 2 Steel
-            addRecipe(with(GalaxyItems.iron, 1, Items.coal, 1), new ItemStack(GalaxyItems.steel, 2), 60f);
-            // Recipe 3: 3 Copper + 1 Tin -> 4 Bronze
-            addRecipe(with(Items.copper, 3, GalaxyItems.tin, 1), new ItemStack(GalaxyItems.bronze, 4), 90f);
+            // Recipe 1 (starter, no power): 1 Iron + 1 Coal -> 1 Steel
+            addRecipe(with(GalaxyItems.iron, 1, Items.coal, 1), new ItemStack(GalaxyItems.steel, 1), 60f, 0f);
+            // Recipe 2 (electric, unlocked later): 2 Iron -> 2 Steel (480/s power)
+            addRecipe(with(GalaxyItems.iron, 2), new ItemStack(GalaxyItems.steel, 2), 60f, 8f);
+            // Recipe 3: 3 Copper + 1 Tin -> 4 Bronze (240/s power)
+            addRecipe(with(Items.copper, 3, GalaxyItems.tin, 1), new ItemStack(GalaxyItems.bronze, 4), 90f, 4f);
         }};
 
         stampingPress = new MultiRecipeCrafter("stamping-press"){{

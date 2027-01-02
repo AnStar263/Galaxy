@@ -10,6 +10,7 @@ import arc.struct.*;
 import arc.util.*;
 import arc.util.io.*;
 import galaxy.type.*;
+import galaxy.ui.*;
 import galaxy.world.meta.*;
 import galaxy.world.meta.OptionalBuildMaterials.*;
 import galaxy.world.systems.*;
@@ -719,7 +720,7 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
                     if(OptionalBuildMaterials.tryConsumeFromCore(team, mat)){
                         optionalMask |= mat.bit();
                     }else if(!Vars.headless && Vars.player != null && builder == Vars.player.unit() && Vars.ui != null){
-                        Vars.ui.showInfoFade(Core.bundle.format("galaxy.opt.insufficient", mat.displayName()));
+                        GalaxyInfoFade.show(Core.bundle.format("galaxy.opt.insufficient", mat.displayName()));
                     }
                 }
             }
@@ -935,7 +936,7 @@ public class LithographyMachine extends GenericCrafter implements OptionalBuildM
                                 .color(Pal.gray).fontScale(0.78f).padLeft(10f);
                         }, Styles.flatt, () -> {
                             if(Vars.ui != null && t.unlock != null){
-                                Vars.ui.showInfoFade(Core.bundle.format("galaxy.recipe.locked-tip", t.unlock.localizedName));
+                                GalaxyInfoFade.show(Core.bundle.format("galaxy.recipe.locked-tip", t.unlock.localizedName));
                             }
                         }).height(44f).row();
                     }

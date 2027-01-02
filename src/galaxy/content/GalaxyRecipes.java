@@ -11,7 +11,7 @@ import static mindustry.type.ItemStack.*;
  * nodes, organized under a dedicated Recipe Research branch in GalaxyTechTree.
  *
  * Default unlocked starter recipes (no RecipeUnlock bound, 1 per multi-recipe facility):
- *   - Steel Smelter:       2 Iron -> 1 Steel
+ *   - Metal Smelter:       1 Iron + 1 Coal -> 1 Steel (no power)
  *   - Stamping Press:      2 Steel -> 1 Steel Plate
  *   - High-Speed Press:    2 Steel Plate + 1 Surge Alloy -> 2 Dense Steel Plate
  *   - Biochemical Plant:   3 Spore Pod -> 2 Thread
@@ -66,7 +66,7 @@ public class GalaxyRecipes{
             }
         };
 
-        // 1. Steel Smelter (recipe 0 = 2 Iron -> 1 Steel stays unlocked by default)
+        // 1. Metal Smelter (recipe 0 = 1 Iron + 1 Coal -> 1 Steel, no power, stays unlocked by default)
         smelterCoalSteel = new RecipeUnlock(
             "recipe-coal-steel",
             GalaxyItems.steel,

@@ -10,6 +10,7 @@ import arc.util.*;
 import arc.util.io.*;
 import galaxy.content.*;
 import galaxy.type.*;
+import galaxy.ui.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -32,6 +33,7 @@ public class MultiRecipeCrafter extends GenericCrafter{
     protected boolean hasDynamicLiquids = false;
     protected boolean hasDynamicLiquidOutputs = false;
     protected boolean hasAnyItemOutputs = false;
+    protected boolean hasDynamicPower = false;
 
     public static class Recipe{
         public final ItemStack[] inputs;
@@ -39,15 +41,22 @@ public class MultiRecipeCrafter extends GenericCrafter{
         public final ItemStack[] outputs;
         public final LiquidStack[] liquidOutputs;
         public final float craftTime;
+        /** Per-recipe power consumption per tick (power/s = powerUsage * 60f). Negative means inherit block default. */
+        public final float powerUsage;
         /** Optional campaign-only tech-tree unlock; null means always unlocked by default. */
         public @Nullable RecipeUnlock unlock;
 
-        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, LiquidStack[] liquidOutputs, float craftTime){
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, LiquidStack[] liquidOutputs, float craftTime, float powerUsage){
             this.inputs = inputs != null ? inputs : ItemStack.empty;
             this.liquidInputs = liquidInputs != null ? liquidInputs : LiquidStack.empty;
             this.outputs = outputs != null ? outputs : ItemStack.empty;
             this.liquidOutputs = liquidOutputs != null ? liquidOutputs : LiquidStack.empty;
             this.craftTime = craftTime;
+            this.powerUsage = powerUsage;
+        }
+
+        public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, LiquidStack[] liquidOutputs, float craftTime){
+            this(inputs, liquidInputs, outputs, liquidOutputs, craftTime, -1f);
         }
 
         public Recipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack[] outputs, float craftTime){
@@ -111,6 +120,10 @@ public class MultiRecipeCrafter extends GenericCrafter{
         recipes.add(new Recipe(inputs, output, craftTime));
     }
 
+    public void addRecipe(ItemStack[] inputs, ItemStack output, float craftTime, float powerUsage){
+        recipes.add(new Recipe(inputs, LiquidStack.empty, new ItemStack[]{output}, LiquidStack.empty, craftTime, powerUsage));
+    }
+
     public void addRecipe(ItemStack[] inputs, LiquidStack[] liquidInputs, ItemStack output, float craftTime){
         recipes.add(new Recipe(inputs, liquidInputs, output, craftTime));
     }
@@ -150,6 +163,7 @@ public class MultiRecipeCrafter extends GenericCrafter{
         hasDynamicLiquids = false;
         hasDynamicLiquidOutputs = false;
         hasAnyItemOutputs = false;
+        hasDynamicPower = false;
         for(Recipe r : recipes){
             if(r.liquidInputs.length > 0){
                 hasDynamicLiquids = true;
@@ -159,6 +173,9 @@ public class MultiRecipeCrafter extends GenericCrafter{
             }
             if(r.outputs.length > 0){
                 hasAnyItemOutputs = true;
+            }
+            if(r.powerUsage >= 0f){
+                hasDynamicPower = true;
             }
         }
         if(hasDynamicLiquids || hasDynamicLiquidOutputs){
@@ -273,6 +290,27 @@ public class MultiRecipeCrafter extends GenericCrafter{
                 @Override
                 public void display(Stats stats){
                     // Displayed together with outputs in MultiRecipeCrafter.setStats()
+                }
+            });
+        }
+
+        if(hasDynamicPower){
+            consume(new ConsumePowerDynamic(0f, b -> {
+                if(b instanceof MultiRecipeCrafterBuild mb){
+                    float p = mb.currentRecipe().powerUsage;
+                    return p > 0f ? p : 0f;
+                }
+                float p = recipes.first().powerUsage;
+                return p > 0f ? p : 0f;
+            }){
+                @Override
+                public float efficiency(Building build){
+                    return requestedPower(build) <= 0f ? 1f : super.efficiency(build);
+                }
+
+                @Override
+                public void display(Stats stats){
+                    // Displayed per recipe in MultiRecipeCrafter.setStats()
                 }
             });
         }
@@ -414,6 +452,10 @@ public class MultiRecipeCrafter extends GenericCrafter{
             LiquidStack lout = r.liquidOutputs[i];
             row.add(buildLiquidStackIcon(lout, iconSize)).size(iconSize);
             firstOut = false;
+        }
+        if(r.powerUsage > 0f){
+            row.image(Icon.powerSmall).color(Pal.power).size(Math.max(12f, iconSize * 0.52f)).padLeft(8f).padRight(2f);
+            row.add(Strings.autoFixed(r.powerUsage * 60f, 0) + "/s").color(Pal.power).fontScale(iconSize >= 30f ? 0.78f : 0.70f);
         }
     }
 
@@ -633,7 +675,7 @@ public class MultiRecipeCrafter extends GenericCrafter{
                                     && GalaxyPlanets.moon != null
                                     && GalaxyPlanets.moon.techTree != null
                                     && r.unlock.techNode.rootNode == GalaxyPlanets.moon.techTree;
-                                Vars.ui.showInfoFade(Core.bundle.format(
+                                GalaxyInfoFade.show(Core.bundle.format(
                                     isMoon ? "galaxy.recipe.locked-tip-moon" : "galaxy.recipe.locked-tip",
                                     r.unlock.localizedName
                                 ));
