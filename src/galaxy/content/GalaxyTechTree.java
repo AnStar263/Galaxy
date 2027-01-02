@@ -931,13 +931,13 @@ public class GalaxyTechTree{
             null
         );
         if(recipeRoot != null){
-            // Smelting & Bronze chain (Coal-boosted Steel delayed 1 sector after Cratered Battleground)
+            // Smelting & Bronze chain (Electric Steel delayed 2 sectors after Cratered Battleground -> Stained Mountains)
             TechNode coalSteelNode = mountSerpuloNode(
                 recipeRoot,
                 GalaxyRecipes.smelterCoalSteel,
                 Seq.with(
                     new Objectives.Research(GalaxyBlocks.steelSmelter),
-                    new Objectives.SectorComplete(SectorPresets.crateredBattleground)
+                    new Objectives.SectorComplete(SectorPresets.stainedMountains)
                 )
             );
             TechNode bronzeSmeltNode = mountSerpuloNode(

@@ -328,7 +328,7 @@ public class GalaxyBlocks{
             // Nerfed to 3/4 (0.75x) of previous mining speed across all ore hardness tiers
             drillTime = 200f * 4f / 3f;
             hardnessDrillMultiplier = 50f * 4f / 3f;
-            consumeLiquid(Liquids.water, 0.07f).boost();
+            consumeLiquid(Liquids.water, 0.09f).boost();
         }};
 
         heavySteelDrill = new Drill("heavy-steel-drill"){{
